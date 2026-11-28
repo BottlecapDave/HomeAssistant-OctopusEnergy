@@ -15,9 +15,9 @@ from homeassistant.components.sensor import (
   SensorStateClass
 )
 
-from . import get_account_balance_in_pounds
 from ..coordinators.account_balance import AccountBalanceCoordinatorResult
 from ..utils.attributes import dict_to_typed_dict
+from ..utils.conversions import pence_to_pounds_pence
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -85,7 +85,7 @@ class OctopusEnergyAccountBalance(CoordinatorEntity, RestoreSensor):
   def _handle_coordinator_update(self) -> None:
     result: AccountBalanceCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     if result is not None and result.data is not None:
-      self._state = get_account_balance_in_pounds(result.data.balance)
+      self._state = pence_to_pounds_pence(result.data.balance)
       self._attributes["last_transaction_date"] = result.data.last_transaction_date
 
     self._attributes = dict_to_typed_dict(self._attributes)

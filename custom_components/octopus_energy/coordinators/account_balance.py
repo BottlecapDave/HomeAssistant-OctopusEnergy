@@ -16,7 +16,7 @@ from ..const import (
   REFRESH_RATE_IN_MINUTES_ACCOUNT_BALANCE,
 )
 
-from ..account import get_account_balance_in_pounds, get_account_balance_transactions_in_pounds
+from ..account import get_account_balance_transactions_in_pounds
 from ..api_client import ApiException, OctopusEnergyApiClient
 from ..api_client.account_balance import AccountBalanceResponse
 from . import BaseCoordinatorResult
