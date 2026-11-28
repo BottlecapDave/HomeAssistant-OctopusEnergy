@@ -607,6 +607,10 @@ async function runTriage(issue: GithubIssue, ctx: TriageContext, costs: CostTrac
   if (isBotAuthor(issue.author)) {
     return result('ignore', null, `raised by ${issue.author.login} (a bot)`);
   }
+  if (issue.labels.includes(LABELS.skip)) {
+    // Set by forms the maintainer handles by hand (e.g. unknown intelligent provider) - no LLM calls.
+    return result('assign', null, `labelled ${LABELS.skip}`, { labels: [] });
+  }
   if (!hasAiTriageConsent(issue.body)) {
     // Assign only - no AI label on an issue whose reporter declined AI processing.
     return result('assign', null, 'reporter did not consent to AI triage', { labels: [] });

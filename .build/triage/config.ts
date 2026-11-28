@@ -50,6 +50,8 @@ export const LABELS = {
   replied: 'ai-triage:replied',
   noFeedback: 'ai-triage:no-feedback',
   noAnswer: 'ai-triage:no-answer',
+  // Applied by issue forms (or the maintainer) to opt an issue out of AI triage entirely.
+  skip: 'ai-triage:skip',
 };
 
 // Hidden marker embedded in every triage comment so the feedback workflow can find it and know
