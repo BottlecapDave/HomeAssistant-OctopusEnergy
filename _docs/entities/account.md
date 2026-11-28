@@ -11,7 +11,7 @@ The current balance of the account in pounds. A positive value means the account
 Data is refreshed every 6 hours. Each time the balance is retrieved, the [account balance event](../events.md#account-balance) is fired.
 
 !!! note
-    This is [disabled by default](../faq.md#there-are-entities-that-are-disabled-why-are-they-disabled-and-how-do-i-enable-them). It is only available if the account has at least one electricity or gas meter point with an active tariff.
+    This is [disabled by default](../faq.md#there-are-entities-that-are-disabled-why-are-they-disabled-and-how-do-i-enable-them).
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
@@ -24,7 +24,7 @@ Data is refreshed every 6 hours. Each time the balance is retrieved, the [accoun
 The state of this sensor states when the account balance was last retrieved. The attributes of this sensor expose the data from the [account balance event](../events.md#account-balance).
 
 !!! note
-    This is [disabled by default](../faq.md#there-are-entities-that-are-disabled-why-are-they-disabled-and-how-do-i-enable-them). It is only available if the account has at least one electricity or gas meter point with an active tariff.
+    This is [disabled by default](../faq.md#there-are-entities-that-are-disabled-why-are-they-disabled-and-how-do-i-enable-them).
 
 !!! note
     The account balance is only retrieved while the account balance sensor or its [data last retrieved sensor](./diagnostics.md#account-balance-data-last-retrieved) is enabled. Without one of these enabled, this entity will not receive any updates.
