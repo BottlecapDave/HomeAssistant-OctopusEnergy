@@ -77,7 +77,6 @@ class OctopusEnergyIntelligentChargeCapHours(CoordinatorEntity, OctopusEnergyInt
 
       applicable_dispatches = []
       applicable_dispatches.extend(result.dispatches.started_actual)
-      applicable_dispatches.extend(result.dispatches.completed)
 
       self._state = get_dispatch_hours_for_intelligent_day(current, applicable_dispatches, True)
     else:
