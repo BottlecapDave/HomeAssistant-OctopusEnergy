@@ -11,6 +11,7 @@
     "triage-new-issue": "ts-node .build/triageNewIssue.ts",
     "triage-feedback": "ts-node .build/triage/feedback.ts",
     "triage-eval": "ts-node .build/triage/eval.ts",
+    "pr-co-authors": "ts-node .build/getPrCoAuthors.ts",
     "test-unit": "python -m pytest tests/unit",
     "test-integration": "python -m pytest tests/integration",
     "docs-serve": "zensical serve",
