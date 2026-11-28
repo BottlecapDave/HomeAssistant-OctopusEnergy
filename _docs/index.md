@@ -12,6 +12,7 @@ Below are the main features of the integration
 * [Intelligent tariff settings support](#intelligent)
 * [Saving sessions support](#octoplus)
 * [Wheel of fortune support](#wheel-of-fortune)
+* [Account balance support](#account)
 * [Heat Pump support](#heat-pumps)
 
 ## How to install

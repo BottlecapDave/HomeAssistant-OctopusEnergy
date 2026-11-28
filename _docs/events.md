@@ -442,16 +442,19 @@ Each transaction item will include the following attributes. Any of them, other 
   condition:
   - condition: template
     value_template: >
-      {{ trigger.event.data.transactions | length > 0 and trigger.event.data.transactions[0].type == "payment" }}
+      {{ trigger.event.data.transactions | length > 0
+         and trigger.event.data.transactions[0].type == "payment"
+         and trigger.event.data.transactions[0].posted_date == now().date() }}
   action:
   - service: persistent_notification.create
     data:
-      # The event fires on every refresh, so reuse the transaction id to update the same notification rather than repeat it
       notification_id: "octopus_energy_payment_{{ trigger.event.data.transactions[0].id }}"
       title: "Payment Received"
       message: >
-        A payment of £{{ trigger.event.data.transactions[0].amount }} was posted to account {{ trigger.event.data.account_id }} on {{ trigger.event.data.transactions[0].posted_date }}
+        A payment of £{{ "%.2f" | format(trigger.event.data.transactions[0].amount | abs) }} was posted to account {{ trigger.event.data.account_id }} on {{ trigger.event.data.transactions[0].posted_date }}
 ```
+
+As the event is fired on every refresh, the condition only matches payments posted today, and the `notification_id` updates the same notification instead of creating another on each refresh that day.
 
 For the current balance itself, use the [account balance sensor](./entities/account.md#account-balance). To get the latest charge, you can use `{{ trigger.event.data.transactions | selectattr("type", "eq", "charge") | first }}`.
 
