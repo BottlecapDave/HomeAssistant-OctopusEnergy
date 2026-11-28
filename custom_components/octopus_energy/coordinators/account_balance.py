@@ -45,7 +45,6 @@ async def async_refresh_account_balance(
 
       fire_event(EVENT_ACCOUNT_BALANCE, {
         "account_id": account_id,
-        "balance": get_account_balance_in_pounds(data.balance),
         "last_transaction_date": data.last_transaction_date,
         "transactions": get_account_balance_transactions_in_pounds(data.transactions),
       })

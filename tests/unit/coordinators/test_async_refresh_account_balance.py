@@ -64,7 +64,7 @@ async def test_when_refresh_is_due_and_data_retrieved_then_data_returned_and_eve
     assert result.data == expected_data
     assert result.last_error is None
 
-    assert fired_events == [(EVENT_ACCOUNT_BALANCE, { "account_id": account_id, "balance": -123.45, "last_transaction_date": date(2022, 2, 10), "transactions": [{ "id": "1", "type": "payment", "posted_date": date(2022, 2, 10), "title": "Payment", "amount": 50.0, "balance_after": -123.45, "is_export": None, "consumption_start": None, "consumption_end": None, "consumption_quantity": None, "consumption_unit": None }] })]
+    assert fired_events == [(EVENT_ACCOUNT_BALANCE, { "account_id": account_id, "last_transaction_date": date(2022, 2, 10), "transactions": [{ "id": "1", "type": "payment", "posted_date": date(2022, 2, 10), "title": "Payment", "amount": 50.0, "balance_after": -123.45, "is_export": None, "consumption_start": None, "consumption_end": None, "consumption_quantity": None, "consumption_unit": None }] })]
 
 @pytest.mark.asyncio
 async def test_when_refresh_fails_and_no_previous_data_then_fallback_result_returned_and_no_event_fired():
@@ -141,7 +141,7 @@ async def test_when_unexpected_exception_raised_then_exception_is_raised():
       await async_refresh_account_balance(current_utc_timestamp, client, account_id, None, lambda name, data: None)
 
 @pytest.mark.asyncio
-async def test_when_balance_is_none_then_event_fired_with_none_balance():
+async def test_when_balance_is_none_then_event_still_fired():
   # Arrange
   client = OctopusEnergyApiClient("NOT_REAL")
   fired_events = []
@@ -161,4 +161,4 @@ async def test_when_balance_is_none_then_event_fired_with_none_balance():
 
     # Assert
     assert result.data == AccountBalanceResponse(balance=None)
-    assert fired_events == [(EVENT_ACCOUNT_BALANCE, { "account_id": account_id, "balance": None, "last_transaction_date": None, "transactions": [] })]
+    assert fired_events == [(EVENT_ACCOUNT_BALANCE, { "account_id": account_id, "last_transaction_date": None, "transactions": [] })]

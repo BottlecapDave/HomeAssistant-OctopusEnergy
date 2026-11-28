@@ -32,7 +32,6 @@ The state of this sensor states when the account balance was last retrieved. The
 | Attribute | Type | Description |
 |-----------|------|-------------|
 | `account_id` | `string` | The id of the account the balance is for |
-| `balance` | `float` | The balance of the account in pounds. Positive is in credit, negative is in debit |
 | `last_transaction_date` | `date` | The date the latest transaction was posted. The balance includes all transactions posted up to the end of that day. `null` if the account has no transactions |
 | `transactions` | `array` | The most recent transactions on the account (up to 10), newest first. Includes bills, payments, refunds and credits |
 

@@ -414,7 +414,6 @@ This is fired when the account balance is retrieved. The balance is only retriev
 | Attribute | Type | Description |
 |-----------|------|-------------|
 | `account_id` | `string` | The id of the account the balance is for |
-| `balance` | `float` | The balance of the account in pounds. Positive is in credit, negative is in debit |
 | `last_transaction_date` | `date` | The date the latest transaction was posted. The balance includes all transactions posted up to the end of that day. `null` if the account has no transactions |
 | `transactions` | `array` | The most recent transactions on the account (up to 10), newest first. Includes bills, payments, refunds and credits |
 
@@ -442,16 +441,19 @@ Each transaction item will include the following attributes. Any of them, other 
     event_type: octopus_energy_account_balance
   condition:
   - condition: template
-    value_template: "{{ trigger.event.data.balance < 0 }}"
+    value_template: >
+      {{ trigger.event.data.transactions | length > 0 and trigger.event.data.transactions[0].type == "payment" }}
   action:
   - service: persistent_notification.create
     data:
-      title: "Account In Debit"
+      # The event fires on every refresh, so reuse the transaction id to update the same notification rather than repeat it
+      notification_id: "octopus_energy_payment_{{ trigger.event.data.transactions[0].id }}"
+      title: "Payment Received"
       message: >
-        Account {{ trigger.event.data.account_id }} is in debit by £{{ trigger.event.data.balance | abs }}
+        A payment of £{{ trigger.event.data.transactions[0].amount }} was posted to account {{ trigger.event.data.account_id }} on {{ trigger.event.data.transactions[0].posted_date }}
 ```
 
-To get the latest charge, you can use `{{ trigger.event.data.transactions | selectattr("type", "eq", "charge") | first }}`.
+For the current balance itself, use the [account balance sensor](./entities/account.md#account-balance). To get the latest charge, you can use `{{ trigger.event.data.transactions | selectattr("type", "eq", "charge") | first }}`.
 
 ## Tariff Comparisons
 
