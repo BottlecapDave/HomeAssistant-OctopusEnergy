@@ -36,10 +36,9 @@ async def async_refresh_account_balance(
     client: OctopusEnergyApiClient,
     account_id: str,
     existing_result: AccountBalanceCoordinatorResult | None,
-    fire_event: Callable[[str, "dict[str, Any]"], None],
-    force_update: bool = False
+    fire_event: Callable[[str, "dict[str, Any]"], None]
 ) -> AccountBalanceCoordinatorResult:
-  if existing_result is None or force_update or current >= existing_result.next_refresh:
+  if existing_result is None or current >= existing_result.next_refresh:
     try:
       data = await client.async_get_account_balance(account_id)
 

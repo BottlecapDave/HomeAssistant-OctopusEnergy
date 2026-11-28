@@ -31,12 +31,11 @@ async def test_when_next_refresh_is_in_the_future_and_previous_data_is_available
   assert len(fired_events) == 0
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("existing_result,force_update",[
-  (None, False),
-  (AccountBalanceCoordinatorResult(current_utc_timestamp, 1, AccountBalanceResponse(balance=1)), True),
-  (AccountBalanceCoordinatorResult(current_utc_timestamp - timedelta(minutes=REFRESH_RATE_IN_MINUTES_ACCOUNT_BALANCE), 1, AccountBalanceResponse(balance=1)), False),
+@pytest.mark.parametrize("existing_result",[
+  (None),
+  (AccountBalanceCoordinatorResult(current_utc_timestamp - timedelta(minutes=REFRESH_RATE_IN_MINUTES_ACCOUNT_BALANCE), 1, AccountBalanceResponse(balance=1))),
 ])
-async def test_when_refresh_is_due_and_data_retrieved_then_data_returned_and_event_fired(existing_result: AccountBalanceCoordinatorResult | None, force_update: bool):
+async def test_when_refresh_is_due_and_data_retrieved_then_data_returned_and_event_fired(existing_result: AccountBalanceCoordinatorResult | None):
   # Arrange
   client = OctopusEnergyApiClient("NOT_REAL")
   expected_data = AccountBalanceResponse(balance=-12345, last_transaction_date=date(2022, 2, 10), transactions=[AccountBalanceTransaction(id="1", type="payment", posted_date=date(2022, 2, 10), title="Payment", amount=5000, balance_carried_forward=-12345)])
@@ -52,8 +51,7 @@ async def test_when_refresh_is_due_and_data_retrieved_then_data_returned_and_eve
       client,
       account_id,
       existing_result,
-      lambda name, data: fired_events.append((name, data)),
-      force_update
+      lambda name, data: fired_events.append((name, data))
     )
 
     # Assert
