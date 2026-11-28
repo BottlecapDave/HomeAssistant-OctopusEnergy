@@ -8,7 +8,7 @@ Entities relating to the account as a whole.
 
 The current balance of the account in pounds. A positive value means the account is in credit, and a negative value means the account is in debit. The balance covers all ledgers on the account.
 
-Data is refreshed every 60 minutes. Each time the balance is retrieved, the [account balance event](../events.md#account-balance) is fired.
+Data is refreshed every 6 hours. Each time the balance is retrieved, the [account balance event](../events.md#account-balance) is fired.
 
 !!! note
     This is [disabled by default](../faq.md#there-are-entities-that-are-disabled-why-are-they-disabled-and-how-do-i-enable-them). It is only available if the account has at least one electricity or gas meter point with an active tariff.
