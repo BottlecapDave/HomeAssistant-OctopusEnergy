@@ -245,7 +245,7 @@ function chunkSize(chunk: CodeChunk): number {
 }
 
 /** Chunks in order (duplicates skipped) for as long as they fit in the budget. */
-function takeWithinBudget(chunks: CodeChunk[], maxChars: number): CodeChunk[] {
+export function takeWithinBudget(chunks: CodeChunk[], maxChars: number): CodeChunk[] {
   const result = new Set<CodeChunk>();
   let used = 0;
   for (const chunk of chunks) {

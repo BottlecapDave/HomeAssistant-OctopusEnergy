@@ -12,7 +12,7 @@ import { currentSha } from './triage/version';
  *   Dry run against a real issue:           npm run triage-new-issue -- --issue 1954 --dry-run
  *   Dry run against a local file:           npm run triage-new-issue -- --file body.md --label bug --consent [--title "..."] [--bot]
  *   Print the full prompts:                 add --print-prompts
- *   Override models:                        add --model <analysis model> / --filter-model <model>
+ *   Override models:                        add --model <analysis model> / --critic-model <model> / --filter-model <model>
  */
 
 export function printResult(issue: GithubIssue, result: TriageResult): void {
@@ -39,6 +39,7 @@ async function main() {
 
   const llm = llmConfigFromEnv({
     analysisModel: getArgValue('--model') ?? undefined,
+    criticModel: getArgValue('--critic-model') ?? undefined,
     filterModel: getArgValue('--filter-model') ?? undefined,
     logPrompts: hasFlag('--print-prompts') && dryRun,
   });
@@ -49,7 +50,7 @@ async function main() {
       ? issueFromApi(await github.getIssue(Number(issueNumber)))
       : loadIssueFromEvent();
 
-  console.log(`Triaging issue #${issue.number}: ${issue.title} (analysis: ${llm.analysisModel}, filter: ${llm.filterModel})`);
+  console.log(`Triaging issue #${issue.number}: ${issue.title} (analysis: ${llm.analysisModel}, critic: ${llm.criticModel}, filter: ${llm.filterModel})`);
   const result = await triageIssue(issue, { llm, github, commentContext: { repo, sha: currentSha(), maintainer } });
   printResult(issue, result);
 

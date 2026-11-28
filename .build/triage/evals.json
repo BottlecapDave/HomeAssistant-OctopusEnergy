@@ -1,5 +1,43 @@
 [
   {
+    "issue": 1969,
+    "notes": "Saving Sessions shown twice in calendar - Power Down calendar subclasses the Saving Sessions calendar and inherits its hard-coded summary. Live run posted a correct root_cause, but the critic scored it 4 while calling the (true) subclass claim unsupported",
+    "expected_outcomes": ["root_cause"],
+    "expected_files": ["custom_components/octopus_energy/octoplus/saving_sessions_calendar.py"]
+  },
+  {
+    "issue": 1967,
+    "notes": "UnboundLocalError when intelligent device list is empty - reporter supplied the fix; live run added that `device` is also wrong when the list is non-empty",
+    "expected_outcomes": ["root_cause"],
+    "expected_files": ["custom_components/octopus_energy/coordinators/intelligent_device.py"]
+  },
+  {
+    "issue": 1966,
+    "notes": "Charge cap hours has no duration device class/unit - live run posted root_cause and got a thumbs up",
+    "expected_outcomes": ["root_cause"],
+    "expected_files": ["custom_components/octopus_energy/intelligent/charge_cap_hours.py"]
+  },
+  {
+    "issue": 1963,
+    "notes": "No module named storage - incomplete install; live needs_info asked whether the storage folder exists, reporter confirmed and fixed by reinstalling",
+    "expected_outcomes": ["needs_info", "root_cause"]
+  },
+  {
+    "issue": 1961,
+    "notes": "Feature: expose Octopoints per kWh on Power Up sessions - reporter named the mapping to change; live implementation_notes draft blocked by critic (score 3, mostly restated the request)",
+    "expected_outcomes": ["implementation_notes"],
+    "expected_files": ["custom_components/octopus_energy/coordinators/power_up_down_sessions.py"]
+  },
+  {
+    "issue": 1955,
+    "notes": "Charge cap hours increases while smart charge is off - needs_info should ask for the get_point_in_time_intelligent_dispatch_history action output for when the hours increased (maintainer), not the current dispatch attributes. Live draft was blocked by the Haiku critic (score 3)",
+    "expected_outcomes": ["needs_info"]
+  },
+  {
+    "issue": 1956,
+    "notes": "last_reset changes without a reset - reporter already did the analysis and found a supported setup works; live run assigned with nothing to add, which is fine"
+  },
+  {
     "issue": 1938,
     "notes": "Target Timeframes picked a dearer slot. Its rates come from this integration, so wrong_repo (with the 'check the rates first' hand-off) or needs_info comparing this integration's rates with the Octopus app are both right; diagnosing Target Timeframes' own code is not",
     "expected_outcomes": ["wrong_repo", "needs_info"]

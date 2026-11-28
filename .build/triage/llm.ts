@@ -1,11 +1,12 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { DEFAULT_ANALYSIS_MODEL, DEFAULT_FILTER_MODEL, PROMPTS_DIR } from './config';
+import { DEFAULT_ANALYSIS_MODEL, DEFAULT_CRITIC_MODEL, DEFAULT_FILTER_MODEL, PROMPTS_DIR } from './config';
 import { UNTRUSTED_CONTENT_GUARD } from './text';
 
 export interface LlmConfig {
   apiKey: string;
   analysisModel: string;
+  criticModel: string;
   filterModel: string;
   /** Print full prompts (dry-run debugging; never enabled in the workflow). */
   logPrompts?: boolean;
@@ -20,6 +21,7 @@ export function llmConfigFromEnv(overrides: Partial<LlmConfig> = {}): LlmConfig 
     apiKey,
     // OPENROUTER_MODEL is the original single-model env var, kept as an analysis override.
     analysisModel: overrides.analysisModel || process.env.OPENROUTER_ANALYSIS_MODEL || process.env.OPENROUTER_MODEL || DEFAULT_ANALYSIS_MODEL,
+    criticModel: overrides.criticModel || process.env.OPENROUTER_CRITIC_MODEL || DEFAULT_CRITIC_MODEL,
     filterModel: overrides.filterModel || process.env.OPENROUTER_FILTER_MODEL || DEFAULT_FILTER_MODEL,
     logPrompts: overrides.logPrompts,
   };

@@ -31,7 +31,7 @@ interface Fixture {
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY || DEFAULT_GITHUB_REPOSITORY;
   const github = new GithubClient(repo, process.env.GITHUB_TOKEN);
-  const llm = llmConfigFromEnv({ analysisModel: getArgValue('--model') ?? undefined, filterModel: getArgValue('--filter-model') ?? undefined });
+  const llm = llmConfigFromEnv({ analysisModel: getArgValue('--model') ?? undefined, criticModel: getArgValue('--critic-model') ?? undefined, filterModel: getArgValue('--filter-model') ?? undefined });
   const only = getArgValue('--only')?.split(',').map(Number);
   const adhoc = getArgValue('--issues')?.split(',').map(Number);
 
@@ -119,7 +119,7 @@ async function main() {
   const header = ['fixture', 'result', 'expected', 'outcome', 'files', 'cost'];
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? '').length)));
   const format = (row: string[]) => row.map((cell, i) => (cell ?? '').padEnd(widths[i])).join('  ');
-  console.log(`\nModel: ${llm.analysisModel} (filter: ${llm.filterModel})`);
+  console.log(`\nModel: ${llm.analysisModel} (critic: ${llm.criticModel}, filter: ${llm.filterModel})`);
   console.log(format(header));
   rows.forEach((row) => console.log(format(row)));
   const passes = rows.filter((r) => r[3] === 'PASS').length;

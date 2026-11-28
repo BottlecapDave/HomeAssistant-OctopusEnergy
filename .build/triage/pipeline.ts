@@ -6,7 +6,7 @@ import { buildSchemaContext, featureNeedsSchema } from './graphql';
 import { distinctiveTerms, GithubIssue, hasAiTriageConsent, hasLogConsent, isBotAuthor, isGenericTitle, parseIssueForm, parseReportedVersion } from './issue';
 import { callJson, CostTracker, LlmConfig, loadPrompt } from './llm';
 import { extractDiagnostics, extractSignals, fetchAttachmentLogs, firstLogMessage, reduceLogs, redactSecrets } from './logs';
-import { CodeChunk, CodeIndex, renderChunks } from './retrieval';
+import { CodeChunk, CodeIndex, renderChunks, takeWithinBudget } from './retrieval';
 import {
   Analysis,
   AnalysisOutcome,
@@ -48,6 +48,7 @@ const BUDGET = {
   issueTotal: 40000,
   code: 80000,
   docs: 25000,
+  criticCode: 40000,
 };
 
 // Only outcomes that assert something (a cause, an answer, "this belongs elsewhere") need a minimum
@@ -211,12 +212,13 @@ async function runCritic(
   gates: string[],
   linkedIssue?: string,
   linkedDocs: DocSection[] = [],
+  sourceChunks: CodeChunk[] = [],
 ): Promise<CriticResult> {
   const critic = await callJson<CriticResult>(
     ctx.llm,
     costs,
     'critic',
-    ctx.llm.filterModel,
+    ctx.llm.criticModel,
     loadPrompt('comment-critic.txt', { REPLY_TYPE: outcome, FACTS: facts || '- (none)' }),
     [
       `Issue:`,
@@ -229,6 +231,8 @@ async function runCritic(
       // Another reporter's text, so it stays inside the untrusted block like the issue itself.
       ...(linkedIssue ? ['', 'The existing issue the draft links to (its state as of when the new issue was opened, title and start of body):', untrustedBlock(linkedIssue)] : []),
       ...(linkedDocs.length ? ['', 'Full text of the documentation sections the draft links to (from this project, verified):', renderDocSections(linkedDocs)] : []),
+      // Without the code the critic marked true claims as unsupported just because they weren't quoted (#1969).
+      ...(sourceChunks.length ? ['', 'Source code the draft was written from (verbatim from this project, with line numbers):', renderChunks(sourceChunks)] : []),
     ].join('\n'),
     CRITIC_SCHEMA,
   );
@@ -480,7 +484,7 @@ async function runAnalysis(
   gates: string[],
   tariff: TariffCheck,
   related: { number: number; title: string; state: string } | null = null,
-): Promise<{ analysis: Analysis; linkedDocs: DocSection[] }> {
+): Promise<{ analysis: Analysis; linkedDocs: DocSection[]; sourceChunks: CodeChunk[] }> {
   const code = getCode();
   const chunks = code.select(prepared.retrievalQuery, prepared.signals, BUDGET.code);
   const docSections = getDocs().select(prepared.retrievalQuery, BUDGET.docs);
@@ -575,7 +579,11 @@ async function runAnalysis(
   // The full sections behind the verified doc links, so the critic can check claims about what the
   // docs say (it otherwise only sees the quoted sentence - #1948, #1949).
   const linkedUrls = new Set(analysis.doc_links.map((link) => normalizeDocUrl(link.url)));
-  return { analysis, linkedDocs: docSections.filter((section) => linkedUrls.has(normalizeDocUrl(section.url))) };
+  // The critic gets the chunks the evidence cites first, then the rest of what the analysis saw, so it
+  // can check claims made about code that the draft doesn't quote.
+  const cited = (chunk: CodeChunk) => analysis.evidence.some((e) => e.file === chunk.file && e.start_line <= chunk.endLine && e.end_line >= chunk.startLine);
+  const sourceChunks = takeWithinBudget([...chunks.filter(cited), ...chunks.filter((c) => !cited(c))], BUDGET.criticCode);
+  return { analysis, linkedDocs: docSections.filter((section) => linkedUrls.has(normalizeDocUrl(section.url))), sourceChunks };
 }
 
 export async function triageIssue(issue: GithubIssue, ctx: TriageContext): Promise<TriageResult> {
@@ -651,8 +659,9 @@ async function runTriage(issue: GithubIssue, ctx: TriageContext, costs: CostTrac
     linkedIssue?: string,
     extraFacts: string[] = [],
     linkedDocs: DocSection[] = [],
+    sourceChunks: CodeChunk[] = [],
   ): Promise<TriageResult> => {
-    const critic = await runCritic(ctx, costs, prepared, outcome, [facts, ...extraFacts].filter(Boolean).join('\n'), comment, gates, linkedIssue, linkedDocs);
+    const critic = await runCritic(ctx, costs, prepared, outcome, [facts, ...extraFacts].filter(Boolean).join('\n'), comment, gates, linkedIssue, linkedDocs, sourceChunks);
     return critic.score >= CRITIC_MIN_SCORE
       ? result('comment', outcome, reason, { ...extra, comment, critic, labels: [`${LABELS.outcomePrefix}${outcome}`, LABELS.awaitingFeedback] })
       : result('assign', outcome, `critic score ${critic.score} below ${CRITIC_MIN_SCORE}`, { ...extra, critic, draft: comment });
@@ -684,7 +693,7 @@ async function runTriage(issue: GithubIssue, ctx: TriageContext, costs: CostTrac
   if (related && !duplicate) gates.push(`duplicate: #${related.number} passed to the analysis as possibly related`);
 
   // 3. Analysis (bug diagnosis / feature analysis / docs answer).
-  const { analysis, linkedDocs } = await runAnalysis(ctx, costs, prepared, latest, gates, tariff, related);
+  const { analysis, linkedDocs, sourceChunks } = await runAnalysis(ctx, costs, prepared, latest, gates, tariff, related);
   const extra = { analysis, evidenceFiles: analysis.evidence.map((e) => e.file), newTitle: retitle(prepared.issue.title, analysis.suggested_title, gates) };
 
   if (analysis.outcome === 'none') {
@@ -717,5 +726,5 @@ async function runTriage(issue: GithubIssue, ctx: TriageContext, costs: CostTrac
   const comment = buildAnalysisComment(analysis, ctx.commentContext, extraQuestions);
   // If the reply points at the possibly-related issue, the critic needs to see it too (#1948 -> #1904).
   const mentionsRelated = related && new RegExp(`#${related.number}\\b`).test(comment);
-  return post(analysis.outcome, comment, `${analysis.outcome} passed all gates`, extra, mentionsRelated ? related.excerpt : undefined, autoQuestionFact, linkedDocs);
+  return post(analysis.outcome, comment, `${analysis.outcome} passed all gates`, extra, mentionsRelated ? related.excerpt : undefined, autoQuestionFact, linkedDocs, sourceChunks);
 }

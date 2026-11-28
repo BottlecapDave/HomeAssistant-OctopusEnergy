@@ -225,6 +225,10 @@ This is built from dispatches that have started due to incomplete data being ava
 
     This is due to started dispatches not being supported.
 
+!!! note
+
+    Hours increased when you didn't expect them to? You can see which dispatches were active at the time by using the [get_point_in_time_intelligent_dispatch_history service](../services.md#octopus_energyget_point_in_time_intelligent_dispatch_history)
+
 !!! info
 
     You can use the [data_last_retrieved sensor](./diagnostics.md#intelligent-settings-data-last-retrieved) to determine when the underlying data was last retrieved from the OE servers.

@@ -16,9 +16,12 @@ export const DEFAULT_GITHUB_REPOSITORY = 'BottlecapDave/HomeAssistant-OctopusEne
 export const DEFAULT_MAINTAINER_GITHUB_USERNAME = 'BottlecapDave';
 export const DEFAULT_BOT_LOGIN = 'github-actions[bot]';
 
-// Analysis is the one large call per issue, so it gets the stronger model. Everything else
-// (injection screening, duplicate/changelog matching, critic) is small and uses the cheap model.
+// Analysis is the one large call per issue, so it gets the stronger model. The critic gates every
+// comment and checks claims against the source code, so it gets the stronger model too: on Haiku it
+// misread code and contradicted its own calibration, blocking correct drafts at random (#1963, #1969).
+// Everything else (injection screening, duplicate/changelog matching) is small and uses the cheap model.
 export const DEFAULT_ANALYSIS_MODEL = 'anthropic/claude-sonnet-5.5';
+export const DEFAULT_CRITIC_MODEL = 'anthropic/claude-sonnet-5.5';
 export const DEFAULT_FILTER_MODEL = 'anthropic/claude-haiku-5.5';
 
 export const INTEGRATION_DOMAIN = 'octopus_energy';

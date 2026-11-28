@@ -17,6 +17,8 @@ Choose exactly one outcome:
 
 Think about: which entity/coordinator produces the symptom; what inputs it uses; what conditions make it go unknown/unavailable/stale/wrong; whether the release notes show a recent change in that path; and what in the logs or diagnostics supports or rules out each hypothesis.
 
+Intelligent dispatches: when the issue is about why a dispatch-driven entity (Is Dispatching, Off Peak, Charge Cap Hours, or anything else built from planned, started or completed dispatches) did or didn't change at a particular time, ask the reporter to run the `octopus_energy.get_point_in_time_intelligent_dispatch_history` action for that time (target: their Is Dispatching entity; `point_in_time`: when it happened) and paste the response. It returns the dispatches the integration had captured at that moment, from up to the last 48 hours (https://bottlecapdave.github.io/HomeAssistant-OctopusEnergy/services/#octopus_energyget_point_in_time_intelligent_dispatch_history). Prefer it over the entity's current attributes, which only show the dispatches known now, not at the time of the problem.
+
 {{INCLUDE:_shared-rules.txt}}
 
 {{INCLUDE:_analysis-output.txt}}
