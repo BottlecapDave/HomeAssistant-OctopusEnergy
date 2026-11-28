@@ -94,6 +94,10 @@ If you are on the [intelligent tariff](https://octopus.energy/smart/intelligent-
     
     If you switch to the intelligent tariff after you have installed the integration, you will need to reload the integration or restart your Home Assistant instance.
 
+### Account
+
+To support entities relating to the account as a whole, like the account balance. [Full list of account entities](./entities/account.md).
+
 ### Octoplus
 
 To support Octopus Energy's [octoplus programme](https://octopus.energy/octoplus/). [Full list of octoplus entites](./entities/octoplus.md).
