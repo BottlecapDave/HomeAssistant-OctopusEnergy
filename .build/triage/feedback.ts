@@ -1,5 +1,5 @@
 import { parseCommentMarker, REPORTER_RESOLVABLE } from './comments';
-import { DEFAULT_BOT_LOGIN, DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, FEEDBACK_TIMEOUT_DAYS, LABELS } from './config';
+import { AWAITING_MAINTAINER_LABEL, DEFAULT_BOT_LOGIN, DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, FEEDBACK_TIMEOUT_DAYS, LABELS, REPORTER_CLOSED_LOOKBACK_DAYS } from './config';
 import { GithubClient, GithubIssueSummary, GithubReaction } from './github';
 import { Outcome } from './schemas';
 import { hasFlag } from './text';
@@ -7,7 +7,8 @@ import { hasFlag } from './text';
 /*
  * Acts on 👍/👎 reactions to triage comments. GitHub doesn't trigger workflows on reactions, so
  * this runs on a schedule (.github/workflows/triage_feedback.yml) over open issues labelled
- * ai-triage:awaiting-feedback. No LLM calls.
+ * ai-triage:awaiting-feedback. It also marks recently closed issues as accepted when the reporter
+ * closed them as completed after a triage comment, with no maintainer reply in between. No LLM calls.
  *
  *   npm run triage-feedback -- --dry-run
  */
@@ -80,6 +81,34 @@ async function processIssue(github: GithubClient, issue: GithubIssueSummary, mai
   log(`${outcome}: waiting (${ageDays.toFixed(1)} days)`);
 }
 
+// Reporters rarely react - they reply and close instead (#1963: the needs_info question found the
+// cause, the reporter reinstalled and closed it, but it stayed labelled "replied"). A reporter
+// closing as completed with no maintainer input after the triage comment counts as accepted.
+const UNRESOLVED_LABELS = [LABELS.awaitingFeedback, LABELS.replied, LABELS.noFeedback];
+
+async function processReporterClosed(github: GithubClient, summary: GithubIssueSummary, botLogin: string, dryRun: boolean): Promise<void> {
+  const log = (message: string) => console.log(`#${summary.number}: ${message}`);
+  const labels = summary.labels.map((l) => (typeof l === 'string' ? l : l.name));
+  if (labels.includes(LABELS.accepted) || labels.includes(LABELS.rejected) || summary.state_reason !== 'completed') return;
+
+  const issue = await github.getIssue(summary.number);
+  if (issue.closed_by?.login !== issue.user.login) return;
+
+  const comments = await github.listComments(issue.number);
+  const botComment = [...comments].reverse().find((c) => c.user.login === botLogin && parseCommentMarker(c.body));
+  if (!botComment) return;
+  for (const comment of comments.filter((c) => c.created_at > botComment.created_at && c.user.login !== issue.user.login && c.user.login !== botLogin)) {
+    if (await github.isMaintainer(comment.user.login)) return;
+  }
+
+  log(`${parseCommentMarker(botComment.body)}: closed by reporter after triage comment -> label ${LABELS.accepted}`);
+  if (dryRun) return;
+  await github.addLabels(issue.number, [LABELS.accepted]);
+  for (const label of [...UNRESOLVED_LABELS, AWAITING_MAINTAINER_LABEL].filter((l) => labels.includes(l))) {
+    await github.removeLabel(issue.number, label);
+  }
+}
+
 async function main() {
   const dryRun = hasFlag('--dry-run');
   const token = process.env.GITHUB_TOKEN;
@@ -95,6 +124,18 @@ async function main() {
   console.log(`${issues.length} issue(s) awaiting feedback${dryRun ? ' (dry run)' : ''}`);
   for (const issue of issues) {
     await processIssue(github, issue, maintainer, botLogin, dryRun).catch((error) => console.error(`#${issue.number}: failed - ${(error as Error).message}`));
+  }
+
+  const cutoff = Date.now() - REPORTER_CLOSED_LOOKBACK_DAYS * 86400000;
+  const closed = new Map<number, GithubIssueSummary>();
+  for (const label of UNRESOLVED_LABELS) {
+    for (const issue of await github.listIssuesWithLabel(label, 'closed')) {
+      if (issue.closed_at && new Date(issue.closed_at).getTime() >= cutoff) closed.set(issue.number, issue);
+    }
+  }
+  console.log(`${closed.size} recently closed triaged issue(s)`);
+  for (const issue of closed.values()) {
+    await processReporterClosed(github, issue, botLogin, dryRun).catch((error) => console.error(`#${issue.number}: failed - ${(error as Error).message}`));
   }
 }
 

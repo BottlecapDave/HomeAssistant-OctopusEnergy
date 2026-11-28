@@ -59,3 +59,9 @@ export const LABELS = {
 export const COMMENT_MARKER_PREFIX = '<!-- ai-triage v1';
 
 export const FEEDBACK_TIMEOUT_DAYS = 3;
+
+// How far back the feedback job looks for issues the reporter closed after a triage comment.
+export const REPORTER_CLOSED_LOOKBACK_DAYS = 7;
+
+// Managed by .github/workflows/label_issues.yml; cleared here too when the reporter resolves an issue.
+export const AWAITING_MAINTAINER_LABEL = 'awaiting-maintainer-response';

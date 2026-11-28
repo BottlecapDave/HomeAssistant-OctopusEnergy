@@ -3,9 +3,17 @@ name: Last Comment Label Manager
 on:
   issue_comment:
     types: [created]
+  issues:
+    types: [closed]
+
+# Queue runs per issue, so "close with comment" can't re-add the label after the close removed it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number }}
+  cancel-in-progress: false
 
 jobs:
   label:
+    if: ${{ github.event_name == 'issue_comment' }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -62,7 +70,33 @@ jobs:
               issue_number: context.issue.number
             };
 
+            // A closed issue isn't waiting on anyone (e.g. the reporter closed it with a comment).
+            const { data: current } = await github.rest.issues.get(issue);
+            if (current.state === 'closed') return;
+
             await github.rest.issues.addLabels({
               ...issue,
               labels: [labelName]
             });
+
+  closed:
+    if: ${{ github.event_name == 'issues' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Remove awaiting label
+        uses: actions/github-script@v8
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                name: "awaiting-maintainer-response"
+              });
+            } catch (e) {
+              if (e.status !== 404) throw e;
+            }

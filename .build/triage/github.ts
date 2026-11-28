@@ -20,6 +20,8 @@ export interface GithubIssueSummary {
   created_at: string;
   closed_at?: string | null;
   state_reason?: string | null;
+  /** Only returned by the single-issue endpoint (getIssue), not by lists or search. */
+  closed_by?: { login: string } | null;
   user: { login: string; type: string };
   labels: Array<{ name: string } | string>;
   pull_request?: unknown;
