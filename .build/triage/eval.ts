@@ -1,11 +1,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, LABELS } from './config';
+import { DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, LABELS, setRepoRoot } from './config';
 import { GithubClient } from './github';
 import { GithubIssue, hasAiTriageConsent, issueFromApi, loadIssueFromFile } from './issue';
 import { llmConfigFromEnv } from './llm';
-import { triageIssue } from './pipeline';
+import { resetIndexes, triageIssue } from './pipeline';
 import { getArgValue, hasFlag } from './text';
+import { commitBefore, DEFAULT_BRANCH, LIVE_ROOT, snapshotAt } from './snapshot';
 import { currentSha } from './version';
 
 /*
@@ -16,6 +17,11 @@ import { currentSha } from './version';
  *   npm run triage-eval -- --model openai/gpt-6.1-terra --only 1938,1916
  *   npm run triage-eval -- --from-rejected      # add issues whose triage got a 👎 (unscored, for review)
  *   npm run triage-eval -- --issues 1953,1950   # dry-run any issues instead of the fixtures (unscored)
+ *   npm run triage-eval -- --at-head            # use the checked-out code for every fixture instead of a snapshot
+ *
+ * By default each GitHub fixture runs against the integration code, docs and changelog as they were
+ * on develop when the issue was opened (what the live bot would have seen). A fixture can pin
+ * `code_at` to a git ref (or "head") when its expectation depends on a different point in time.
  */
 
 interface Fixture {
@@ -26,6 +32,8 @@ interface Fixture {
   notes?: string;
   expected_outcomes?: string[];
   expected_files?: string[];
+  /** Git ref to snapshot the code at, or "head" for the checked-out code. Defaults to when the issue was opened. */
+  code_at?: string;
 }
 
 async function main() {
@@ -70,13 +78,31 @@ async function main() {
       rows.push([id, 'skipped', 'no consent', '', '', '']);
       continue;
     }
-    console.log(`${progress}: ${issue.title}`);
+    let codeSha = currentSha();
+    let codeLabel = 'checked-out code';
+    try {
+      const ref = fixture.code_at ?? (hasFlag('--at-head') || !issue.createdAt ? 'head' : null);
+      if (ref === 'head') {
+        setRepoRoot(LIVE_ROOT);
+      } else {
+        const snapshot = snapshotAt(ref ?? commitBefore(issue.createdAt!));
+        setRepoRoot(snapshot.root);
+        codeSha = snapshot.sha;
+        codeLabel = `${DEFAULT_BRANCH}@${snapshot.sha.slice(0, 7)}${ref ? ` (code_at ${ref})` : ` (before ${issue.createdAt!.slice(0, 10)})`}`;
+      }
+      resetIndexes();
+    } catch (error) {
+      console.log(`${progress}: failed to snapshot code - ${(error as Error).message}`);
+      rows.push([id, 'ERROR', `snapshot: ${(error as Error).message.slice(0, 60)}`, '', '', '']);
+      continue;
+    }
+    console.log(`${progress}: ${issue.title} [${codeLabel}]`);
 
     try {
       const result = await triageIssue(issue, {
         llm,
         github,
-        commentContext: { repo, sha: currentSha(), maintainer: DEFAULT_MAINTAINER_GITHUB_USERNAME },
+        commentContext: { repo, sha: codeSha, maintainer: DEFAULT_MAINTAINER_GITHUB_USERNAME },
       });
       totalCost += result.costs.total;
       if (result.error?.includes('insufficient credits')) {
@@ -98,6 +124,7 @@ async function main() {
         [
           `# ${id}: ${issue.title}`,
           fixture.notes ? `> ${fixture.notes}` : '',
+          `\n**Code:** ${codeLabel}`,
           `\n**Action:** ${result.action} | **Outcome:** ${result.outcome ?? '-'} | **Reason:** ${result.reason}`,
           `**Expected:** ${expected.join(', ') || '(review)'} | **Files:** ${fileScore}`,
           result.newTitle ? `**New title:** ${result.newTitle}` : '',

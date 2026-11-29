@@ -100,6 +100,12 @@ let docsIndex: DocsIndex | null = null;
 const getCode = () => (codeIndex ??= new CodeIndex());
 const getDocs = () => (docsIndex ??= new DocsIndex());
 
+/** Drops the cached code/docs indexes, e.g. after setRepoRoot points at a different snapshot. */
+export function resetIndexes(): void {
+  codeIndex = null;
+  docsIndex = null;
+}
+
 interface PreparedIssue {
   issue: GithubIssue;
   isBug: boolean;

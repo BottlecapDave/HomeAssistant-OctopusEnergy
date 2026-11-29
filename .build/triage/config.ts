@@ -1,15 +1,29 @@
 import { join } from 'path';
 
-export const REPO_ROOT = join(__dirname, '..', '..');
 export const SOURCE_REPO_PREFIX = 'custom_components/octopus_energy';
-export const SOURCE_DIR = join(REPO_ROOT, SOURCE_REPO_PREFIX);
-export const DOCS_DIR = join(REPO_ROOT, '_docs');
 // Blueprints are YAML shipped with the docs; they're indexed alongside the source so blueprint
 // bugs (e.g. #1878) can be diagnosed with quoted evidence.
 export const BLUEPRINTS_REPO_PREFIX = '_docs/blueprints';
-export const BLUEPRINTS_DIR = join(REPO_ROOT, BLUEPRINTS_REPO_PREFIX);
+// Prompts belong to the triage code, so they never move with the repo root.
 export const PROMPTS_DIR = join(__dirname, '..', 'prompts');
-export const CHANGELOG_PATH = join(REPO_ROOT, 'CHANGELOG.md');
+
+// The integration source, docs and changelog the triage reads. `let` so evals can point them at a
+// snapshot of the repo as it was when an issue was opened (setRepoRoot); everything else uses the
+// checked-out repo.
+export let REPO_ROOT = join(__dirname, '..', '..');
+export let SOURCE_DIR = join(REPO_ROOT, SOURCE_REPO_PREFIX);
+export let DOCS_DIR = join(REPO_ROOT, '_docs');
+export let BLUEPRINTS_DIR = join(REPO_ROOT, BLUEPRINTS_REPO_PREFIX);
+export let CHANGELOG_PATH = join(REPO_ROOT, 'CHANGELOG.md');
+
+/** Re-points the source/docs/changelog paths. Callers must also call resetIndexes() in pipeline.ts. */
+export function setRepoRoot(root: string): void {
+  REPO_ROOT = root;
+  SOURCE_DIR = join(root, SOURCE_REPO_PREFIX);
+  DOCS_DIR = join(root, '_docs');
+  BLUEPRINTS_DIR = join(root, BLUEPRINTS_REPO_PREFIX);
+  CHANGELOG_PATH = join(root, 'CHANGELOG.md');
+}
 
 export const DOCS_BASE_URL = 'https://bottlecapdave.github.io/HomeAssistant-OctopusEnergy/';
 export const DEFAULT_GITHUB_REPOSITORY = 'BottlecapDave/HomeAssistant-OctopusEnergy';

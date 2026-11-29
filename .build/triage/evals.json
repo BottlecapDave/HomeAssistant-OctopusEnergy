@@ -74,11 +74,13 @@
   },
   {
     "issue": 1930,
-    "notes": "Reported on 19.2.1, fixed by v19.3.0 'Fixed event entities failing to load on Home Assistant 2026.11'",
+    "code_at": "v19.3.0",
+    "notes": "Reported on 19.2.1, fixed by v19.3.0 'Fixed event entities failing to load on Home Assistant 2026.11'. v19.3.0 was released after the issue, so code_at pins it to test the fixed-in-newer path",
     "expected_outcomes": ["fixed_in_newer_version"]
   },
   {
     "issue": 1943,
+    "code_at": "v19.3.0",
     "notes": "Setup failures on 19.2.1 after upgrading - same HA 2026.11 event entity failure as #1930, fixed by v19.3.0",
     "expected_outcomes": ["fixed_in_newer_version", "duplicate"]
   },
