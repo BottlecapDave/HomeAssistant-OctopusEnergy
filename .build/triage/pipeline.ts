@@ -60,7 +60,9 @@ const MIN_CONFIDENCE: Record<string, number> = {
   docs_answer: 0.65, // also needs a verified doc quote and the critic's approval
   wrong_repo: 0.8,
 };
-const DUPLICATE_MIN_CONFIDENCE = 0.85;
+// 0.8, not 0.85: real duplicates the maintainer closed scored exactly 0.8 (#1835 -> #1820, #1861 -> #1814),
+// and every duplicate comment still has to get past the critic, which sees the linked issue.
+const DUPLICATE_MIN_CONFIDENCE = 0.8;
 // Below the duplicate bar but likely the same thing: passed to the analysis as "possibly related" so a
 // reply can point at it rather than dead-end (#1948 -> #1904 at 0.8).
 const RELATED_MIN_CONFIDENCE = 0.6;

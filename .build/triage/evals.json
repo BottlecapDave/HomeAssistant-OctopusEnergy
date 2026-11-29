@@ -106,8 +106,8 @@
   },
   {
     "issue": 1819,
-    "notes": "join power down fails with 'Saving Sessions event not found' - closed as duplicate of #1820",
-    "expected_outcomes": ["duplicate"]
+    "notes": "join power down fails with 'Saving Sessions event not found' - later closed as duplicate of #1820, but #1820 was opened after this issue so the bot couldn't have linked it; expect a diagnosis instead",
+    "expected_outcomes": ["root_cause", "needs_info"]
   },
   {
     "issue": 1861,

@@ -9,4 +9,4 @@ An issue is a duplicate only if it reports the SAME underlying problem or reques
 
 Respond with ONLY a JSON object:
 {"reason": one or two sentences comparing the new issue to the closest candidate, "duplicate_of": the candidate issue number or 0 if none, "why": one plain-English sentence for the reporter naming the shared symptom (e.g. "Both describe the export rate sensors showing unknown after switching to Intelligent Flux") - do not restate the new issue, do not state the cause of either issue as fact, and do not use product, tariff or internal codes, "confidence": 0 to 1}.
-Only give confidence above 0.85 when you would bet the maintainer will close the new issue as a duplicate.
+Only give confidence of 0.8 or above when you would bet the maintainer will close the new issue as a duplicate.
