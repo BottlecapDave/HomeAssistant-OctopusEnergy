@@ -197,7 +197,10 @@ intelligent_device_query = '''query {{
   devices(accountNumber: "{account_id}") {{
 		id
 		provider
-    capabilities
+    capabilities {
+      __typename
+      capabilitySupport { supportType }
+    }
 		deviceType
     status {{
       currentState
