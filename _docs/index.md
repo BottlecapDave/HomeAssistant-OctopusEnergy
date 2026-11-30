@@ -12,6 +12,7 @@ Below are the main features of the integration
 * [Intelligent tariff settings support](#intelligent)
 * [Saving sessions support](#octoplus)
 * [Wheel of fortune support](#wheel-of-fortune)
+* [Account balance support](#account)
 * [Heat Pump support](#heat-pumps)
 
 ## How to install
@@ -93,6 +94,10 @@ If you are on the [intelligent tariff](https://octopus.energy/smart/intelligent-
 !!! warning
     
     If you switch to the intelligent tariff after you have installed the integration, you will need to reload the integration or restart your Home Assistant instance.
+
+### Account
+
+To support entities relating to the account as a whole, like the account balance. [Full list of account entities](./entities/account.md).
 
 ### Octoplus
 
