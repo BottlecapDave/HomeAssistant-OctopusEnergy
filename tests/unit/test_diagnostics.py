@@ -18,6 +18,7 @@ async def test_diagnostics_redacts_intelligent_device_id():
       60.0,
       None,
       "ELECTRIC_VEHICLES",
+      None
     ),
   ])
   client.async_get_intelligent_settings = AsyncMock(return_value=None)

@@ -2317,7 +2317,8 @@ class OctopusEnergyApiClient:
               model,
               vehicleBatterySizeInKwh,
               chargePointPowerInKw,
-              INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS if is_charger else device["deviceType"]
+              INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS if is_charger else device["deviceType"],
+              None
             ))
 
           return result

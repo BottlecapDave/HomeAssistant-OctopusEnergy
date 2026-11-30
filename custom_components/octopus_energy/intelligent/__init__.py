@@ -198,7 +198,8 @@ def mock_intelligent_devices():
       "Zappi smart EV",
       None,
       6.5,
-      INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS
+      INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
+      None
     ),
     IntelligentDevice(
       mock_intelligent_device_id_two,
@@ -207,7 +208,8 @@ def mock_intelligent_devices():
       "Model Y",
       26.4,
       None,
-      INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES
+      INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES,
+      None
     )
   ]
 

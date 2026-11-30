@@ -18,7 +18,8 @@ def create_device():
     "Zappi smart EV",
     None,
     6.5,
-    INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS
+    INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
+    None
   )
 
 @pytest.mark.asyncio
