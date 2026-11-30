@@ -199,7 +199,7 @@ intelligent_device_query = '''query {{
 		provider
 		deviceType
     status {{
-      current
+      currentState
     }}
 		__typename
 		... on SmartFlexVehicle {{
@@ -650,6 +650,15 @@ mutation {{
 
 power_down_event_types = ["TURN_DOWN"]
 power_up_event_types = ["TURN_UP", "WEEKEND_HAPPY_HOUR"]
+non_live_intelligent_device_states = [
+  "AUTHENTICATION_PENDING",
+  "AUTHENTICATION_FAILED",
+  "AUTHENTICATION_COMPLETE",
+  "TEST_CHARGE_IN_PROGRESS",
+  "TEST_CHARGE_FAILED",
+  "TEST_CHARGE_NOT_AVAILABLE",
+  "RETIRED"
+]
 
 user_agent_value = "bottlecapdave-ha-octopus-energy"
 
@@ -2264,7 +2273,7 @@ class OctopusEnergyApiClient:
           devices: list = response_body["data"]["devices"]
 
           for device in devices:
-            if (device["deviceType"] != "ELECTRIC_VEHICLES" or device["status"]["current"] != "LIVE"):
+            if (device["deviceType"] != "ELECTRIC_VEHICLES" or device["status"]["currentState"] in non_live_intelligent_device_states):
               continue
 
             make = device["make"]
