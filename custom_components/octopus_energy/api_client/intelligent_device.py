@@ -1,11 +1,11 @@
 from pydantic import BaseModel
 
 class IntelligentDevice(BaseModel):
-  id: str,
-  provider: str,
-  make: str,
-  model: str,
-  vehicleBatterySizeInKwh: float | None,
-  chargePointPowerInKw: float | None,
-  device_type: str,
+  id: str
+  provider: str
+  make: str
+  model: str
+  vehicleBatterySizeInKwh: float | None
+  chargePointPowerInKw: float | None
+  device_type: str
   capabilities: list[str] | None
