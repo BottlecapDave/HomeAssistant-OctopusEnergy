@@ -46,4 +46,5 @@ async def test_diagnostics_redacts_intelligent_device_id():
     "chargePointPowerInKw": None,
     "device_type": "ELECTRIC_VEHICLES",
     "settings": None,
+    "capabilities": None
   }]

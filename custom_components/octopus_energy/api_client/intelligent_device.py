@@ -1,5 +1,12 @@
 from pydantic import BaseModel
 
+class IntelligentDeviceCapabilitySupport(BaseModel):
+  supportType: str
+
+class IntelligentDeviceCapability(BaseModel):
+  __typename: str
+  capabilitySupport: IntelligentDeviceCapabilitySupport | None
+
 class IntelligentDevice(BaseModel):
   id: str
   provider: str
