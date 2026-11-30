@@ -192,24 +192,24 @@ def mock_intelligent_settings():
 def mock_intelligent_devices():
   return [
     IntelligentDevice(
-      mock_intelligent_device_id_one,
-      "MYENERGI",
-      "Myenergi",
-      "Zappi smart EV",
-      None,
-      6.5,
-      INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
-      None
+      id=mock_intelligent_device_id_one,
+      provider="MYENERGI",
+      make="Myenergi",
+      model="Zappi smart EV",
+      vehicleBatterySizeInKwh=None,
+      chargePointPowerInKw=6.5,
+      device_type=INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
+      capabilities=None
     ),
     IntelligentDevice(
-      mock_intelligent_device_id_two,
-      "TESLA",
-      "TESLA",
-      "Model Y",
-      26.4,
-      None,
-      INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES,
-      None
+      id=mock_intelligent_device_id_two,
+      provider="TESLA",
+      make="TESLA",
+      model="Model Y",
+      vehicleBatterySizeInKwh=26.4,
+      chargePointPowerInKw=None,
+      device_type=INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES,
+      capabilities=None
     )
   ]
 

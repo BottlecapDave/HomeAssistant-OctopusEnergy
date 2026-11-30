@@ -12,7 +12,16 @@ current = datetime.strptime("2023-07-14T10:30:01+01:00", "%Y-%m-%dT%H:%M:%S%z")
 account_id = "A-XXXXXX"
 
 def get_device(device_id: str):
-  return IntelligentDevice(device_id, "provider", "make", "model", 75.0, 7.4, "ELECTRIC_VEHICLES", None)
+  return IntelligentDevice(
+    id=device_id,
+    provider="provider",
+    make="make",
+    model="model",
+    vehicleBatterySizeInKwh=75.0,
+    chargePointPowerInKw=7.4,
+    device_type="ELECTRIC_VEHICLES",
+    capabilities=None
+  )
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("retrieved_device_ids", [

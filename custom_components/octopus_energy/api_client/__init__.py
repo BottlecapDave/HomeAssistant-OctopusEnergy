@@ -2310,15 +2310,14 @@ class OctopusEnergyApiClient:
               continue
 
             result.append(IntelligentDevice(
-              device["id"],
-              device["provider"],
-              device["capabilities"],
-              make,
-              model,
-              vehicleBatterySizeInKwh,
-              chargePointPowerInKw,
-              INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS if is_charger else device["deviceType"],
-              None
+              id=device["id"],
+              provider=device["provider"],
+              make=make,
+              model=model,
+              vehicleBatterySizeInKwh=vehicleBatterySizeInKwh,
+              chargePointPowerInKw=chargePointPowerInKw,
+              device_type=INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS if is_charger else device["deviceType"],
+              capabilities=device["capabilities"]
             ))
 
           return result

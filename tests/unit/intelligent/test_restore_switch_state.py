@@ -12,14 +12,14 @@ from custom_components.octopus_energy.intelligent.smart_charge import OctopusEne
 
 def create_device():
   return IntelligentDevice(
-    "device-id",
-    "MYENERGI",
-    "Myenergi",
-    "Zappi smart EV",
-    None,
-    6.5,
-    INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
-    None
+    id="device-id",
+    provider="MYENERGI",
+    make="Myenergi",
+    model="Zappi smart EV",
+    vehicleBatterySizeInKwh=None,
+    chargePointPowerInKw=6.5,
+    device_type=INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
+    capabilities=None
   )
 
 @pytest.mark.asyncio

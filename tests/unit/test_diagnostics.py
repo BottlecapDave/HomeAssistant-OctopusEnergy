@@ -11,14 +11,14 @@ async def test_diagnostics_redacts_intelligent_device_id():
   client = Mock()
   client.async_get_intelligent_devices = AsyncMock(return_value=[
     IntelligentDevice(
-      "device-secret",
-      "OCTOPUS",
-      "make",
-      "model",
-      60.0,
-      None,
-      "ELECTRIC_VEHICLES",
-      None
+      id="device-secret",
+      provider="OCTOPUS",
+      make="make",
+      model="model",
+      vehicleBatterySizeInKwh=60.0,
+      chargePointPowerInKw=None,
+      device_type="ELECTRIC_VEHICLES",
+      capabilities=None
     ),
   ])
   client.async_get_intelligent_settings = AsyncMock(return_value=None)
