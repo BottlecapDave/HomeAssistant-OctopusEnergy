@@ -197,6 +197,7 @@ intelligent_device_query = '''query {{
   devices(accountNumber: "{account_id}") {{
 		id
 		provider
+    capabilities
 		deviceType
     status {{
       currentState
@@ -2311,6 +2312,7 @@ class OctopusEnergyApiClient:
             result.append(IntelligentDevice(
               device["id"],
               device["provider"],
+              device["capabilities"],
               make,
               model,
               vehicleBatterySizeInKwh,
