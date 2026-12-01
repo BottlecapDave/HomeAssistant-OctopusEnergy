@@ -101,6 +101,9 @@ from .api_client import OctopusEnergyApiClient
 from .utils.tariff_cache import async_get_cached_tariff_total_unique_rates, async_save_cached_tariff_total_unique_rates
 from .utils.rate_information import get_peak_type, get_unique_rates, has_peak_rates
 
+from .account.balance import OctopusEnergyAccountBalance
+from .diagnostics_entities.account_balance_data_last_retrieved import OctopusEnergyAccountBalanceDataLastRetrieved
+from .coordinators.account_balance import async_setup_account_balance_coordinator
 from .octoplus.points import OctopusEnergyOctoplusPoints
 from .octoplus.saving_session_baseline import OctopusEnergySavingSessionBaseline
 
@@ -284,6 +287,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
   elif config[CONFIG_KIND] == CONFIG_KIND_TARIFF_COMPARISON:
     await async_setup_tariff_comparison_sensors(hass, entry, config, async_add_entities)
 
+def setup_wheel_of_fortune_sensors(hass: HomeAssistant, coordinator, client, account_id: str, account_info):
+  """Create the Wheel of Fortune spin sensors for the supplies present on the account"""
+  entities = []
+  if account_info is None or len(account_info["electricity_meter_points"]) > 0:
+    entities.append(OctopusEnergyWheelOfFortuneElectricitySpins(hass, coordinator, client, account_id))
+
+  if account_info is None or len(account_info["gas_meter_points"]) > 0:
+    entities.append(OctopusEnergyWheelOfFortuneGasSpins(hass, coordinator, client, account_id))
+
+  return entities
+
 async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_entities):
   account_id = config[CONFIG_ACCOUNT_ID]
   legacy_saving_sessions_free_electricity_present = config[CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT] if CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT in config else False
@@ -300,8 +314,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
   
   entities = [
     OctopusEnergyAccountDataLastRetrieved(hass, hass.data[DOMAIN][account_id][DATA_ACCOUNT_COORDINATOR], account_id),
-    OctopusEnergyWheelOfFortuneElectricitySpins(hass, wheel_of_fortune_coordinator, client, account_id),
-    OctopusEnergyWheelOfFortuneGasSpins(hass, wheel_of_fortune_coordinator, client, account_id),
+    *setup_wheel_of_fortune_sensors(hass, wheel_of_fortune_coordinator, client, account_id, account_info),
     OctopusEnergyPowerDownDataLastRetrieved(hass, power_up_down_coordinator, account_id),
     OctopusEnergyWheelOfFortuneDataLastRetrieved(hass, wheel_of_fortune_coordinator, account_id)
   ]
@@ -358,6 +371,10 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
   account_debug_override = await async_get_account_debug_override(hass, account_id)
 
   now = utcnow()
+
+  account_balance_coordinator = await async_setup_account_balance_coordinator(hass, account_id)
+  entities.append(OctopusEnergyAccountBalance(hass, account_balance_coordinator, account_id))
+  entities.append(OctopusEnergyAccountBalanceDataLastRetrieved(hass, account_balance_coordinator, account_id))
 
   if len(account_info["electricity_meter_points"]) > 0:
     electricity_price_cap = None

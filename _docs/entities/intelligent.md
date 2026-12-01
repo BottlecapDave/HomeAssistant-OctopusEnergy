@@ -22,11 +22,11 @@ Depending on your [account configuration](../setup/account.md#intelligent-rates-
 
 !!! warning
 
-    This sensor is only partially supported for the following intelligent providers
+    This sensor is only partially supported for the following intelligent providers (the make of charger or car that Octopus Energy controls for you, e.g. an Ohme charger - not your energy supplier)
 
     * OHME
 
-    If you are supplied by one of the above providers, this sensor will never turn on. 
+    If your intelligent device uses one of the above providers, this sensor will never turn on. 
 
 !!! info
 
@@ -156,6 +156,17 @@ This sensor is used to turn on/off intelligent smart charging for a **single** i
 
 This sensor is used to see and set the charge target for your future intelligent charges for a **single** intelligent device.
 
+What the charge target means depends on the type of intelligent device:
+
+* **Electric Vehicle**: the target state of charge for the vehicle's battery, e.g. `80` charges the vehicle to 80%.
+* **Electric Vehicle Charger**: the percentage of the vehicle's battery to add, e.g. `80` adds 80% to whatever charge the vehicle already has. As the value isn't a battery level, the entity has no `battery` device class for chargers.
+
+The type is shown in the name of the Home Assistant device (e.g. `<make> <model> (Electric Vehicle Charger)`) and is available to automations through the `device_type` attribute.
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `device_type` | `string` | The type of the intelligent device. `ELECTRIC_VEHICLES` for a vehicle, or `ELECTRIC_VEHICLE_CHARGERS` for a charger. This is determined from how Octopus Energy represents the device (`SmartFlexVehicle` or `SmartFlexChargePoint`), as Octopus Energy's own device type reports `ELECTRIC_VEHICLES` for both. |
+
 !!! info
 
     This entity is not available for the following intelligent providers
@@ -224,6 +235,10 @@ This is built from dispatches that have started due to incomplete data being ava
     * OHME
 
     This is due to started dispatches not being supported.
+
+!!! note
+
+    Hours increased when you didn't expect them to? You can see which dispatches were active at the time by using the [get_point_in_time_intelligent_dispatch_history service](../services.md#octopus_energyget_point_in_time_intelligent_dispatch_history)
 
 !!! info
 

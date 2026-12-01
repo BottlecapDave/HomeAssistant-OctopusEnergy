@@ -8,7 +8,11 @@ def pence_to_pounds_pence_accurate(value: float):
 def round_pounds(value: int):
   return round(value, 2) 
 
-def pence_to_pounds_pence(value: int):
+def pence_to_pounds_pence(value: float | None) -> float | None:
+  # Octopus Energy can omit monetary values (e.g. the account balance or a transaction amount), so these pass through as None
+  if value is None:
+    return None
+
   return round_pounds(value / 100)
 
 def consumption_cost_in_pence(consumption: float, rate: float):

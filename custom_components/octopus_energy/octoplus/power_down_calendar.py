@@ -16,3 +16,8 @@ class OctopusEnergyPowerDownCalendar(OctopusEnergySavingSessionsCalendar):
   def name(self):
     """Name of the sensor."""
     return f"Octoplus Power Down ({self._account_id})"
+
+  @property
+  def calendar_summary(self):
+    """Summary for calendar entries"""
+    return f"Octopus Energy Power Down"

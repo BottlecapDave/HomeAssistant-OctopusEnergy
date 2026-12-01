@@ -55,6 +55,11 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
   def event(self) -> CalendarEvent | None:
     """Return the next upcoming event."""
     return self._event
+
+  @property
+  def calendar_summary(self):
+    """Summary for calendar entries"""
+    return f"Octopus Energy Saving Session"
   
   @callback
   def _handle_coordinator_update(self) -> None:
@@ -72,7 +77,7 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
     if (current_event is not None):
       self._event = CalendarEvent(
         uid=current_event.code,
-        summary="Octopus Energy Saving Session",
+        summary=self.calendar_summary,
         start=current_event.start,
         end=current_event.end,
       )
@@ -81,7 +86,7 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
       if (next_event is not None):
         self._event = CalendarEvent(
           uid=next_event.code,
-          summary="Octopus Energy Saving Session",
+          summary=self.calendar_summary,
           start=next_event.start,
           end=next_event.end,
         )
@@ -98,7 +103,7 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
         if event.start < end_date and event.end > start_date:
           events.append(CalendarEvent(
             uid=event.code,
-            summary="Octopus Energy Saving Session",
+            summary=self.calendar_summary,
             start=event.start,
             end=event.end,
           ))

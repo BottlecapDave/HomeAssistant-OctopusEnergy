@@ -9,7 +9,7 @@ from datetime import (datetime, timedelta, time, timezone)
 
 from homeassistant.util.dt import (as_utc, now, as_local, parse_datetime, parse_date)
 
-from ..const import INTEGRATION_VERSION, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS
+from ..const import ACCOUNT_BALANCE_TRANSACTIONS_TO_RETRIEVE, INTEGRATION_VERSION, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS
 
 from ..utils import (
   is_day_night_tariff,
@@ -18,6 +18,7 @@ from ..utils import (
 from .intelligent_device import IntelligentDevice
 from .octoplus import RedeemOctoplusPointsResponse
 from .scratchcard import OctoplusScratchcardResponse
+from .account_balance import AccountBalanceResponse
 from .intelligent_dispatches import DecimalReading, IntelligentDispatchItem, IntelligentDispatches
 from .saving_sessions import JoinSavingSessionResponse, SavingSession, SavingSessionsResponse
 from .wheel_of_fortune import WheelOfFortuneSpinsResponse
@@ -196,9 +197,15 @@ intelligent_device_query = '''query {{
   devices(accountNumber: "{account_id}") {{
 		id
 		provider
+    capabilities {{
+      __typename
+      capabilitySupport {{ 
+        supportType 
+      }}
+    }}
 		deviceType
     status {{
-      current
+      currentState
     }}
 		__typename
 		... on SmartFlexVehicle {{
@@ -317,6 +324,33 @@ octoplus_scratchcard_query = '''query getActiveScratchcardDataV1($accountNumber:
       }
       prize {
         __typename
+      }
+    }
+  }
+}'''
+
+account_balance_query = '''query getAccountBalance($accountNumber: String!, $transactionsToRetrieve: Int!) {
+  account(accountNumber: $accountNumber) {
+    balance(includeAllLedgers: true)
+    transactions(first: $transactionsToRetrieve, orderBy: POSTED_DATE_DESC, includeAllLedgers: true) {
+      edges {
+        node {
+          __typename
+          id
+          postedDate
+          title
+          amount
+          balanceCarriedForward
+          ... on Charge {
+            isExport
+            consumption {
+              startDate
+              endDate
+              quantity
+              unit
+            }
+          }
+        }
       }
     }
   }
@@ -622,6 +656,15 @@ mutation {{
 
 power_down_event_types = ["TURN_DOWN"]
 power_up_event_types = ["TURN_UP", "WEEKEND_HAPPY_HOUR"]
+non_live_intelligent_device_states = [
+  "AUTHENTICATION_PENDING",
+  "AUTHENTICATION_FAILED",
+  "AUTHENTICATION_COMPLETE",
+  "TEST_CHARGE_IN_PROGRESS",
+  "TEST_CHARGE_FAILED",
+  "TEST_CHARGE_NOT_AVAILABLE",
+  "RETIRED"
+]
 
 user_agent_value = "bottlecapdave-ha-octopus-energy"
 
@@ -797,7 +840,7 @@ def calculate_token_retrieval_cooldown(failure_count: int) -> timedelta:
 
 class OctopusEnergyApiClient:
 
-  def __init__(self, api_key, electricity_price_cap = None, gas_price_cap = None, timeout_in_seconds = 20, favour_direct_debit_rates = True):
+  def __init__(self, api_key, electricity_price_cap = None, gas_price_cap = None, timeout_in_seconds = 20, favour_direct_debit_rates = True, session: aiohttp.ClientSession | None = None):
     if (api_key is None):
       raise Exception('API KEY is not set')
 
@@ -817,10 +860,16 @@ class OctopusEnergyApiClient:
     self._gas_price_cap = gas_price_cap
     self._favour_direct_debit_rates = favour_direct_debit_rates
 
-    self._timeout = aiohttp.ClientTimeout(total=None, sock_connect=timeout_in_seconds, sock_read=timeout_in_seconds)
+    # total bounds everything a request can wait on (DNS, pool, connect, read); the
+    # per-phase limits keep a single stalled phase from eating the whole budget.
+    self._timeout = aiohttp.ClientTimeout(total=max(60, timeout_in_seconds * 3), sock_connect=timeout_in_seconds, sock_read=timeout_in_seconds)
     self._default_headers = { "user-agent": f'{user_agent_value}/{INTEGRATION_VERSION}' }
 
-    self._session = None
+    # A session supplied by the caller (Home Assistant's managed session) is
+    # preferred: HA owns its resolver and connector and keeps them healthy. A
+    # private session is only created when none is given (config flow, tests).
+    self._session = session
+    self._owns_session = session is None
     self._is_api_key_invalid = False
     self._token_retrieval_failures = 0
     self._token_retrieval_cooldown_until = None
@@ -832,7 +881,7 @@ class OctopusEnergyApiClient:
 
   async def async_close(self):
     async with self._session_lock:
-      if self._session is not None:
+      if self._session is not None and self._owns_session:
         await self._session.close()
 
   async def _create_client_session(self):
@@ -843,7 +892,7 @@ class OctopusEnergyApiClient:
       if self._session is not None:
         return self._session
       
-      self._session = aiohttp.ClientSession(headers=self._default_headers, skip_auto_headers=['User-Agent'])
+      self._session = aiohttp.ClientSession(headers=self._default_headers, skip_auto_headers=['User-Agent'], timeout=self._timeout)
       return self._session
 
   async def async_refresh_token(self):
@@ -1418,6 +1467,30 @@ class OctopusEnergyApiClient:
         if scratchcard_data is not None and "activeSession" in scratchcard_data and "scratchcard" in scratchcard_data:
           return OctoplusScratchcardResponse.model_validate(scratchcard_data)
         raise RequestException("Failed to retrieve Octoplus scratchcard data", [])
+    except TimeoutError:
+      _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
+      raise TimeoutException()
+
+  async def async_get_account_balance(self, account_id: str) -> AccountBalanceResponse:
+    """Get the account's balance in pence (positive is in credit, negative is in debit)."""
+    await self.async_refresh_token()
+
+    try:
+      request_context = "account-balance"
+      client = await self._create_client_session()
+      url = f'{self._base_url}/v1/graphql/'
+      payload = {
+        "query": account_balance_query,
+        "variables": {"accountNumber": account_id, "transactionsToRetrieve": ACCOUNT_BALANCE_TRANSACTIONS_TO_RETRIEVE},
+      }
+      headers = { "Authorization": f"{self._graphql_token}", integration_context_header: request_context }
+      async with client.post(url, json=payload, headers=headers) as response:
+        response_body = await self.__async_read_response__(response, url)
+        data = response_body.get("data") if response_body is not None else None
+        account_data = data.get("account") if data is not None else None
+        if account_data is not None and "balance" in account_data:
+          return AccountBalanceResponse.model_validate(account_data)
+        raise RequestException("Failed to retrieve account balance", [])
     except TimeoutError:
       _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
       raise TimeoutException()
@@ -2206,7 +2279,7 @@ class OctopusEnergyApiClient:
           devices: list = response_body["data"]["devices"]
 
           for device in devices:
-            if (device["deviceType"] != "ELECTRIC_VEHICLES" or device["status"]["current"] != "LIVE"):
+            if (device["deviceType"] != "ELECTRIC_VEHICLES" or device["status"]["currentState"] in non_live_intelligent_device_states):
               continue
 
             make = device["make"]
@@ -2242,13 +2315,14 @@ class OctopusEnergyApiClient:
               continue
 
             result.append(IntelligentDevice(
-              device["id"],
-              device["provider"],
-              make,
-              model,
-              vehicleBatterySizeInKwh,
-              chargePointPowerInKw,
-              INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS if is_charger else device["deviceType"]
+              id=device["id"],
+              provider=device["provider"],
+              make=make,
+              model=model,
+              vehicleBatterySizeInKwh=vehicleBatterySizeInKwh,
+              chargePointPowerInKw=chargePointPowerInKw,
+              device_type=INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS if is_charger else device["deviceType"],
+              capabilities=device["capabilities"]
             ))
 
           return result
@@ -2415,7 +2489,7 @@ class OctopusEnergyApiClient:
           self._graphql_token = None
           self._graphql_expiration = None
           self._graphql_refresh_token = None
-          self._graphql_refresh_token_expiration = None
+          self._graphql_refresh_expiration = None
           _LOGGER.warning(msg)
           raise AuthenticationException(msg, [])
       elif response.status not in [404]:
