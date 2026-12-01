@@ -1,3 +1,25 @@
+# [19.4.0-beta.1](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/compare/v19.3.0...v19.4.0-beta.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* Fixed current day rates keeping old prices when prices change without a tariff change ([@con-ant](https://github.com/con-ant)) ([38cc867](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/38cc8679fff9c7170ba56c134a8bc311f37fa195))
+* Fixed device class on charge target entity and added additional device_type (Thanks [@chalfontchubby](https://github.com/chalfontchubby)) ([e010c18](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/e010c181214e3178dfba28e4bc60d1dda4e5ce25))
+* Fixed intelligent device removal check when the retrieved device list is empty (Thanks [@sniwas](https://github.com/sniwas)) ([b5dde54](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/b5dde54853c7280b03d9ecfe2a2ca9c5ec9b454f))
+* Fixed intelligent smart charge and bump charge switches restoring as on when they were off (Thanks @Zedas030) ([da30076](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/da3007643a1893e303c8b13740aed06d0ffaa4bf))
+* Fixed issue where power down event in calendar was named incorrectly (5 minutes dev time) ([8adf477](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/8adf47757b9cedc4ebad0ead35b8514679c7bbff))
+* Fixed typo in configuration panel (Thanks [@reedy](https://github.com/reedy)) ([e582e28](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/e582e28bab7749de68c346ee22d4dce1a2417ae9))
+* Ignore completed dispatches for charge cap hours as we don't know the source of them (15 minutes dev time) ([beaf089](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/beaf089d6cc3f65467094e3f62a0aa0db6544415))
+* Only create Wheel of Fortune spin sensors for supplies on the account (Thanks [@h](https://github.com/h)Coureau) ([a8c0457](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/a8c0457e40d76539106d4d3d49477bb4350cf9af))
+* Updated API client to use Home Assistant's managed aiohttp session (Thanks [@domdomegg](https://github.com/domdomegg)) ([2e448ef](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/2e448efcf564f81d00836b2a9f4d37830b3ef6d5))
+* Updated deprecated property in intelligent devices API (30 minutes dev time) ([de50d6f](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/de50d6f8a8b0dc7df81a4960550749cdd0e50005))
+
+
+### Features
+
+* Added account balance sensor and event (Thanks [@thargy](https://github.com/thargy)) ([e67121f](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/e67121ff4b9f60e9accdc5a06b746986c5fd4b8f))
+* Added intelligent support for mercedes provider (5 minutes dev time) ([834d05c](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/834d05cd92854e0f402e86bc66c1b85c43233d1c))
+
 # [19.3.0](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/compare/v19.2.1...v19.3.0) (2026-11-02)
 
 
