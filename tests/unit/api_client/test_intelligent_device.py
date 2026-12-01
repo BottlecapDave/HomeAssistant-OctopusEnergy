@@ -14,7 +14,9 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_d
     "device_type": "ELECTRIC_VEHICLES",
     "capabilities": [{
       "__typename": "SomeType",
-      "supportType": "REQUIRED"
+      "capabilitySupport": {
+        "supportType": "REQUIRED"
+      }
     }]
   }
 
@@ -34,6 +36,6 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_d
   assert result.device_type == "ELECTRIC_VEHICLES"
   assert result.capabilities is not None
   assert len(result.capabilities) == 1
-  assert result.capabilities[0].__typename == "SomeType"
-  assert result.capabilities[0].supportType == "REQUIRED"
+  assert result.capabilities[0].typename == "SomeType"
+  assert result.capabilities[0].capabilitySupport.supportType == "REQUIRED"
   

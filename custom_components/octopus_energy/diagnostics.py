@@ -112,10 +112,10 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
   intelligent_devices_dict = []
   intelligent_devices = await client.async_get_intelligent_devices(account_id)
   for idx, intelligent_device in enumerate(intelligent_devices):
-    intelligent_device_dict = intelligent_device.dict()
+    intelligent_device_dict = intelligent_device.model_dump()
     intelligent_settings = await client.async_get_intelligent_settings(account_id, intelligent_device.id)
     intelligent_device_dict["id"] = "**REDACTED**"
-    intelligent_device_dict["settings"] = intelligent_settings.dict() if intelligent_settings is not None else None
+    intelligent_device_dict["settings"] = intelligent_settings.model_dump() if intelligent_settings is not None else None
 
     intelligent_devices_dict.append(intelligent_device_dict)
   
@@ -128,13 +128,13 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
   heat_pumps = {}
   if mock_heat_pump:
     heat_pump_id = get_mock_heat_pump_id()
-    heat_pumps[heat_pump_id] = mock_heat_pump_status_and_configuration().dict()
+    heat_pumps[heat_pump_id] = mock_heat_pump_status_and_configuration().model_dump()
   else:
     heat_pump_ids = await client.async_get_heat_pump_ids(account_id, account_info["property_ids"]) if account_info is not None else []
     for heat_pump_id in heat_pump_ids:
       try:
         heat_pump = await client.async_get_heat_pump_configuration_and_status(account_id, heat_pump_id)
-        heat_pumps[heat_pump_id] = heat_pump.dict() if heat_pump is not None else "Not found"
+        heat_pumps[heat_pump_id] = heat_pump.model_dump() if heat_pump is not None else "Not found"
       except Exception as e:
         heat_pumps[heat_pump_id] = f"Failed to retrieve - {e}"
 
