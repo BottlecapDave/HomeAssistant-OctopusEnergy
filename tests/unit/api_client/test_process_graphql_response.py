@@ -3,13 +3,9 @@ from custom_components.octopus_energy.api_client import AuthenticationException,
 
 expected_error_message = "This is a custom error"
 expected_error_message_2 = "This is another custom error"
-expected_error_messages_string = f"{expected_error_message}, {expected_error_message_2}"
 
-def assert_error(errors: list[str]):
-  assert errors is not None
-  assert len(errors) == 2
-  assert errors[0] == expected_error_message
-  assert errors[1] == expected_error_message_2
+def assert_error(errors: list[str], expected_codes: list[str]):
+  assert errors == expected_codes
 
 def test_when_process_graphql_response_called_with_no_errors_provided_then_data_is_returned():
   # Arrange
@@ -27,7 +23,7 @@ def test_when_process_graphql_response_called_with_no_errors_provided_then_data_
   # Assert
   assert result == data
 
-@pytest.mark.parametrize("errorCode",["KT-CT-1139", "KT-CT-1111", "KT-CT-1143", "KT-CT-1134", "KT-CT-1135"])
+@pytest.mark.parametrize("errorCode",["KT-CT-1139", "KT-CT-1111", "KT-CT-1143", "KT-CT-1134", "KT-CT-1135", "OE-0103"])
 def test_when_process_graphql_response_called_with_authentication_error_code_then_authentication_exception_thrown(errorCode: str):
   # Arrange
   data = {
@@ -56,8 +52,8 @@ def test_when_process_graphql_response_called_with_authentication_error_code_the
     process_graphql_response(data, url, request_context, ignore_errors, accepted_error_codes)
     assert False
   except AuthenticationException as ex:
-    assert ex.args[0] == f"Authentication failed - {expected_error_messages_string}. See logs for more details."
-    assert_error(ex.errors)
+    assert ex.args[0] == f"Authentication failed - KT-CT-0001, {errorCode}. See logs for more details."
+    assert_error(ex.errors, ["KT-CT-0001", errorCode])
 
 def test_when_process_graphql_response_called_with_unknown_error_code_then_request_exception_thrown():
   # Arrange
@@ -87,8 +83,8 @@ def test_when_process_graphql_response_called_with_unknown_error_code_then_reque
     process_graphql_response(data, url, request_context, ignore_errors, accepted_error_codes)
     assert False
   except RequestException as ex:
-    assert ex.args[0] == f"Failed - {expected_error_messages_string}. See logs for more details."
-    assert_error(ex.errors)
+    assert ex.args[0] == "Failed - KT-CT-0001, KT-CT-0002. See logs for more details."
+    assert_error(ex.errors, ["KT-CT-0001", "KT-CT-0002"])
 
 def test_when_process_graphql_response_called_with_ignore_errors_true_then_data_is_returned():
   # Arrange
@@ -187,6 +183,6 @@ def test_when_process_graphql_response_called_with_boost_charge_refusal_reasons_
     process_graphql_response(data, url, request_context, ignore_errors, accepted_error_codes)
     assert False
   except IntelligentBoostChargeException as ex:
-    assert ex.args[0] == f"Boost failed - {expected_reason} - {expected_error_messages_string}. See logs for more details."
-    assert_error(ex.errors)
+    assert ex.args[0] == f"Boost failed - {expected_reason} - KT-CT-0001, KT-CT-0001. See logs for more details."
+    assert_error(ex.errors, ["KT-CT-0001", "KT-CT-0001"])
     assert ex.refusal_reason == expected_reason

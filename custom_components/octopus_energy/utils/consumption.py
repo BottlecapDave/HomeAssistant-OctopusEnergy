@@ -64,6 +64,6 @@ def calculate_current_consumption(
       last_evaluated = current_date.replace(hour=0, minute=0, second=0, microsecond=0)
       total_consumption = 0
     
-    _LOGGER.debug(f'state: {new_state}; total_consumption: {total_consumption}; previous_total_consumption: {last_total_consumption}; consumption_data: {consumption_data}')
+    _LOGGER.debug('Current consumption calculated; readings=%s', len(consumption_data))
     
   return CurrentConsumption(new_state, total_consumption, last_evaluated, data_last_evaluated)

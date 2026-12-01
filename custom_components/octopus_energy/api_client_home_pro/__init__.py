@@ -50,15 +50,15 @@ class OctopusEnergyHomeProApiClient:
           if (response_body is not None and "Status" in response_body):
             status: str = response_body["Status"]
             return status.lower() == "success"
-      except Exception as e:
-        _LOGGER.warning(f'Failed to connect to {url}. {e}')
+      except Exception:
+        _LOGGER.warning('Failed to connect to Home Pro')
         return False
       
       return False
     
     except TimeoutError:
-      _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
-      raise TimeoutException()
+      _LOGGER.warning('Home Pro request timed out')
+      raise TimeoutException() from None
 
   async def async_get_consumption(self, is_electricity: bool) -> list | None:
     """Get the latest consumption"""
@@ -70,26 +70,31 @@ class OctopusEnergyHomeProApiClient:
       data = { "meter_type": meter_type }
       async with client.post(url, json=data) as response:
         response_body = await self.__async_read_response__(response, url)
-        if (response_body is not None and "meter_consump" in response_body):
-          meter_consump = json.loads(response_body["meter_consump"])
-          if "consum" in meter_consump:
-            data = meter_consump["consum"]
-            divisor = int(data["raw"]["divisor"], 16)
-            return [{
-              "total_consumption": int(data["consumption"]) / divisor if divisor > 0 else None,
-              # Base divisor is 1000, but reports of it being 10000 which represent a factor of 10 out in the reported value. Therefore we are using
-              # 1000 as our baseline for our divisor so our demand is still reported in watts https://forum.octopus.energy/t/for-the-pro-user/8453/2892
-              "demand": float(data["instdmand"]) / (divisor / 1000) if divisor > 0 and "instdmand" in data else None,
-              "start": datetime.fromtimestamp(int(meter_consump["time"]), timezone.utc),
-              "end": datetime.fromtimestamp(int(meter_consump["time"]), timezone.utc),
-              "is_kwh": data["unit"] == 0
-            }]
+        try:
+          if (response_body is not None and "meter_consump" in response_body):
+            meter_consump = json.loads(response_body["meter_consump"])
+            if "consum" in meter_consump:
+              data = meter_consump["consum"]
+              divisor = int(data["raw"]["divisor"], 16)
+              return [{
+                "total_consumption": int(data["consumption"]) / divisor if divisor > 0 else None,
+                # Base divisor is 1000, but reports of it being 10000 which represent a factor of 10 out in the reported value. Therefore we are using
+                # 1000 as our baseline for our divisor so our demand is still reported in watts https://forum.octopus.energy/t/for-the-pro-user/8453/2892
+                "demand": float(data["instdmand"]) / (divisor / 1000) if divisor > 0 and "instdmand" in data else None,
+                "start": datetime.fromtimestamp(int(meter_consump["time"]), timezone.utc),
+                "end": datetime.fromtimestamp(int(meter_consump["time"]), timezone.utc),
+                "is_kwh": data["unit"] == 0
+              }]
         
-        return None
+          return None
+        except (ValueError, TypeError, LookupError, ArithmeticError, OSError):
+          raise RequestException("Invalid Home Pro consumption response", []) from None
     
     except TimeoutError:
-      _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
-      raise TimeoutException()
+      _LOGGER.warning('Home Pro request timed out')
+      raise TimeoutException() from None
+    except (aiohttp.ClientError, ValueError):
+      raise RequestException("Failed to communicate with Home Pro", []) from None
     
   async def async_set_screen(self, value: str, animation_type: str, type: str, brightness: int, animation_interval: int):
     """Get the latest consumption"""
@@ -114,37 +119,40 @@ class OctopusEnergyHomeProApiClient:
         await self.__async_read_response__(response, url)
     
     except TimeoutError:
-      _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
-      raise TimeoutException()
+      _LOGGER.warning('Home Pro request timed out')
+      raise TimeoutException() from None
+    except (aiohttp.ClientError, ValueError):
+      raise RequestException("Failed to communicate with Home Pro", []) from None
     
   async def __async_read_response__(self, response, url):
-    """Reads the response, logging any json errors"""
+    """Read a response without copying private bodies or addresses into diagnostics."""
+    try:
+      text = await response.text()
+    except TimeoutError:
+      raise TimeoutException("Home Pro response timed out") from None
+    except (aiohttp.ClientError, UnicodeError, LookupError):
+      raise RequestException("Failed to read Home Pro response", []) from None
 
-    text = await response.text()
-    _LOGGER.debug(f"response: {text}")
+    _LOGGER.debug("Home Pro response received (status=%s)", response.status)
 
     if response.status >= 400:
       if response.status >= 500:
-        msg = f'DO NOT REPORT - Octopus Energy server error ({url}): {response.status}; {text}'
+        msg = f'Home Pro server error (HTTP {response.status})'
         _LOGGER.warning(msg)
         raise ServerException(msg)
       elif response.status in [401, 403]:
-        msg = f'Failed to send request ({url}): {response.status}; {text}'
+        msg = f'Home Pro authentication failed (HTTP {response.status})'
         _LOGGER.warning(msg)
         raise AuthenticationException(msg, [])
       elif response.status not in [404]:
-        msg = f'Failed to send request ({url}): {response.status}; {text}'
+        msg = f'Home Pro request failed (HTTP {response.status})'
         _LOGGER.warning(msg)
         raise RequestException(msg, [])
-      
-      _LOGGER.info(f"Response {response.status} for '{url}' receivedL {text}")
+
+      _LOGGER.info("Home Pro response not found (HTTP %s)", response.status)
       return None
 
-    data_as_json = None
     try:
-      if text is not None and text != "":
-        data_as_json = json.loads(text)
-    except:
-      raise Exception(f'Failed to extract response json: {url}; {text}')
-    
-    return data_as_json
+      return json.loads(text) if text is not None and text != "" else None
+    except (ValueError, TypeError):
+      raise RequestException("Invalid JSON in Home Pro response", []) from None

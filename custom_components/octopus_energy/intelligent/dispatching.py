@@ -26,6 +26,7 @@ from ..intelligent import (
 from .base import OctopusEnergyIntelligentSensor
 from ..coordinators.intelligent_dispatches import IntelligentDispatchDataUpdateCoordinator, IntelligentDispatchesCoordinatorResult
 from ..utils.attributes import dict_to_typed_dict
+from ..utils.error import exception_to_string
 from ..api_client.intelligent_device import IntelligentDevice
 from ..coordinators import MultiCoordinatorEntity
 from ..const import DOMAIN
@@ -137,7 +138,7 @@ class OctopusEnergyIntelligentDispatching(MultiCoordinatorEntity, BinarySensorEn
       self._attributes["next_end"] = None
 
     if self._state != is_dispatching:
-      _LOGGER.debug(f"OctopusEnergyIntelligentDispatching state changed from {self._state} to {is_dispatching}; dispatches: {result.dispatches.to_dict() if result.dispatches is not None else None}; started_dispatches: {list(map(lambda x: x.to_dict(), started_dispatches)) if started_dispatches is not None else []}")
+      _LOGGER.debug("OctopusEnergyIntelligentDispatching state changed from %s to %s", self._state, is_dispatching)
     
     self._state = is_dispatching
 
@@ -164,7 +165,9 @@ class OctopusEnergyIntelligentDispatching(MultiCoordinatorEntity, BinarySensorEn
     """Refresh dispatches"""
     result: IntelligentDispatchesCoordinatorResult = await self.coordinator.refresh_dispatches()
     if result is not None and result.last_error is not None:
-      raise ServiceValidationError(result.last_error)
+      # String failures here are the coordinator's locally generated refresh limits.
+      message = result.last_error if isinstance(result.last_error, str) else exception_to_string(result.last_error)
+      raise ServiceValidationError(message)
     
   @callback
   async def async_get_point_in_time_intelligent_dispatch_history(self, point_in_time: datetime):
