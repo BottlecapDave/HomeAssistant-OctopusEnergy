@@ -22,6 +22,7 @@ from .const import (
 from .api_client import OctopusEnergyApiClient, TimeoutException
 from .heat_pump import get_mock_heat_pump_id, mock_heat_pump_status_and_configuration
 from .utils.debug_overrides import AccountDebugOverride, async_get_account_debug_override
+from .utils.error import exception_to_string
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ async def async_get_device_consumption_data(client: OctopusEnergyApiClient, devi
     return "Not available"
   
   except Exception as e:
-    return f"Failed to retrieve - {e}"
+    return f"Failed to retrieve - {exception_to_string(e)}"
 
 async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str, existing_account_info: dict, account_debug_override: AccountDebugOverride | None, get_entity_info: Callable[[dict], dict]):
   _LOGGER.info('Retrieving account details for diagnostics...')
@@ -136,7 +137,7 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
         heat_pump = await client.async_get_heat_pump_configuration_and_status(account_id, heat_pump_id)
         heat_pumps[heat_pump_id] = heat_pump.model_dump() if heat_pump is not None else "Not found"
       except Exception as e:
-        heat_pumps[heat_pump_id] = f"Failed to retrieve - {e}"
+        heat_pumps[heat_pump_id] = f"Failed to retrieve - {exception_to_string(e)}"
 
   return {
     "timestamp_captured": now(),
