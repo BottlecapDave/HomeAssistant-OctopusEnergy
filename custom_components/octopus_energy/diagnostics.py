@@ -14,6 +14,8 @@ from .const import (
   CONFIG_COST_TRACKER_MPAN,
   CONFIG_COST_TRACKER_TARGET_ENTITY_ID,
   CONFIG_MAIN_API_KEY,
+  CONFIG_MAIN_HOME_PRO_API_KEY,
+  CONFIG_MAIN_HOME_PRO_ADDRESS,
   DATA_ACCOUNT,
   DOMAIN,
 
@@ -24,6 +26,18 @@ from .heat_pump import get_mock_heat_pump_id, mock_heat_pump_status_and_configur
 from .utils.debug_overrides import AccountDebugOverride, async_get_account_debug_override
 
 _LOGGER = logging.getLogger(__name__)
+
+ignored_attributes = ['mpan', 'mprn', 'serial_number', 'friendly_name', 'icon', 'unit_of_measurement', 'device_class', 'state_class', 'account_id']
+redacted_properties = {
+  "id",
+  "device_id",
+  CONFIG_ACCOUNT_ID,
+  CONFIG_MAIN_API_KEY,
+  CONFIG_COST_TRACKER_MPAN,
+  CONFIG_COST_TRACKER_TARGET_ENTITY_ID,
+  CONFIG_MAIN_HOME_PRO_ADDRESS,
+  CONFIG_MAIN_HOME_PRO_API_KEY
+}
 
 async def async_get_device_consumption_data(client: OctopusEnergyApiClient, device_id: str):
   current: datetime = now()
@@ -77,7 +91,7 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
         account_info["electricity_meter_points"][point_index]["meters"][meter_index]["serial_number"] = redacted_mapping_count
         redacted_mapping_count += 1
         
-        account_info["electricity_meter_points"][point_index]["meters"][meter_index] = async_redact_data(account_info["electricity_meter_points"][point_index]["meters"][meter_index], { "device_id" })
+        account_info["electricity_meter_points"][point_index]["meters"][meter_index] = async_redact_data(account_info["electricity_meter_points"][point_index]["meters"][meter_index], redacted_properties)
       
       redacted_mappings[f"{account_info["electricity_meter_points"][point_index]["mpan"]}"] = redacted_mapping_count
       account_info["electricity_meter_points"][point_index]["mpan"] = redacted_mapping_count
@@ -103,7 +117,7 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
         account_info["gas_meter_points"][point_index]["meters"][meter_index]["serial_number"] = redacted_mapping_count
         redacted_mapping_count += 1
 
-        account_info["gas_meter_points"][point_index]["meters"][meter_index] = async_redact_data(account_info["gas_meter_points"][point_index]["meters"][meter_index], { "device_id" })
+        account_info["gas_meter_points"][point_index]["meters"][meter_index] = async_redact_data(account_info["gas_meter_points"][point_index]["meters"][meter_index], redacted_properties)
 
       redacted_mappings[f"{account_info["gas_meter_points"][point_index]["mprn"]}"] = redacted_mapping_count
       account_info["gas_meter_points"][point_index]["mprn"] = redacted_mapping_count
@@ -121,7 +135,7 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
   
   _LOGGER.info(f'Returning diagnostic details; {len(account_info["electricity_meter_points"])} electricity meter point(s), {len(account_info["gas_meter_points"])} gas meter point(s)')
 
-  account_info = async_redact_data(account_info, { "id" }) if account_info is not None else None
+  account_info = async_redact_data(account_info, redacted_properties) if account_info is not None else None
 
   mock_heat_pump = account_debug_override.mock_heat_pump if account_debug_override is not None else False
 
@@ -146,8 +160,6 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
     "intelligent_devices": intelligent_devices_dict,
     "heat_pumps": heat_pumps,
   }
-
-ignored_attributes = ['mpan', 'mprn', 'serial_number', 'friendly_name', 'icon', 'unit_of_measurement', 'device_class', 'state_class', 'account_id']
 
 async def async_get_device_diagnostics(hass, entry, device):
     """Return diagnostics for a device."""
@@ -191,7 +203,7 @@ async def async_get_device_diagnostics(hass, entry, device):
     
     return {
       **diagnostics,
-      "config_entry": async_redact_data(config, { CONFIG_ACCOUNT_ID, CONFIG_MAIN_API_KEY, CONFIG_COST_TRACKER_MPAN, CONFIG_COST_TRACKER_TARGET_ENTITY_ID }),
+      "config_entry": async_redact_data(config, redacted_properties),
     }
 
 async def async_get_config_entry_diagnostics(hass, entry):
@@ -234,5 +246,5 @@ async def async_get_config_entry_diagnostics(hass, entry):
     
     return {
       **diagnostics,
-      "config_entry": async_redact_data(config, { CONFIG_ACCOUNT_ID, CONFIG_MAIN_API_KEY, CONFIG_COST_TRACKER_MPAN, CONFIG_COST_TRACKER_TARGET_ENTITY_ID }),
+      "config_entry": async_redact_data(config, redacted_properties),
     }
