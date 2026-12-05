@@ -4,6 +4,7 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
 )
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
@@ -60,6 +61,16 @@ class OctopusEnergyIntelligentChargeCapHours(CoordinatorEntity, OctopusEnergyInt
     return SensorStateClass.TOTAL_INCREASING
 
   @property
+  def device_class(self):
+    """The type of sensor"""
+    return SensorDeviceClass.DURATION
+
+  @property
+  def native_unit_of_measurement(self):
+    """The unit of measurement of sensor"""
+    return "h"
+
+  @property
   def extra_state_attributes(self):
     """Attributes of the sensor."""
     return self._attributes
@@ -95,4 +106,4 @@ class OctopusEnergyIntelligentChargeCapHours(CoordinatorEntity, OctopusEnergyInt
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes, [])
-      _LOGGER.debug(f'Restored OctopusEnergyIntelligentCurrentState state: {self._state}')
+      _LOGGER.debug(f'Restored OctopusEnergyIntelligentChargeCapHours state: {self._state}')
