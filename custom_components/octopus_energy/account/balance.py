@@ -18,17 +18,18 @@ from homeassistant.components.sensor import (
 from ..coordinators.account_balance import AccountBalanceCoordinatorResult
 from ..utils.attributes import dict_to_typed_dict
 from ..utils.conversions import pence_to_pounds_pence
+from ..account.base import OctopusEnergyAccountSensor
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyAccountBalance(CoordinatorEntity, RestoreSensor):
+class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor, RestoreSensor):
   """Sensor for the current balance of the account, where positive is in credit and negative is in debit"""
 
   def __init__(self, hass: HomeAssistant, coordinator, account_id: str):
     """Init sensor."""
     CoordinatorEntity.__init__(self, coordinator)
-
-    self._account_id = account_id
+    OctopusEnergyAccountSensor.__init__(self, account_id)
+    
     self._state: float | None = None
     self._attributes = {}
 

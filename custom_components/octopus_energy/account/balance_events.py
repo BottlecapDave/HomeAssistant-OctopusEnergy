@@ -7,19 +7,21 @@ from homeassistant.components.event import (
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.entity import generate_entity_id
 
+from ..account.base import OctopusEnergyAccountSensor
+
 from ..const import EVENT_ACCOUNT_BALANCE
 from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyAccountBalanceEvents(EventEntity, RestoreEntity):
+class OctopusEnergyAccountBalanceEvents(EventEntity, OctopusEnergyAccountSensor, RestoreEntity):
   """Event entity for displaying when the account balance was last updated."""
 
   _attr_translation_key = "account_balance"
 
   def __init__(self, hass: HomeAssistant, account_id: str):
     """Init sensor."""
-    self._account_id = account_id
+    OctopusEnergyAccountSensor.__init__(self, account_id)
     self._hass = hass
 
     self._attr_event_types = [EVENT_ACCOUNT_BALANCE]

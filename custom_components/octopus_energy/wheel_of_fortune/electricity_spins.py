@@ -1,4 +1,5 @@
 import logging
+from ..account.base import OctopusEnergyAccountSensor
 
 from homeassistant.const import (
     STATE_UNAVAILABLE,
@@ -22,7 +23,7 @@ from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyWheelOfFortuneElectricitySpins(CoordinatorEntity, RestoreSensor):
+class OctopusEnergyWheelOfFortuneElectricitySpins(CoordinatorEntity, OctopusEnergyAccountSensor, RestoreSensor):
   """Sensor for current wheel of fortune spins for electricity"""
   
   _unrecorded_attributes = frozenset({"data_last_retrieved"})
@@ -30,8 +31,7 @@ class OctopusEnergyWheelOfFortuneElectricitySpins(CoordinatorEntity, RestoreSens
   def __init__(self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, account_id: str):
     """Init sensor."""
     CoordinatorEntity.__init__(self, coordinator)
-  
-    self._account_id = account_id
+    OctopusEnergyAccountSensor.__init__(self, account_id)
     self._client = client
     self._state = None
     self._attributes = {}
