@@ -199,6 +199,10 @@ target: >-
   The smart charge switch entity for the intelligent device you want to update (e.g. `switch.octopus_energy_{{DEVICE_ID}}_intelligent_smart_charge`).
 -->
 
+!!! info
+
+    The cap can also be seen and changed with the [charging duration capped switch](./entities/intelligent.md#charging-duration-capped).
+
 <!-- service: refresh_intelligent_dispatches -->
 
 !!! info
