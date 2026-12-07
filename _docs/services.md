@@ -223,6 +223,10 @@ The following services are available if you are on an intelligent tariff.
 
 Enables or disables the charging duration cap for a given intelligent device.
 
+!!! info
+
+    The cap can also be seen and changed with the [charging duration capped switch](./entities/intelligent.md#charging-duration-capped).
+
 | Attribute                | Optional | Description                                                                                                           |
 | ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------- |
 | `target.entity_id`       | `no`     | The smart charge switch entity for the intelligent device you want to update (e.g. `switch.octopus_energy_{{DEVICE_ID}}_intelligent_smart_charge`). |

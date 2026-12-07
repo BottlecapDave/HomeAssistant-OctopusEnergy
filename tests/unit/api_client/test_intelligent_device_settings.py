@@ -1,5 +1,7 @@
 from datetime import time
 
+import pytest
+
 from custom_components.octopus_energy.api_client.intelligent_device_settings import IntelligentDeviceSettings
 
 def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_device_settings_object():
@@ -104,3 +106,33 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_d
     assert schedule.max == 43
     assert schedule.upperLimit == 100
   
+
+def get_settings_data(preferences: dict):
+  return {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "status": {
+      "isSuspended": False
+    },
+    "preferences": {
+      "targetType": "RELATIVE_STATE_OF_CHARGE",
+      "unit": "PERCENTAGE",
+      "mode": "CHARGE",
+      "schedules": [],
+      **preferences
+    }
+  }
+
+@pytest.mark.parametrize("value", ["ENABLED", "DISABLED", "NOT_APPLICABLE"])
+def test_when_charging_duration_capped_returned_then_it_is_parsed(value: str):
+  # Act
+  result = IntelligentDeviceSettings.model_validate(get_settings_data({ "isChargingDurationCapped": value }))
+
+  # Assert
+  assert result.preferences.isChargingDurationCapped == value
+
+def test_when_charging_duration_capped_not_returned_then_it_is_none():
+  # Act
+  result = IntelligentDeviceSettings.model_validate(get_settings_data({}))
+
+  # Assert
+  assert result.preferences.isChargingDurationCapped is None
