@@ -133,6 +133,7 @@ def mock_intelligent_settings():
       "targetType": "RELATIVE_STATE_OF_CHARGE",
       "unit": "PERCENTAGE",
       "mode": "CHARGE",
+      "isChargingDurationCapped": "DISABLED",
       "schedules": [
         {
           "dayOfWeek": "MONDAY",

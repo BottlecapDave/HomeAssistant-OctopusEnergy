@@ -229,6 +229,7 @@ intelligent_settings_query = '''query {{
       targetType
       unit
       mode
+      isChargingDurationCapped
       schedules {{
         dayOfWeek
         time

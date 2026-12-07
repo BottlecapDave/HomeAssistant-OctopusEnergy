@@ -150,6 +150,26 @@ This sensor is used to turn on/off intelligent smart charging for a **single** i
 
     You can use the [data_last_retrieved sensor](./diagnostics.md#intelligent-settings-data-last-retrieved) to determine when the underlying data was last retrieved from the OE servers.
 
+## Charging Duration Capped
+
+`switch.octopus_energy_{{DEVICE_ID}}_intelligent_charging_duration_capped`
+
+This sensor is used to see and turn on/off the charging duration cap for a **single** intelligent device. The state is read from your device preferences, so it also reflects changes made in the Octopus Energy app.
+
+!!! info
+
+    This entity is unavailable if OE reports the charging duration cap as not applicable for the device.
+
+!!! info
+
+    This entity is not available for the following intelligent providers
+
+    * OHME
+
+!!! info
+
+    You can use the [data_last_retrieved sensor](./diagnostics.md#intelligent-settings-data-last-retrieved) to determine when the underlying data was last retrieved from the OE servers.
+
 ## Charge Target
 
 `number.octopus_energy_{{DEVICE_ID}}_intelligent_charge_target`
