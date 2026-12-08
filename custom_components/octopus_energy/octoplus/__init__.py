@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
 
+from homeassistant.util.dt import as_local
+
 from ..api_client.scratchcard import OctoplusScratchcardResponse
 from ..api_client.octoplus_session import BaseOctoplusSession
 from ..api_client.saving_sessions import SavingSession
@@ -82,7 +84,7 @@ def get_filtered_consumptions(consumptions: list, target_consumption_dates: list
   return filtered_consumptions
 
 def get_target_consumption_days(saving_session: datetime):
-  saving_session_day = saving_session.weekday()
+  saving_session_day = as_local(saving_session).weekday()
   if (saving_session_day >= 5):
     return 4
   
@@ -112,12 +114,13 @@ def get_octoplus_session_weekday_dates(start: datetime, target_consumption_dates
 
 def get_octoplus_session_consumption_dates(saving_session: BaseOctoplusSession, previous_saving_sessions: list[BaseOctoplusSession]) -> list[OctoplusSessionConsumptionDate]:
   hours = saving_session.end - saving_session.start
-  target_consumption_dates = get_target_consumption_days(saving_session.start)
-  saving_session_day = saving_session.start.weekday()
+  local_start = as_local(saving_session.start)
+  target_consumption_dates = get_target_consumption_days(local_start)
+  saving_session_day = local_start.weekday()
   if (saving_session_day >= 5):
-    return get_octoplus_session_weekend_dates(saving_session.start, target_consumption_dates, hours, previous_saving_sessions)
+    return get_octoplus_session_weekend_dates(local_start, target_consumption_dates, hours, previous_saving_sessions)
   else:
-    return get_octoplus_session_weekday_dates(saving_session.start, target_consumption_dates, hours, previous_saving_sessions)
+    return get_octoplus_session_weekday_dates(local_start, target_consumption_dates, hours, previous_saving_sessions)
 
 class OctoplusSessionBaseline:
   start: datetime
@@ -174,8 +177,10 @@ def get_octoplus_session_target(current: datetime, octoplus_session: BaseOctoplu
   targets: list[OctoplusSessionBaseline] = []
   for saving_session_period in octoplus_session_periods:
     target_consumption_data = []
+    local_period_start = as_local(saving_session_period["start"])
     for item in consumption_data:
-      if item["start"].hour == saving_session_period["start"].hour and item["start"].minute == saving_session_period["start"].minute:
+      local_item_start = as_local(item["start"])
+      if local_item_start.hour == local_period_start.hour and local_item_start.minute == local_period_start.minute:
         target_consumption_data.append(item)
 
     targets.append(OctoplusSessionBaseline(saving_session_period["start"],
