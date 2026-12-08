@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 import logging
 
 from homeassistant.core import HomeAssistant
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import (utcnow, as_local)
 from homeassistant.const import (
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
@@ -142,7 +142,7 @@ class OctopusEnergySavingSessionBaseline(MultiCoordinatorEntity, OctopusEnergyEl
 
       if (target_saving_session is not None):
         consumption_dates = get_octoplus_session_consumption_dates(target_saving_session, all_saving_sessions)
-        self._consumption_data = get_filtered_consumptions(previous_consumption.historic_weekday_consumption if target_saving_session.start.weekday() < 5 else previous_consumption.historic_weekend_consumption, consumption_dates)
+        self._consumption_data = get_filtered_consumptions(previous_consumption.historic_weekday_consumption if as_local(target_saving_session.start).weekday() < 5 else previous_consumption.historic_weekend_consumption, consumption_dates)
 
       target = get_octoplus_session_target(current, target_saving_session, self._consumption_data if self._consumption_data is not None else [])
       if (target is not None and target.current_target is not None):
