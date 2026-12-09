@@ -16,25 +16,31 @@ class JoinSavingSessionResponse:
 
 class SavingSession(BaseOctoplusSession):
   id: str
-  octopoints: int
-  targetRegions: list[str] | None
-  availability: str | None
+  octopoints: int | None
+  targetRegions: list[str] | None = None
+  availability: str | None = None
 
   def __init__(
     self,
     id: str,
-    code: str,
+    code: str | None,
     start: datetime,
     end: datetime,
-    octopoints: int,
+    octopoints: int | None,
     targetRegions: list[str] | None = None,
-    availability: str | None = None
+    availability: str | None = None,
+    **kwargs
   ):
-    BaseOctoplusSession.__init__(self, code, start, end)
-    self.id = id
-    self.octopoints = octopoints
-    self.targetRegions = targetRegions
-    self.availability = availability
+    super().__init__(
+      code,
+      start,
+      end,
+      id=id,
+      octopoints=octopoints,
+      targetRegions=targetRegions,
+      availability=availability,
+      **kwargs
+    )
 
 class SavingSessionsResponse:
   available_power_down_events: list[SavingSession]

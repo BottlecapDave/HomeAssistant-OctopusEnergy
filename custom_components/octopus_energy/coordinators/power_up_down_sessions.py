@@ -1,6 +1,7 @@
 import logging
+from homeassistant.helpers import storage
+from typing import Callable, Any, Awaitable
 from datetime import datetime, timedelta
-from typing import Callable, Any
 
 from homeassistant.util.dt import (now, as_local)
 from homeassistant.helpers.update_coordinator import (
@@ -25,6 +26,7 @@ from ..const import (
   REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN,
 )
 
+from ..storage.power_up_down import PowerUpDownStorage, async_load_cached_power_up_down, async_save_cached_power_up_down
 from ..api_client import ApiException, OctopusEnergyApiClient
 from ..api_client.saving_sessions import SavingSession
 from . import BaseCoordinatorResult
@@ -74,7 +76,7 @@ async def async_refresh_power_up_down_sessions(
     client: OctopusEnergyApiClient,
     account_id: str,
     existing_power_down_sessions_result: PowerUpDownSessionsCoordinatorResult,
-    fire_event: Callable[[str, "dict[str, Any]"], None],
+    fire_event: Callable[[str, "dict[str, Any]"], None]
 ) -> PowerUpDownSessionsCoordinatorResult:
   if existing_power_down_sessions_result is None or current >= existing_power_down_sessions_result.next_refresh:
     try:
@@ -270,6 +272,18 @@ async def async_refresh_power_up_down_sessions(
 
 async def async_setup_power_up_down_coordinators(hass, account_id: str):
 
+  storage = await async_load_cached_power_up_down(hass, account_id)
+  if storage is not None:
+    hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_SESSIONS] = PowerUpDownSessionsCoordinatorResult(
+      now() - timedelta(minutes=REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN),
+      1,
+      storage.available_power_down_events,
+      [],
+      storage.available_power_up_events,
+      [],
+      0
+    )
+
   async def async_update_power_down_sessions():
     """Fetch data from API endpoint."""
     # Only get data every half hour or if we don't have any data
@@ -288,6 +302,9 @@ async def async_setup_power_up_down_coordinators(hass, account_id: str):
 
     if result != previous_result:
       hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_FORCE_UPDATE] = False
+
+    if result is not None:
+      await async_save_cached_power_up_down(hass, account_id, PowerUpDownStorage(available_power_down_events=result.available_power_down_events, available_power_up_events=result.available_power_up_events))
 
     hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_SESSIONS] = result
     return hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_SESSIONS]
