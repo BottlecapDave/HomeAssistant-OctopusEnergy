@@ -170,7 +170,8 @@ async def get_unique_electricity_rates(hass, client: OctopusEnergyApiClient, tar
     
     total_unique_rates = len(get_unique_rates(current_date - timedelta(days=1), rates))
     if total_unique_rates < 1:
-      raise Exception(f"Unique rates for tariff '{tariff.code}' is less than 1")
+      _LOGGER.warning(f"No rates found for tariff '{tariff.product}/{tariff.code}' to determine unique rates. Defaulting to single unique rate.")
+      return 1
 
     await async_save_cached_tariff_total_unique_rates(hass, tariff.code, total_unique_rates)
 
