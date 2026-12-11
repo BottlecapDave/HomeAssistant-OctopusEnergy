@@ -317,6 +317,10 @@
     "free_electricity_sensors_removal": {
       "title": "Saving session and free electricity sensors naming change",
       "description": "The saving sessions and free electricity based sensors have new sensors available matching the new Power Down and Power Up functionality. Please click \"Learn More\" for more information on why this change is occuring and how it effects you."
+    },
+    "weekend_happy_hours_sensor_deprecated": {
+      "title": "Weekend happy hours sensor has been deprecated for account {account_id}",
+      "description": "Weekend happy hours no longer always cost two tokens, so the weekend happy hours sensor for account {account_id} can no longer accurately report how many hours are available. It has been deprecated in favour of the new weekend happy hour tokens sensor, and will be removed in **March 2027**. Please click \"Learn More\" for more information on what to do next."
     }
   },
   "entity": {

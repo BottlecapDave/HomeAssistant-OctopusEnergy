@@ -74,7 +74,10 @@ class OctopusEnergyOctoplusWeekendHappyHours(OctopusEnergyOctoplusSensor, Coordi
   @callback
   def _handle_coordinator_update(self) -> None:
     result: PowerUpDownSessionsCoordinatorResult = self.coordinator.data if self.coordinator is not None else None
-    self._state = int(result.weekend_happy_hours / 2) if result is not None else None
+    if result is not None and result.token_balance is not None:
+      self._state = int(result.token_balance / 2)
+      # Exposed so automations (e.g. blueprints) can use the token balance without relying on entity ids
+      self._attributes["token_balance"] = int(result.token_balance)
 
     super()._handle_coordinator_update()
 

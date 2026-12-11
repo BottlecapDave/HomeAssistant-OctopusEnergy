@@ -38,15 +38,15 @@ class PowerUpDownSessionsCoordinatorResult(BaseCoordinatorResult):
   joined_power_down_events: list[SavingSession]
   available_power_up_events: list[SavingSession]
   joined_power_up_events: list[SavingSession]
-  weekend_happy_hours: int
+  token_balance: int
 
-  def __init__(self, last_evaluated: datetime, request_attempts: int, available_power_down_events: list[SavingSession], joined_power_down_events: list[SavingSession], available_power_up_events: list[SavingSession], joined_power_up_events: list[SavingSession], weekend_happy_hours: int = 0, last_error: Exception | None = None):
+  def __init__(self, last_evaluated: datetime, request_attempts: int, available_power_down_events: list[SavingSession], joined_power_down_events: list[SavingSession], available_power_up_events: list[SavingSession], joined_power_up_events: list[SavingSession], token_balance: int = 0, last_error: Exception | None = None):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN, None, last_error)
     self.available_power_down_events = available_power_down_events
     self.joined_power_down_events = joined_power_down_events
     self.available_power_up_events = available_power_up_events
     self.joined_power_up_events = joined_power_up_events
-    self.weekend_happy_hours = weekend_happy_hours
+    self.token_balance = token_balance
 
 def filter_available_events(current: datetime, available_events: list[SavingSession], joined_events: list[SavingSession], regionId: str | None) -> list[SavingSession]:
   filtered_events = []
@@ -221,7 +221,8 @@ async def async_refresh_power_up_down_sessions(
           "start": as_local(ev.start),
           "end": as_local(ev.end),
           "duration_in_minutes": ev.duration_in_minutes,
-          "availability": ev.availability
+          "availability": ev.availability,
+          "token_cost": ev.token_cost
         }, available_power_up_events)),
         "events": list(map(lambda ev: {
           "id": ev.id,
@@ -232,7 +233,7 @@ async def async_refresh_power_up_down_sessions(
         }, combined_joined_power_up_events)),
       })
 
-      return PowerUpDownSessionsCoordinatorResult(current, 1, available_power_down_events, result.joined_power_down_events, available_power_up_events, combined_joined_power_up_events, result.weekend_happy_hours)
+      return PowerUpDownSessionsCoordinatorResult(current, 1, available_power_down_events, result.joined_power_down_events, available_power_up_events, combined_joined_power_up_events, result.token_balance)
     except Exception as e:
       if isinstance(e, ApiException) == False:
         raise
@@ -246,7 +247,7 @@ async def async_refresh_power_up_down_sessions(
           existing_power_down_sessions_result.joined_power_down_events,
           existing_power_down_sessions_result.available_power_up_events,
           existing_power_down_sessions_result.joined_power_up_events,
-          existing_power_down_sessions_result.weekend_happy_hours,
+          existing_power_down_sessions_result.token_balance,
           last_error=e
         )
 

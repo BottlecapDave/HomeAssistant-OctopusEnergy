@@ -354,6 +354,7 @@ The state of this sensor states when the power up session events were last updat
 | Attribute | Type | Description |
 |-----------|------|-------------|
 | `events` | `array` | The collection of power up events |
+| `available_events` | `array` | The collection of bookable power up events (e.g. weekend happy hours) that you haven't joined |
 
 Each item in the `events` attribute will include the following attributes
 
@@ -363,6 +364,18 @@ Each item in the `events` attribute will include the following attributes
 | `start` | `datetime` | The date/time the event starts |
 | `end` | `datetime` | The date/time the event starts |
 | `duration_in_minutes` | `integer` | The duration of the event in minutes |
+
+Each item in the `available_events` attribute will include the following attributes
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `id` | `string` | The id of the event |
+| `code` | `string` | The code of the event, used when joining the event |
+| `start` | `datetime` | The date/time the event starts |
+| `end` | `datetime` | The date/time the event ends |
+| `duration_in_minutes` | `integer` | The duration of the event in minutes |
+| `availability` | `string` | The remaining capacity of the event. Will be `AVAILABLE`, `LOW` or `FULL` |
+| `token_cost` | `integer` | The number of [weekend happy hour tokens](#octoplus-weekend-happy-hour-tokens) required to join the event. This varies depending on wholesale market conditions |
 
 ### Power Up Baseline
 
@@ -540,14 +553,27 @@ Each item within `baselines` consists of the following attributes
 
     You can use the [data_last_retrieved sensor](./diagnostics.md#free-electricity-sessions-data-last-retrieved) to determine when the underlying data was last retrieved from the OE servers.
 
-## Octoplus Weekend Happy Hours
+## Octoplus Weekend Happy Hour Tokens
 
-`sensor.octopus_energy_{{ACCOUNT_ID}}_weekend_happy_hours`
+`sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hour_tokens`
 
-Determines the current number of weekend happy hours available for use. This sensor will only be available if you have enrolled on the octoplus programme. 
+Determines your current weekend happy hour token balance. Tokens are earned by taking part in power down sessions, and are spent to join weekend happy hour events. The number of tokens required to join an event varies, and is exposed via the `token_cost` attribute of the available events on the [power up session events](#power-up-session-events) entity.
 
 !!! note
     This will only be available if you have enrolled into Octoplus. Once enrolled, reload the integration to gain access to this sensor.
+
+## Octoplus Weekend Happy Hours (Deprecated)
+
+`sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hours`
+
+Determines the current number of weekend happy hours available for use, assuming each hour costs two tokens.
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `token_balance` | `integer` | Your current weekend happy hour token balance. This is the same value as the [weekend happy hour tokens](#octoplus-weekend-happy-hour-tokens) sensor, and is provided so existing automations can transition to the token balance |
+
+!!! warning
+    This sensor is superceded by the [weekend happy hour tokens](#octoplus-weekend-happy-hour-tokens) sensor, as weekend happy hours no longer always cost two tokens, and will be removed in **March 2027**. See [this ADR](../architecture_decision_records/0005_weekend_happy_hours_token_balance.md) for more information. It will not be available for new accounts that are setup to avoid confusion for new users.
 
 ## Services
 

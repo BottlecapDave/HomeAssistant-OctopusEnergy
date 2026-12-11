@@ -15,8 +15,8 @@ blueprint:
             integration: octopus_energy
           multiple: false
     weekend_happy_hours_entity:
-      name: Weekend happy hours
-      description: The weekend happy hours entity that indicates how many weekend happy hour events are currently available (e.g. sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hours)
+      name: Weekend happy hour tokens
+      description: The weekend happy hour tokens entity that indicates your current token balance (e.g. sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hour_tokens). The deprecated weekend happy hours entity (e.g. sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hours) is still supported, using its token_balance attribute.
       selector:
         entity:
           filter:
@@ -46,7 +46,7 @@ blueprint:
           multiple: false
     event_selection:
       name: Event selection
-      description: When more than one available event shares the best rate, whether to join the earliest or latest of them
+      description: When more than one available event shares the best rate and token cost, whether to join the earliest or latest of them
       default: earliest
       selector:
         select:
@@ -66,6 +66,17 @@ blueprint:
             value: lowest
           - label: Highest
             value: highest
+    token_selection:
+      name: Token selection
+      description: When more than one available event shares the best rate, whether to favour the event that costs the lowest or highest number of tokens. Events that cost more tokens than your current balance are never joined.
+      default: lowest
+      selector:
+        select:
+          options:
+          - label: Lowest
+            value: lowest
+          - label: Highest
+            value: highest
     actions:
       name: Actions
       description: Notifications or similar to be run. {{message}} is an example message
@@ -76,6 +87,10 @@ mode: single
 variables:
   power_up_events_entity: !input power_up_events_entity
   weekend_happy_hours_entity: !input weekend_happy_hours_entity
+  token_selection: !input token_selection
+  token_balance: >-
+    {% set balance = state_attr(weekend_happy_hours_entity, 'token_balance') %}
+    {{ (balance if balance is not none else states(weekend_happy_hours_entity)) | int(0) }}
   electricity_rates_current_day_entity: !input electricity_rates_current_day_entity
   electricity_rates_next_day_entity: !input electricity_rates_next_day_entity
   event_selection: !input event_selection
@@ -90,7 +105,7 @@ trigger:
 condition:
 - condition: template
   value_template: >-
-    {{ (states(weekend_happy_hours_entity) | int(0)) > 0 and ((state_attr(power_up_events_entity, 'available_events') | default([], true)) | length > 0) }}
+    {{ (token_balance | int(0)) > 0 and ((state_attr(power_up_events_entity, 'available_events') | default([], true)) | length > 0) }}
 - condition: template
   value_template: >-
     {{ ((state_attr(electricity_rates_current_day_entity, 'rates') | default([], true)) + (state_attr(electricity_rates_next_day_entity, 'rates') | default([], true))) | length > 0 }}
@@ -100,15 +115,16 @@ action:
       {% set available_events = state_attr(power_up_events_entity, 'available_events') | default([], true) %}
       {% set rates = (state_attr(electricity_rates_current_day_entity, 'rates') | default([], true)) + (state_attr(electricity_rates_next_day_entity, 'rates') | default([], true)) %}
       {% set ns = namespace(events=[]) %}
-      {% for event in available_events if (event.availability | default('', true) | lower) != 'full' %}
+      {% for event in available_events if (event.availability | default('', true) | lower) != 'full' and (event.token_cost | int(0)) <= (token_balance | int(0)) %}
         {% set matching_rates = rates | selectattr('start', 'lt', event.end) | selectattr('end', 'gt', event.start) | list %}
         {% if matching_rates | length > 0 %}
           {% set average_rate = (matching_rates | sum(attribute='value_inc_vat')) / (matching_rates | length) %}
-          {% set ns.events = ns.events + [{'code': event.code, 'start': event.start, 'rate': average_rate}] %}
+          {% set ns.events = ns.events + [{'code': event.code, 'start': event.start, 'rate': average_rate, 'token_cost': event.token_cost | int(0)}] %}
         {% endif %}
       {% endfor %}
       {% set time_sorted = ns.events | sort(attribute='start', reverse=(event_selection == 'latest')) %}
-      {% set rate_sorted = time_sorted | sort(attribute='rate', reverse=(rate_selection == 'highest')) %}
+      {% set token_sorted = time_sorted | sort(attribute='token_cost', reverse=(token_selection == 'highest')) %}
+      {% set rate_sorted = token_sorted | sort(attribute='rate', reverse=(rate_selection == 'highest')) %}
       {{ rate_sorted[0].code if rate_sorted | length > 0 else none }}
     message: >-
       {% set available_events = state_attr(power_up_events_entity, 'available_events') | default([], true) %}
@@ -118,7 +134,7 @@ action:
         {% set event = match[0] %}
         {% set matching_rates = rates | selectattr('start', 'lt', event.end) | selectattr('end', 'gt', event.start) | list %}
         {% set average_rate = (matching_rates | sum(attribute='value_inc_vat')) / (matching_rates | length) if matching_rates | length > 0 else none %}
-        Joined a new Octopus Energy weekend happy hour event. It starts at {{ event.start.strftime('%H:%M') }} on {{ event.start.day }}/{{ event.start.month }} for {{ event.duration_in_minutes | int }} minutes{% if average_rate is not none %} at an average rate of {{ average_rate }}{% endif %}.
+        Joined a new Octopus Energy weekend happy hour event. It starts at {{ event.start.strftime('%H:%M') }} on {{ event.start.day }}/{{ event.start.month }} for {{ event.duration_in_minutes | int }} minutes{% if average_rate is not none %} at an average rate of {{ average_rate }}{% endif %}{% if event.token_cost is not none %} using {{ event.token_cost }} tokens{% endif %}.
       {% endif %}
 - condition: template
   value_template: "{{ selected_event_code not in [none, 'None', ''] }}"

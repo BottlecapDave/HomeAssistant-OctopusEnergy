@@ -178,6 +178,7 @@ REPAIR_INTELLIGENT_DEVICE_REMOVED = "intelligent_device_removed_{}"
 REPAIR_TARIFF_RATES_EMPTY = "tariff_rates_empty_{}_{}"
 REPAIR_TARGET_RATE_NOT_SUPPORTED = "target_rate_not_supported"
 REPAIR_FREE_ELECTRICITY_SENSORS_REMOVAL = "free_electricity_sensors_removal"
+REPAIR_WEEKEND_HAPPY_HOURS_SENSOR_DEPRECATED = "weekend_happy_hours_sensor_deprecated_{}"
 
 # During BST, two records are returned before the rest of the data is available
 MINIMUM_CONSUMPTION_DATA_LENGTH = 3
