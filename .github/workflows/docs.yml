@@ -6,6 +6,9 @@ on:
       - 'mkdocs.yml'
       - '_docs/**'
       - '.build/docs/**'
+      - '.build/run/generateDocs.ts'
+      - '.build/run/addDocsContributors.ts'
+      - 'custom_components/octopus_energy/services.yaml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,11 +32,15 @@ jobs:
           sparse-checkout: |
             _docs
             .build/docs
+            .build/run
+            custom_components/octopus_energy
       - name: asdf_install
         uses: asdf-vm/actions/install@v4
+      - run: npm ci
       - run: pip install -r requirements.txt
-      - run: zensical build --clean --strict
-      - run: python .build/docs/add_contributors.py
+      - run: npm run docs-generate
+      - run: zensical build -f .docs_build/mkdocs.yml --clean --strict
+      - run: npm run docs-contributors
 
   deploy_docs:
     if: ${{ github.repository_owner == 'BottlecapDave' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') }}
@@ -55,13 +62,17 @@ jobs:
           sparse-checkout: |
             _docs
             .build/docs
+            .build/run
+            custom_components/octopus_energy
       - name: asdf_install
         uses: asdf-vm/actions/install@v4
+      - run: npm ci
       - run: pip install -r requirements.txt
-      - run: zensical build --clean --strict
-      - run: python .build/docs/add_contributors.py
+      - run: npm run docs-generate
+      - run: zensical build -f .docs_build/mkdocs.yml --clean --strict
+      - run: npm run docs-contributors
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: .docs_build/site
       - uses: actions/deploy-pages@v5
         id: deployment

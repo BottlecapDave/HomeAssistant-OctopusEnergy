@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Redeem Points For Account Credit
-  description: Automatically redeems points all redeemable points when above a certain threshold for account credit
+  description: "Automatically redeems all redeemable Octoplus points for account credit when the number of redeemable points exceeds a configurable threshold"
   domain: automation
   author: BottlecapDave
   input:

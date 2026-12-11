@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Gas Anomaly
-  description: Once all data is available for a day, detects if at least one 30 minute segment is equal or below the configured threshold. This is to try and detect potential gas leaks. If triggered, you should use your own judgment to determine if the warning is legitimate.
+  description: "Once all data is available for a day, alerts if every 30 minute period exceeds the configured threshold (i.e. no period is equal or below it). This is to try and detect potential gas leaks. If triggered, you should use your own judgment to determine if the warning is legitimate."
   domain: automation
   author: BottlecapDave
   input:

@@ -1,8 +1,8 @@
-import { parseCommentMarker, REPORTER_RESOLVABLE } from './comments';
-import { AWAITING_MAINTAINER_LABEL, DEFAULT_BOT_LOGIN, DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, FEEDBACK_TIMEOUT_DAYS, LABELS, REPORTER_CLOSED_LOOKBACK_DAYS } from './config';
-import { GithubClient, GithubIssueSummary, GithubReaction } from './github';
-import { Outcome } from './schemas';
-import { hasFlag } from './text';
+import { parseCommentMarker, REPORTER_RESOLVABLE } from '../triage/comments';
+import { AWAITING_MAINTAINER_LABEL, DEFAULT_BOT_LOGIN, DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, FEEDBACK_TIMEOUT_DAYS, LABELS, REPORTER_CLOSED_LOOKBACK_DAYS } from '../triage/config';
+import { GithubClient, GithubIssueSummary, GithubReaction } from '../triage/github';
+import { Outcome } from '../triage/schemas';
+import { hasFlag } from '../triage/text';
 
 /*
  * Acts on 👍/👎 reactions to triage comments. GitHub doesn't trigger workflows on reactions, so

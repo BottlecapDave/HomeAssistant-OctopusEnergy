@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Join Weekend Happy Hour Event (By Rate)
-  description: Automatically joins Octoplus weekend happy hour events when they become available, choosing the event with the best current or next day rate
+  description: "Automatically joins Octoplus weekend happy hour events when they become available, choosing the affordable, non full event with the lowest or highest average rate across its duration (configurable), based on current and next day electricity rates combined together. When more than one event shares the best rate, the lowest/highest token cost setting is used as a tie breaker, followed by the earliest/latest setting."
   domain: automation
   author: BottlecapDave
   input:

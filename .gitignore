@@ -2,5 +2,6 @@ node_modules/
 **/__pycache__/**
 run_*tests.sh
 site
+.docs_build/
 .cache/
 .build/triage/eval-output/

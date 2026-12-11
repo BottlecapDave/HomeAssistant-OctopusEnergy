@@ -68,6 +68,7 @@ join_octoplus_saving_session_event:
     event_code:
       name: Event code
       description: The code of the event that is to be joined.
+      required: true
       selector:
         text:
 
@@ -82,6 +83,7 @@ join_octoplus_power_down_session_event:
     event_code:
       name: Event code
       description: The code of the event that is to be joined.
+      required: true
       selector:
         text:
 
@@ -96,6 +98,7 @@ join_octoplus_weekend_happy_hour_event:
     event_code:
       name: Event code
       description: The code of the event that is to be joined.
+      required: true
       selector:
         text:
 
@@ -118,6 +121,7 @@ redeem_octoplus_points_into_account_credit:
     points_to_redeem:
       name: Points to redeem
       description: The number of points to redeem
+      required: true
       selector:
         number:
           min: 8
@@ -126,7 +130,7 @@ redeem_octoplus_points_into_account_credit:
 
 update_cost_tracker:
   name: Update cost tracker
-  description: Updates cost tracker information.
+  description: Turns tracking on or off for a given cost tracker.
   target:
     entity:
       integration: octopus_energy
@@ -135,6 +139,7 @@ update_cost_tracker:
     is_tracking_enabled:
       name: Is tracking enabled
       description: Determines if the cost tracker should be enabled or disabled.
+      required: true
       selector:
         boolean:
 
@@ -157,11 +162,13 @@ adjust_accumulative_cost_tracker:
     date:
       name: Date
       description: The date to adjust within the accumulative cost tracker
+      required: true
       selector:
         date:
     cost:
       name: Cost
       description: The new cost for the selected date
+      required: true
       selector:
         number:
           step: any
@@ -170,6 +177,7 @@ adjust_accumulative_cost_tracker:
     consumption:
       name: Consumption
       description: The new consumption for the selected date
+      required: true
       selector:
         number:
           step: any
@@ -187,11 +195,13 @@ adjust_cost_tracker:
     datetime:
       name: DateTime
       description: The datetime of the period to adjust within the cost tracker
+      required: true
       selector:
         datetime:
     consumption:
       name: Consumption
       description: The new consumption for the selected date
+      required: true
       selector:
         number:
           step: any
@@ -358,7 +368,7 @@ refresh_intelligent_dispatches:
 get_point_in_time_intelligent_dispatch_history:
   name: Get point in time intelligent dispatch history
   description:
-    Retrieve the intelligent dispatch history which was active for a given point in time based on up to the last 48 hours of intelligent dispatches that have been captured locally. For more information please see https://bottlecapdave.github.io/HomeAssistant-OctopusEnergy/services/#octopus_energyget_intelligent_dispatch_history.
+    Retrieve the intelligent dispatch history which was active for a given point in time based on up to the last 48 hours of intelligent dispatches that have been captured locally. For more information please see https://bottlecapdave.github.io/HomeAssistant-OctopusEnergy/services/#octopus_energyget_point_in_time_intelligent_dispatch_history.
   target:
     entity:
       integration: octopus_energy
@@ -367,5 +377,6 @@ get_point_in_time_intelligent_dispatch_history:
     point_in_time:
       name: Point in time
       description: The datetime of the point in time to retrieve the application intelligent dispatch history for
+      required: true
       selector:
         datetime:

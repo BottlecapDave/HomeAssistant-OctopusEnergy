@@ -1,13 +1,16 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, LABELS, setRepoRoot } from './config';
-import { GithubClient } from './github';
-import { GithubIssue, hasAiTriageConsent, issueFromApi, loadIssueFromFile } from './issue';
-import { llmConfigFromEnv } from './llm';
-import { resetIndexes, triageIssue } from './pipeline';
-import { getArgValue, hasFlag } from './text';
-import { commitBefore, DEFAULT_BRANCH, LIVE_ROOT, snapshotAt } from './snapshot';
-import { currentSha } from './version';
+import { DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME, LABELS, setRepoRoot } from '../triage/config';
+import { GithubClient } from '../triage/github';
+import { GithubIssue, hasAiTriageConsent, issueFromApi, loadIssueFromFile } from '../triage/issue';
+import { llmConfigFromEnv } from '../triage/llm';
+import { resetIndexes, triageIssue } from '../triage/pipeline';
+import { getArgValue, hasFlag } from '../triage/text';
+import { commitBefore, DEFAULT_BRANCH, LIVE_ROOT, snapshotAt } from '../triage/snapshot';
+import { currentSha } from '../triage/version';
+
+// Fixtures and outputs live alongside the triage code
+const TRIAGE_DIR = join(__dirname, '..', 'triage');
 
 /*
  * Runs the triage pipeline (always dry-run) over known issues and scores the results, so prompt,
@@ -45,7 +48,7 @@ async function main() {
 
   let fixtures: Fixture[] = adhoc
     ? adhoc.map((issue) => ({ issue, notes: 'ad-hoc dry run (unscored - review the comment)' }))
-    : JSON.parse(readFileSync(join(__dirname, 'evals.json'), 'utf-8'));
+    : JSON.parse(readFileSync(join(TRIAGE_DIR, 'evals.json'), 'utf-8'));
   if (hasFlag('--from-rejected')) {
     const rejected = await github.listIssuesWithLabel(LABELS.rejected, 'all');
     fixtures.push(...rejected.filter((r) => !fixtures.some((f) => f.issue === r.number)).map((r) => ({ issue: r.number, notes: 'from ai-triage:rejected (review manually)' })));
@@ -54,7 +57,7 @@ async function main() {
     fixtures = fixtures.filter((f) => f.issue && only.includes(f.issue));
   }
 
-  const outDir = join(__dirname, 'eval-output', llm.analysisModel.replace(/[^a-z0-9.-]+/gi, '_'), adhoc ? 'adhoc' : '');
+  const outDir = join(TRIAGE_DIR, 'eval-output', llm.analysisModel.replace(/[^a-z0-9.-]+/gi, '_'), adhoc ? 'adhoc' : '');
   mkdirSync(outDir, { recursive: true });
   const rows: string[][] = [];
   let totalCost = 0;
@@ -65,7 +68,7 @@ async function main() {
     let issue: GithubIssue;
     try {
       issue = fixture.file
-        ? loadIssueFromFile(join(__dirname, fixture.file), { title: fixture.title, label: fixture.label, consent: true })
+        ? loadIssueFromFile(join(TRIAGE_DIR, fixture.file), { title: fixture.title, label: fixture.label, consent: true })
         : issueFromApi(await github.getIssue(fixture.issue));
     } catch (error) {
       console.log(`${progress}: failed to load - ${(error as Error).message}`);

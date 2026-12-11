@@ -1,10 +1,10 @@
-import { DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME } from './triage/config';
-import { GithubClient } from './triage/github';
-import { GithubIssue, issueFromApi, loadIssueFromEvent, loadIssueFromFile } from './triage/issue';
-import { llmConfigFromEnv } from './triage/llm';
-import { TriageResult, triageIssue } from './triage/pipeline';
-import { getArgValue, hasFlag } from './triage/text';
-import { currentSha } from './triage/version';
+import { DEFAULT_GITHUB_REPOSITORY, DEFAULT_MAINTAINER_GITHUB_USERNAME } from '../triage/config';
+import { GithubClient } from '../triage/github';
+import { GithubIssue, issueFromApi, loadIssueFromEvent, loadIssueFromFile } from '../triage/issue';
+import { llmConfigFromEnv } from '../triage/llm';
+import { TriageResult, triageIssue } from '../triage/pipeline';
+import { getArgValue, hasFlag } from '../triage/text';
+import { currentSha } from '../triage/version';
 
 /*
  * Usage:

@@ -5,7 +5,7 @@ import { REPO_ROOT } from './config';
 
 /*
  * Snapshots of the repo for replaying eval fixtures against the code, docs and changelog as they
- * were when each issue was opened. Used by eval.ts; the live triage always uses the checked-out repo.
+ * were when each issue was opened. Used by run/triageEval.ts; the live triage always uses the checked-out repo.
  */
 
 // The live workflow runs on the default branch, so that's the history fixtures are replayed against.

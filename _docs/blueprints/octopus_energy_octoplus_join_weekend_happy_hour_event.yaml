@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Join Weekend Happy Hour Event
-  description: Automatically joins Octoplus weekend happy hour events when they become available
+  description: "Automatically joins Octoplus weekend happy hour events when they become available, choosing an event that isn't full and that your token balance can afford. It will favour the event that costs the lowest or highest number of tokens (configurable, defaulting to lowest), using the earliest/latest setting as a tie breaker when more than one event shares the same token cost."
   domain: automation
   author: BottlecapDave
   input:
