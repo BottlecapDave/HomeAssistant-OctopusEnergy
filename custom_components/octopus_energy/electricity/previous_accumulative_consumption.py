@@ -33,6 +33,7 @@ from ..statistics.refresh import async_refresh_previous_electricity_consumption_
 from ..api_client import OctopusEnergyApiClient
 from ..coordinators.previous_consumption_and_rates import PreviousConsumptionCoordinatorResult
 from ..utils.rate_information import get_peak_name, get_rate_index, get_unique_rates
+from ..utils.permissions import async_ensure_admin_user
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -198,6 +199,7 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
   @callback
   async def async_refresh_previous_consumption_data(self, start_date):
     """Update sensors config"""
+    await async_ensure_admin_user(self._hass, self._context)
 
     await async_refresh_previous_electricity_consumption_data(
       self._hass,

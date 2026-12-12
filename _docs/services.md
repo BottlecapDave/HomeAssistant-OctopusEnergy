@@ -243,13 +243,25 @@ target: >-
 
 This is useful if you've been using the integration and obtained new smart meters.
 
+!!! info
+
+    This service can only be used by Home Assistant administrators.
+
 <!-- service: clear_all_cache_files -->
 
 This is useful if you suspect cached data has become stale or corrupted.
 
+!!! info
+
+    This service can only be used by Home Assistant administrators.
+
 <!-- service: run_graphql_query -->
 
 This is not intended to be relied upon within automations/scripts.
+
+!!! info
+
+    This service can only be used by Home Assistant administrators.
 
 <!-- service-fields: run_graphql_query -->
 
@@ -258,6 +270,10 @@ This service returns the raw response (including any `errors`) from the graphql 
 <!-- service: refresh_previous_consumption_data -->
 
 This is useful when you've just installed the integration and want old data brought in or a previous consumption sensor fails to import (e.g. data becomes available outside of the configured offset). The service will raise a notification when the refreshing starts and finishes.
+
+!!! info
+
+    This service can only be used by Home Assistant administrators.
 
 This service is only available for the following sensors
 

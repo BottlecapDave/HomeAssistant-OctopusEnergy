@@ -19,6 +19,7 @@ from homeassistant.const import (
 from homeassistant.helpers import (
   issue_registry as ir
 )
+from homeassistant.helpers.service import async_register_admin_service
 
 from homeassistant.helpers.helper_integration import (
     async_remove_helper_config_entry_from_source_device,
@@ -523,7 +524,7 @@ async def async_unload_entry(hass, entry):
 
     return unload_ok
 
-def setup(hass, config):
+async def async_setup(hass, config):
   """Set up is called when Home Assistant is loading our component."""
 
   def purge_invalid_external_statistic_ids(call):
@@ -546,14 +547,14 @@ def setup(hass, config):
       get_instance(hass).async_clear_statistics(external_statistic_ids_to_remove)
       _LOGGER.debug(f'Removing the following external statistics: {external_statistic_ids_to_remove}')
 
-  hass.services.register(DOMAIN, "purge_invalid_external_statistic_ids", purge_invalid_external_statistic_ids)
+  async_register_admin_service(hass, DOMAIN, "purge_invalid_external_statistic_ids", purge_invalid_external_statistic_ids)
 
   async def clear_all_cache_files(call):
     """Handle the service call."""
     cleared_files = await hass.async_add_executor_job(clear_cache_files, hass)
     _LOGGER.debug(f"Cleared the following cache files: {cleared_files}")
 
-  hass.services.register(DOMAIN, "clear_all_cache_files", clear_all_cache_files)
+  async_register_admin_service(hass, DOMAIN, "clear_all_cache_files", clear_all_cache_files)
 
   last_graphql_query_at: datetime | None = None
 
@@ -574,7 +575,8 @@ def setup(hass, config):
     client = hass.data[DOMAIN][account_id][DATA_CLIENT]
     return await client.async_run_graphql_query(call.data["query"], call.data.get("variables"), call.data["target"])
 
-  hass.services.register(
+  async_register_admin_service(
+    hass,
     DOMAIN,
     "run_graphql_query",
     run_graphql_query,

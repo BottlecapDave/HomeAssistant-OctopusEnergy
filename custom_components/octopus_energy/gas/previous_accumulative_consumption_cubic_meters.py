@@ -31,6 +31,7 @@ from ..coordinators.previous_consumption_and_rates import PreviousConsumptionCoo
 from ..api_client import OctopusEnergyApiClient
 from ..statistics.consumption import async_import_external_statistics_from_consumption, get_gas_consumption_statistic_unique_id
 from ..statistics.refresh import async_refresh_previous_gas_consumption_data
+from ..utils.permissions import async_ensure_admin_user
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -181,6 +182,7 @@ class OctopusEnergyPreviousAccumulativeGasConsumptionCubicMeters(CoordinatorEnti
   @callback
   async def async_refresh_previous_consumption_data(self, start_date):
     """Refresh the underlying consumption data"""
+    await async_ensure_admin_user(self._hass, self._context)
 
     await async_refresh_previous_gas_consumption_data(
       self._hass,
