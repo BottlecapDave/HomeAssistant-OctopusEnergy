@@ -1,8 +1,15 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from homeassistant.util import dt as dt_util
 import pytest
 
 from custom_components.octopus_energy.api_client.saving_sessions import SavingSession
-from custom_components.octopus_energy.octoplus import get_octoplus_session_target
+from custom_components.octopus_energy.octoplus import (
+  get_filtered_consumptions,
+  get_octoplus_session_consumption_dates,
+  get_octoplus_session_target,
+)
 
 def generate_consumption_data(dates: list, consumption_values: list):
   consumption_data = []
@@ -256,3 +263,36 @@ async def test_when_saving_session_is_weekend_and_consumption_data_is_incomplete
   assert result.current_target is not None
   assert result.current_target == result.baselines[0]
   assert result.current_target.is_incomplete_calculation == True
+
+@pytest.mark.parametrize("session_date", ["2026-03-30", "2026-10-26"])
+def test_baseline_matches_local_clock_time_across_dst(session_date):
+  london = ZoneInfo("Europe/London")
+  original_timezone = dt_util.DEFAULT_TIME_ZONE
+  dt_util.set_default_time_zone(london)
+  try:
+    local_start = datetime.fromisoformat(f"{session_date}T18:00:00").replace(tzinfo=london)
+    start = local_start.astimezone(timezone.utc)
+    session = SavingSession("1", "ABC", start, start + timedelta(hours=1), 0)
+    consumption_data = []
+    for days_ago in range(1, 17):
+      historical_start = local_start - timedelta(days=days_ago)
+      for offset in [-60, -30, 0, 30, 60, 90]:
+        slot_start = (historical_start + timedelta(minutes=offset)).astimezone(timezone.utc)
+        consumption_data.append({
+          "start": slot_start,
+          "end": slot_start + timedelta(minutes=30),
+          "consumption": 2 if offset in [0, 30] else 9,
+        })
+
+    consumption_dates = get_octoplus_session_consumption_dates(session, [])
+    filtered = get_filtered_consumptions(consumption_data, consumption_dates)
+    result = get_octoplus_session_target(start - timedelta(minutes=1), session, filtered)
+
+    assert result.total_baseline == 4
+    assert len(result.baselines) == 2
+    for baseline in result.baselines:
+      assert baseline.baseline == 2
+      assert len(baseline.consumption_items) == 10
+      assert not baseline.is_incomplete_calculation
+  finally:
+    dt_util.set_default_time_zone(original_timezone)
