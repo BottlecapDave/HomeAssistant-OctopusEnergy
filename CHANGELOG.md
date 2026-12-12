@@ -1,3 +1,32 @@
+# [19.4.0](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/compare/v19.3.0...v19.4.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* Added missing device class and unit of measurement for charge cap hours ([942ef02](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/942ef028129023c12ae5e40581bc22b6413c9650))
+* Fixed current day rates keeping old prices when prices change without a tariff change ([@con-ant](https://github.com/con-ant)) ([38cc867](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/38cc8679fff9c7170ba56c134a8bc311f37fa195))
+* Fixed device class on charge target entity and added additional device_type (Thanks [@chalfontchubby](https://github.com/chalfontchubby)) ([e010c18](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/e010c181214e3178dfba28e4bc60d1dda4e5ce25))
+* Fixed intelligent device removal check when the retrieved device list is empty (Thanks [@sniwas](https://github.com/sniwas)) ([b5dde54](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/b5dde54853c7280b03d9ecfe2a2ca9c5ec9b454f))
+* Fixed intelligent smart charge and bump charge switches restoring as on when they were off (Thanks @Zedas030) ([da30076](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/da3007643a1893e303c8b13740aed06d0ffaa4bf))
+* Fixed issue where power down event in calendar was named incorrectly (5 minutes dev time) ([8adf477](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/8adf47757b9cedc4ebad0ead35b8514679c7bbff))
+* Fixed sensors failing to load when a tariff returns no rates (Thanks @OnurrUgur) ([a66d260](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/a66d260427815166454020ae1d50eaa448bc5bbd))
+* Fixed typo in configuration panel (Thanks [@reedy](https://github.com/reedy)) ([e582e28](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/e582e28bab7749de68c346ee22d4dce1a2417ae9))
+* Ignore completed dispatches for charge cap hours as we don't know the source of them (15 minutes dev time) ([beaf089](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/beaf089d6cc3f65467094e3f62a0aa0db6544415))
+* Only create Wheel of Fortune spin sensors for supplies on the account (Thanks [@h](https://github.com/h)Coureau) ([a8c0457](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/a8c0457e40d76539106d4d3d49477bb4350cf9af))
+* Updated API client to use Home Assistant's managed aiohttp session (Thanks [@domdomegg](https://github.com/domdomegg)) ([2e448ef](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/2e448efcf564f81d00836b2a9f4d37830b3ef6d5))
+* Updated baseline calculations to take local time into account (thanks @Moohan) ([09c2dde](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/09c2dde75b2008db10a40282757da53c7ac0e965))
+* Updated deprecated property in intelligent devices API (30 minutes dev time) ([de50d6f](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/de50d6f8a8b0dc7df81a4960550749cdd0e50005))
+* Updated home pro settings to be redacted in diagnostics (5 minutes dev time) ([4c5099d](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/4c5099d1506d99adc383fc08e1f72b197dafae7d))
+
+
+### Features
+
+* Added account balance sensor and event (Thanks [@thargy](https://github.com/thargy)) ([e67121f](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/e67121ff4b9f60e9accdc5a06b746986c5fd4b8f))
+* Added intelligent support for mercedes provider (5 minutes dev time) ([834d05c](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/834d05cd92854e0f402e86bc66c1b85c43233d1c))
+* Added local storage of saving sessions to prevent new session event firing on refresh (2 hours dev time) ([923af8e](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/923af8efc794aecd99b8f0cd1cd796f451906ace))
+* added new sensor for tracking weekend happy hour tokens due to event costs changing (1 hour dev time) ([5ed00f3](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/5ed00f3dde3413f0a0c8f77d5736d47cb447ff9d))
+* Updated purge_invalid_external_statistic_ids, clear_all_cache_files, run_graphql_query and refresh_previous_consumption_data to only be runnable by admins as they're either destructive or expensive ([474affe](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/commit/474affe9f24d0ee95d203e67a4d565f76e87e71f))
+
 # [19.3.0](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy/compare/v19.2.1...v19.3.0) (2026-11-02)
 
 
