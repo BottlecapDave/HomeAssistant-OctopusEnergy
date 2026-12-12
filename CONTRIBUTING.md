@@ -29,6 +29,27 @@ Unit tests are written utilising `pytest`. To run them
 python -m pytest tests/unit
 ```
 
+### API diagnostics
+
+API responses and GraphQL error messages can contain personal data or credentials,
+including in fields added by the supplier later. Do not log response bodies,
+headers, query payloads or full request URLs. The shared API response reader logs
+HTTP status and uses `api_client/diagnostics.py` for fixed endpoint and operation
+labels. Add new static operation labels to its allowlist when adding API calls.
+Keep exception messages and their `errors` lists free of supplier-written prose;
+use machine error codes instead. Add regression tests with sensitive example data
+in both known and unexpected fields. The debugging service intentionally returns
+raw GraphQL data to its caller; do not copy that data into diagnostic logs.
+
+Apply the same policy to Home Pro and downstream coordinator/entity diagnostics.
+Use counts or booleans instead of meter/device identifiers, consumption rows or
+dispatch schedules. Format API errors through `utils/error.py` so unexpected
+exception prose cannot enter diagnostic sensors or support exports. Model,
+numeric conversion and HTTP client errors at the API boundary use fixed messages
+and suppress their input-bearing exception context; unrelated programming errors
+must still propagate. The Home Pro helper reports upstream status instead of
+forwarding failed response bodies or raw HTTP request lines into diagnostics.
+
 ### Integration Tests
 
 Integration tests are written utilising `pytest`. To run them

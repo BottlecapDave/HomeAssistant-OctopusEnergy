@@ -326,10 +326,10 @@ def adjust_intelligent_rates(rates,
 
     if (applicable_dispatch is not None):
       if enforce_cap and is_within_intelligent_cap(rate["end"], cap_dispatches) == False:
-        _LOGGER.debug(f"Skipping adjusting rate at {rate['start']} from {rate['value_inc_vat']} to {off_peak_rate['value_inc_vat']} due to exceeding dispatch cap for the day")
+        _LOGGER.debug("Skipping rate adjustment due to exceeding dispatch cap for the day")
         adjusted_rates.append(rate)
       else:
-        _LOGGER.debug(f"Adjusting rate from {rate['value_inc_vat']} to {off_peak_rate['value_inc_vat']} due to applicable dispatch from {applicable_dispatch.start} to {applicable_dispatch.end}")
+        _LOGGER.debug("Adjusting rate due to applicable dispatch")
         adjusted_rates.append({
           "start": rate["start"],
           "end": rate["end"],
@@ -546,7 +546,7 @@ def get_dispatch_hours_for_intelligent_day(current: datetime, dispatches: list[S
     start = current.replace(hour=12, minute=0, second=0, microsecond=0)
   end = start + timedelta(days=1)
 
-  _LOGGER.debug(f"Calculating dispatch hours for intelligent day at {current} from {start} to {end}")
+  _LOGGER.debug("Calculating dispatch hours for intelligent day")
 
   if cap_to_current:
     end = min(end, current)
@@ -579,5 +579,5 @@ def get_dispatch_hours_for_intelligent_day(current: datetime, dispatches: list[S
 def is_within_intelligent_cap(current: datetime, dispatches: list[SimpleIntelligentDispatchItem]) -> bool:
   hours = get_dispatch_hours_for_intelligent_day(current, dispatches, True)
 
-  _LOGGER.debug(f"Dispatch hours at {current} is {hours}")
+  _LOGGER.debug("Intelligent dispatch cap evaluated")
   return hours <= 6

@@ -18,6 +18,7 @@ from ..utils.rate_information import get_min_max_average_rates
 from ..utils.requests import calculate_next_refresh
 from ..const import DOMAIN, EVENT_TARGET_TIMEFRAME_UPDATE_DATA_SOURCE, EVENT_TARGET_TIMEFRAME_UPDATE_DATA_SOURCE_ID, REPAIR_TARIFF_RATES_EMPTY
 from ..utils.repairs import safe_repair_key
+from ..utils.error import exception_to_string
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,7 +51,8 @@ class BaseCoordinatorResult:
     self.request_attempts = request_attempts
     self.next_refresh = calculate_next_refresh(last_evaluated, request_attempts, refresh_rate_in_minutes)
     self.last_error = last_error
-    _LOGGER.debug(f'last_evaluated: {last_evaluated}; last_retrieved: {last_retrieved}; request_attempts: {request_attempts}; refresh_rate_in_minutes: {refresh_rate_in_minutes}; next_refresh: {self.next_refresh}; last_error: {self.last_error}')
+    _LOGGER.debug('last_evaluated: %s; last_retrieved: %s; request_attempts: %s; refresh_rate_in_minutes: %s; next_refresh: %s; last_error: %s',
+                  last_evaluated, last_retrieved, request_attempts, refresh_rate_in_minutes, self.next_refresh, exception_to_string(self.last_error))
 
 def has_rates_changed(old_rates: list, new_rates: list):
   if len(old_rates) != len(new_rates):

@@ -412,7 +412,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
           # Delete legacy issues
           ir.async_delete_issue(hass, DOMAIN, f"octopus_mini_not_valid_electricity_{mpan}_{serial_number}")
           
-          _LOGGER.info(f'Adding electricity meter; mpan: {mpan}; serial number: {serial_number}')
+          _LOGGER.info('Adding electricity meter')
 
           electricity_rate_coordinator = hass.data[DOMAIN][account_id][DATA_ELECTRICITY_RATES_COORDINATOR_KEY.format(mpan, serial_number)]
           electricity_standing_charges_coordinator = await async_setup_electricity_standing_charges_coordinator(hass, account_id, mpan, serial_number)
@@ -511,8 +511,8 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
                 )
       else:
         for meter in point["meters"]:
-          _LOGGER.info(f'Skipping electricity meter due to no active agreement; mpan: {point["mpan"]}; serial number: {meter["serial_number"]}')
-        _LOGGER.info(f'agreements: {point["agreements"]}')
+          _LOGGER.info('Skipping electricity meter due to no active agreement')
+        _LOGGER.debug('Inactive meter point; agreements=%s', len(point['agreements']))
   else:
     _LOGGER.info('No electricity meters available')
 
@@ -537,7 +537,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
           # Delete legacy issues
           ir.async_delete_issue(hass, DOMAIN, "octopus_mini_not_valid_gas_{}_{}".format(mprn, serial_number))
           
-          _LOGGER.info(f'Adding gas meter; mprn: {mprn}; serial number: {serial_number}')
+          _LOGGER.info('Adding gas meter')
 
           gas_rate_coordinator = await async_setup_gas_rates_coordinator(hass, account_id, client, mprn, serial_number)
           gas_standing_charges_coordinator = await async_setup_gas_standing_charges_coordinator(hass, account_id, mprn, serial_number)
@@ -620,8 +620,8 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
               )
       else:
         for meter in point["meters"]:
-          _LOGGER.info(f'Skipping gas meter due to no active agreement; mprn: {point["mprn"]}; serial number: {meter["serial_number"]}')
-        _LOGGER.info(f'agreements: {point["agreements"]}')
+          _LOGGER.info('Skipping gas meter due to no active agreement')
+        _LOGGER.debug('Inactive meter point; agreements=%s', len(point['agreements']))
   else:
     _LOGGER.info('No gas meters available')
 

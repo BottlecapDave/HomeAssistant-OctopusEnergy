@@ -207,7 +207,7 @@ async def async_retrieve_intelligent_dispatches(
           dispatches = await client.async_get_intelligent_dispatches(account_id, intelligent_device.id)
 
           if dispatches is not None:
-            _LOGGER.debug(f'Intelligent dispatches retrieved for account {account_id}')
+            _LOGGER.debug('Intelligent dispatches retrieved')
           else:
             raised_exception = "Failed to retrieve intelligent dispatches found for account {account_id}"
         except Exception as e:
@@ -215,13 +215,13 @@ async def async_retrieve_intelligent_dispatches(
             raise
           
           raised_exception=e
-          _LOGGER.debug(f'Failed to retrieve intelligent dispatches for account {account_id}')
+          _LOGGER.debug('Failed to retrieve intelligent dispatches')
       else:
         _LOGGER.debug('Skipping due to not on intelligent tariff')
 
       if is_data_mocked:
         dispatches = mock_intelligent_dispatches(device_id=intelligent_device.id)
-        _LOGGER.debug(f'Intelligent dispatches mocked for account {account_id}')
+        _LOGGER.debug('Intelligent dispatches mocked')
 
       if dispatches is not None:
         if planned_dispatches_supported == False:

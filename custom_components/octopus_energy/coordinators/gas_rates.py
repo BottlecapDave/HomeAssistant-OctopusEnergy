@@ -87,7 +87,7 @@ async def async_refresh_gas_rates_data(
             raise
           
           raised_exception = e
-          _LOGGER.debug(f'Failed to retrieve gas rates for {target_mprn}/{target_serial_number} ({tariff.code})')
+          _LOGGER.debug('Failed to retrieve gas rates')
         
         new_rates = combine_rates(existing_rates_result.rates if existing_rates_result is not None and is_new_tariff == False else [], new_rates, period_from, period_to)
       else:
@@ -103,7 +103,7 @@ async def async_refresh_gas_rates_data(
             break
         
       if new_rates is not None:
-        _LOGGER.debug(f'Gas rates retrieved for {target_mprn}/{target_serial_number} ({tariff.code});')
+        _LOGGER.debug('Gas rates retrieved')
 
         if new_rates is not None and len(new_rates) == 0 and raise_rates_empty is not None:
           raise_rates_empty(tariff)
@@ -127,11 +127,11 @@ async def async_refresh_gas_rates_data(
         result = GasRatesCoordinatorResult(existing_rates_result.last_evaluated, existing_rates_result.request_attempts + 1, existing_rates_result.rates, last_retrieved, last_error=raised_exception)
         
         if (result.request_attempts == 2):
-          _LOGGER.warning(f"Failed to retrieve new gas rates for {target_mprn}/{target_serial_number} - using cached rates. See diagnostics sensor for more information.")
+          _LOGGER.warning('Failed to retrieve new gas rates. See diagnostics sensor for more information.')
       else:
         # We want to force into our fallback mode
         result = GasRatesCoordinatorResult(current - timedelta(minutes=REFRESH_RATE_IN_MINUTES_RATES), 2, None, last_retrieved, last_error=raised_exception)
-        _LOGGER.warning(f"Failed to retrieve new gas rates for {target_mprn}/{target_serial_number}. See diagnostics sensor for more information.")
+        _LOGGER.warning('Failed to retrieve new gas rates. See diagnostics sensor for more information.')
 
       return result
   
