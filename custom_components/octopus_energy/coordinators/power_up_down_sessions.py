@@ -1,6 +1,7 @@
 import logging
+from homeassistant.helpers import storage
+from typing import Callable, Any, Awaitable
 from datetime import datetime, timedelta
-from typing import Callable, Any
 
 from homeassistant.util.dt import (now, as_local)
 from homeassistant.helpers.update_coordinator import (
@@ -25,6 +26,7 @@ from ..const import (
   REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN,
 )
 
+from ..storage.power_up_down import PowerUpDownStorage, async_load_cached_power_up_down, async_save_cached_power_up_down
 from ..api_client import ApiException, OctopusEnergyApiClient
 from ..api_client.saving_sessions import SavingSession
 from . import BaseCoordinatorResult
@@ -36,15 +38,15 @@ class PowerUpDownSessionsCoordinatorResult(BaseCoordinatorResult):
   joined_power_down_events: list[SavingSession]
   available_power_up_events: list[SavingSession]
   joined_power_up_events: list[SavingSession]
-  weekend_happy_hours: int
+  token_balance: int
 
-  def __init__(self, last_evaluated: datetime, request_attempts: int, available_power_down_events: list[SavingSession], joined_power_down_events: list[SavingSession], available_power_up_events: list[SavingSession], joined_power_up_events: list[SavingSession], weekend_happy_hours: int = 0, last_error: Exception | None = None):
+  def __init__(self, last_evaluated: datetime, request_attempts: int, available_power_down_events: list[SavingSession], joined_power_down_events: list[SavingSession], available_power_up_events: list[SavingSession], joined_power_up_events: list[SavingSession], token_balance: int = 0, last_error: Exception | None = None):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN, None, last_error)
     self.available_power_down_events = available_power_down_events
     self.joined_power_down_events = joined_power_down_events
     self.available_power_up_events = available_power_up_events
     self.joined_power_up_events = joined_power_up_events
-    self.weekend_happy_hours = weekend_happy_hours
+    self.token_balance = token_balance
 
 def filter_available_events(current: datetime, available_events: list[SavingSession], joined_events: list[SavingSession], regionId: str | None) -> list[SavingSession]:
   filtered_events = []
@@ -74,7 +76,7 @@ async def async_refresh_power_up_down_sessions(
     client: OctopusEnergyApiClient,
     account_id: str,
     existing_power_down_sessions_result: PowerUpDownSessionsCoordinatorResult,
-    fire_event: Callable[[str, "dict[str, Any]"], None],
+    fire_event: Callable[[str, "dict[str, Any]"], None]
 ) -> PowerUpDownSessionsCoordinatorResult:
   if existing_power_down_sessions_result is None or current >= existing_power_down_sessions_result.next_refresh:
     try:
@@ -219,7 +221,8 @@ async def async_refresh_power_up_down_sessions(
           "start": as_local(ev.start),
           "end": as_local(ev.end),
           "duration_in_minutes": ev.duration_in_minutes,
-          "availability": ev.availability
+          "availability": ev.availability,
+          "token_cost": ev.token_cost
         }, available_power_up_events)),
         "events": list(map(lambda ev: {
           "id": ev.id,
@@ -230,7 +233,7 @@ async def async_refresh_power_up_down_sessions(
         }, combined_joined_power_up_events)),
       })
 
-      return PowerUpDownSessionsCoordinatorResult(current, 1, available_power_down_events, result.joined_power_down_events, available_power_up_events, combined_joined_power_up_events, result.weekend_happy_hours)
+      return PowerUpDownSessionsCoordinatorResult(current, 1, available_power_down_events, result.joined_power_down_events, available_power_up_events, combined_joined_power_up_events, result.token_balance)
     except Exception as e:
       if isinstance(e, ApiException) == False:
         raise
@@ -244,7 +247,7 @@ async def async_refresh_power_up_down_sessions(
           existing_power_down_sessions_result.joined_power_down_events,
           existing_power_down_sessions_result.available_power_up_events,
           existing_power_down_sessions_result.joined_power_up_events,
-          existing_power_down_sessions_result.weekend_happy_hours,
+          existing_power_down_sessions_result.token_balance,
           last_error=e
         )
 
@@ -270,6 +273,18 @@ async def async_refresh_power_up_down_sessions(
 
 async def async_setup_power_up_down_coordinators(hass, account_id: str):
 
+  storage = await async_load_cached_power_up_down(hass, account_id)
+  if storage is not None:
+    hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_SESSIONS] = PowerUpDownSessionsCoordinatorResult(
+      now() - timedelta(minutes=REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN),
+      1,
+      storage.available_power_down_events,
+      [],
+      storage.available_power_up_events,
+      [],
+      0
+    )
+
   async def async_update_power_down_sessions():
     """Fetch data from API endpoint."""
     # Only get data every half hour or if we don't have any data
@@ -288,6 +303,9 @@ async def async_setup_power_up_down_coordinators(hass, account_id: str):
 
     if result != previous_result:
       hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_FORCE_UPDATE] = False
+
+    if result is not None:
+      await async_save_cached_power_up_down(hass, account_id, PowerUpDownStorage(available_power_down_events=result.available_power_down_events, available_power_up_events=result.available_power_up_events))
 
     hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_SESSIONS] = result
     return hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_SESSIONS]

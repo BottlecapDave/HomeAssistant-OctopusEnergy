@@ -41,7 +41,7 @@
     ],
     [
       "@semantic-release/exec", {
-        "prepareCmd" : "ts-node .build/updateVersion.ts ${nextRelease.version}"
+        "prepareCmd" : "ts-node .build/run/updateVersion.ts ${nextRelease.version}"
       }
     ],
     [
@@ -52,7 +52,7 @@
     ],
     [
       "@semantic-release/exec", {
-        "publishCmd" : "ts-node .build/createGithubRelease.ts v${nextRelease.version} \"${nextRelease.notes}\""
+        "publishCmd" : "ts-node .build/run/createGithubRelease.ts v${nextRelease.version} \"${nextRelease.notes}\""
       }
     ]
   ]

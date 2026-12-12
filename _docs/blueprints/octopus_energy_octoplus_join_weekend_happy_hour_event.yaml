@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Join Weekend Happy Hour Event
-  description: Automatically joins Octoplus weekend happy hour events when they become available
+  description: "Automatically joins Octoplus weekend happy hour events when they become available, choosing an event that isn't full and that your token balance can afford. It will favour the event that costs the lowest or highest number of tokens (configurable, defaulting to lowest), using the earliest/latest setting as a tie breaker when more than one event shares the same token cost."
   domain: automation
   author: BottlecapDave
   input:
@@ -15,8 +15,8 @@ blueprint:
             integration: octopus_energy
           multiple: false
     weekend_happy_hours_entity:
-      name: Weekend happy hours
-      description: The weekend happy hours entity that indicates how many weekend happy hour events are currently available (e.g. sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hours)
+      name: Weekend happy hour tokens
+      description: The weekend happy hour tokens entity that indicates your current token balance (e.g. sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hour_tokens). The deprecated weekend happy hours entity (e.g. sensor.octopus_energy_{{ACCOUNT_ID}}_octoplus_weekend_happy_hours) is still supported, using its token_balance attribute.
       selector:
         entity:
           filter:
@@ -26,7 +26,7 @@ blueprint:
           multiple: false
     event_selection:
       name: Event selection
-      description: Whether to join the earliest or latest available event
+      description: When more than one available event shares the same token cost, whether to join the earliest or latest of them
       default: earliest
       selector:
         select:
@@ -35,6 +35,17 @@ blueprint:
             value: earliest
           - label: Latest
             value: latest
+    token_selection:
+      name: Token selection
+      description: Whether to favour the available event that costs the lowest or highest number of tokens. Events that cost more tokens than your current balance are never joined.
+      default: lowest
+      selector:
+        select:
+          options:
+          - label: Lowest
+            value: lowest
+          - label: Highest
+            value: highest
     actions:
       name: Actions
       description: Notifications or similar to be run. {{message}} is an example message
@@ -45,6 +56,10 @@ mode: single
 variables:
   power_up_events_entity: !input power_up_events_entity
   weekend_happy_hours_entity: !input weekend_happy_hours_entity
+  token_selection: !input token_selection
+  token_balance: >-
+    {% set balance = state_attr(weekend_happy_hours_entity, 'token_balance') %}
+    {{ (balance if balance is not none else states(weekend_happy_hours_entity)) | int(0) }}
   event_selection: !input event_selection
 trigger:
 - platform: state
@@ -54,25 +69,30 @@ trigger:
 condition:
 - condition: template
   value_template: >-
-    {{ (states(weekend_happy_hours_entity) | int(0)) > 0 and ((state_attr(power_up_events_entity, 'available_events') | default([], true)) | length > 0) }}
+    {{ (token_balance | int(0)) > 0 and ((state_attr(power_up_events_entity, 'available_events') | default([], true)) | length > 0) }}
 action:
 - variables:
     selected_event_code: >-
       {% set available_events = state_attr(power_up_events_entity, 'available_events') | default([], true) %}
-      {% set ns = namespace(candidates=[]) %}
+      {% set ns = namespace(candidates=[], booked_days=[]) %}
+      {% for event in state_attr(power_up_events_entity, 'events') | default([], true) %}
+        {% set ns.booked_days = ns.booked_days + [event.start.date()] %}
+      {% endfor %}
       {% for event in available_events %}
-        {% if (event.availability | default('', true) | lower) != 'full' %}
-          {% set ns.candidates = ns.candidates + [event] %}
+        {% set token_cost = event.token_cost | int(0) %}
+        {% if (event.availability | default('', true) | lower) != 'full' and ns.booked_days | select('eq', event.start.date()) | list | count < 2 and token_cost <= (token_balance | int(0)) %}
+          {% set ns.candidates = ns.candidates + [{'code': event.code, 'start': event.start, 'token_cost': token_cost}] %}
         {% endif %}
       {% endfor %}
-      {% set sorted_events = ns.candidates | sort(attribute='start', reverse=(event_selection == 'latest')) %}
-      {{ sorted_events[0].code if sorted_events | length > 0 else none }}
+      {% set time_sorted = ns.candidates | sort(attribute='start', reverse=(event_selection == 'latest')) %}
+      {% set token_sorted = time_sorted | sort(attribute='token_cost', reverse=(token_selection == 'highest')) %}
+      {{ token_sorted[0].code if token_sorted | length > 0 else none }}
     message: >-
       {% set available_events = state_attr(power_up_events_entity, 'available_events') | default([], true) %}
       {% set match = available_events | selectattr('code', 'eq', selected_event_code) | list %}
       {% if match | length > 0 %}
         {% set event = match[0] %}
-        Joined a new Octopus Energy weekend happy hour event. It starts at {{ event.start.strftime('%H:%M') }} on {{ event.start.day }}/{{ event.start.month }} for {{ event.duration_in_minutes | int }} minutes.
+        Joined a new Octopus Energy weekend happy hour event. It starts at {{ event.start.strftime('%H:%M') }} on {{ event.start.day }}/{{ event.start.month }} for {{ event.duration_in_minutes | int }} minutes{% if event.token_cost is not none %} using {{ event.token_cost }} tokens{% endif %}.
       {% endif %}
 - condition: template
   value_template: "{{ selected_event_code not in [none, 'None', ''] }}"

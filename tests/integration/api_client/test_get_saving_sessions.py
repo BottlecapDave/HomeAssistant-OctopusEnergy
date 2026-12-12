@@ -43,6 +43,7 @@ async def test_when_get_saving_sessions_is_called_then_events_are_returned():
         assert event.start is not None
         assert event.end is not None
         assert event.octopoints >= 0
+        assert event.token_cost is None or event.token_cost >= 0
         if (event.targetRegions is not None):
             for region in event.targetRegions:
                 assert region in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
@@ -54,3 +55,5 @@ async def test_when_get_saving_sessions_is_called_then_events_are_returned():
         assert event.start is not None
         assert event.end is not None
         assert event.octopoints is None or event.octopoints >= 0
+    assert result.token_balance is not None
+    assert result.token_balance >= 0

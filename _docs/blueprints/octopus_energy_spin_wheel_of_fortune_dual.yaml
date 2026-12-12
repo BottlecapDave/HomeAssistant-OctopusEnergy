@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Spin Wheel Of Fortune (dual)
-  description: Automatically spin the wheel of fortune when spins become available
+  description: "Automatically spins the wheel of fortune for both gas and electricity when spins become available, until there are no spins left"
   domain: automation
   author: BottlecapDave
 

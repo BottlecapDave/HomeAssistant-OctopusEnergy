@@ -2,7 +2,11 @@ import logging
 from datetime import datetime, timedelta
 
 import voluptuous as vol
+import aiohttp
 import homeassistant.helpers.config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from .api_client import user_agent_value
+from .const import INTEGRATION_VERSION
 
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
@@ -15,6 +19,7 @@ from homeassistant.const import (
 from homeassistant.helpers import (
   issue_registry as ir
 )
+from homeassistant.helpers.service import async_register_admin_service
 
 from homeassistant.helpers.helper_integration import (
     async_remove_helper_config_entry_from_source_device,
@@ -311,7 +316,17 @@ async def async_setup_dependencies(hass, config, entry_id: str | None = None):
 
   # Close any existing clients, as our new client may have changed
   await _async_close_client(hass, account_id)
-  client = OctopusEnergyApiClient(config[CONFIG_MAIN_API_KEY], electricity_price_cap, gas_price_cap, favour_direct_debit_rates=favour_direct_debit_rates)
+  # Use a Home Assistant managed session rather than a private one. HA configures
+  # and looks after the DNS resolver and connector; a private aiohttp session
+  # inside HA was observed to wedge for days (every request hanging until the
+  # timeout, on both API hosts, until the entry was reloaded).
+  session = async_create_clientsession(
+    hass,
+    headers={ "user-agent": f'{user_agent_value}/{INTEGRATION_VERSION}' },
+    skip_auto_headers=['User-Agent'],
+    timeout=aiohttp.ClientTimeout(total=60, sock_connect=20, sock_read=20),
+  )
+  client = OctopusEnergyApiClient(config[CONFIG_MAIN_API_KEY], electricity_price_cap, gas_price_cap, favour_direct_debit_rates=favour_direct_debit_rates, session=session)
   hass.data[DOMAIN][account_id][DATA_CLIENT] = client
 
   if (CONFIG_MAIN_HOME_PRO_SETTINGS in config and
@@ -509,7 +524,7 @@ async def async_unload_entry(hass, entry):
 
     return unload_ok
 
-def setup(hass, config):
+async def async_setup(hass, config):
   """Set up is called when Home Assistant is loading our component."""
 
   def purge_invalid_external_statistic_ids(call):
@@ -532,14 +547,14 @@ def setup(hass, config):
       get_instance(hass).async_clear_statistics(external_statistic_ids_to_remove)
       _LOGGER.debug(f'Removing the following external statistics: {external_statistic_ids_to_remove}')
 
-  hass.services.register(DOMAIN, "purge_invalid_external_statistic_ids", purge_invalid_external_statistic_ids)
+  async_register_admin_service(hass, DOMAIN, "purge_invalid_external_statistic_ids", purge_invalid_external_statistic_ids)
 
   async def clear_all_cache_files(call):
     """Handle the service call."""
     cleared_files = await hass.async_add_executor_job(clear_cache_files, hass)
     _LOGGER.debug(f"Cleared the following cache files: {cleared_files}")
 
-  hass.services.register(DOMAIN, "clear_all_cache_files", clear_all_cache_files)
+  async_register_admin_service(hass, DOMAIN, "clear_all_cache_files", clear_all_cache_files)
 
   last_graphql_query_at: datetime | None = None
 
@@ -560,7 +575,8 @@ def setup(hass, config):
     client = hass.data[DOMAIN][account_id][DATA_CLIENT]
     return await client.async_run_graphql_query(call.data["query"], call.data.get("variables"), call.data["target"])
 
-  hass.services.register(
+  async_register_admin_service(
+    hass,
     DOMAIN,
     "run_graphql_query",
     run_graphql_query,

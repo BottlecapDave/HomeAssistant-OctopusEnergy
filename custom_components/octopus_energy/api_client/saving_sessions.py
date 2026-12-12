@@ -16,25 +16,34 @@ class JoinSavingSessionResponse:
 
 class SavingSession(BaseOctoplusSession):
   id: str
-  octopoints: int
-  targetRegions: list[str] | None
-  availability: str | None
+  octopoints: int | None
+  targetRegions: list[str] | None = None
+  availability: str | None = None
+  token_cost: int | None = None
 
   def __init__(
     self,
     id: str,
-    code: str,
+    code: str | None,
     start: datetime,
     end: datetime,
-    octopoints: int,
+    octopoints: int | None,
     targetRegions: list[str] | None = None,
-    availability: str | None = None
+    availability: str | None = None,
+    token_cost: int | None = None,
+    **kwargs
   ):
-    BaseOctoplusSession.__init__(self, code, start, end)
-    self.id = id
-    self.octopoints = octopoints
-    self.targetRegions = targetRegions
-    self.availability = availability
+    super().__init__(
+      code,
+      start,
+      end,
+      id=id,
+      octopoints=octopoints,
+      targetRegions=targetRegions,
+      availability=availability,
+      token_cost=token_cost,
+      **kwargs
+    )
 
 class SavingSessionsResponse:
   available_power_down_events: list[SavingSession]
@@ -42,7 +51,7 @@ class SavingSessionsResponse:
   available_power_up_events: list[SavingSession]
   joined_power_up_events: list[SavingSession]
   region_id: str | None
-  weekend_happy_hours: int | None
+  token_balance: int | None
 
   def __init__(
     self,
@@ -51,11 +60,11 @@ class SavingSessionsResponse:
     available_power_up_events: list[SavingSession],
     joined_power_up_events: list[SavingSession],
     region: str | None,
-    weekend_happy_hours: int | None = None
+    token_balance: int | None = None
   ):
     self.available_power_down_events = available_power_down_events
     self.joined_power_down_events = joined_power_down_events
     self.available_power_up_events = available_power_up_events
     self.joined_power_up_events = joined_power_up_events
     self.region_id = region
-    self.weekend_happy_hours = weekend_happy_hours
+    self.token_balance = token_balance

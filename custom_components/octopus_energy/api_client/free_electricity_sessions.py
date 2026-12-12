@@ -10,10 +10,10 @@ class FreeElectricitySession(BaseOctoplusSession):
     id: str,
     code: str,
     start: datetime,
-    end: datetime
+    end: datetime,
+    **kwargs
   ):
-    BaseOctoplusSession.__init__(self, code, start, end)
-    self.id = id
+    super().__init__(code, start, end, id=id, **kwargs)
 
 class FreeElectricitySessionsResponse:
   data: list[FreeElectricitySession]

@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Power Down Baseline Approaching Alert
-  description: Automatically get an alert if current interval consumption is within certain percentage of the current power down baseline
+  description: "Automatically get an alert if the consumption for the current interval (i.e. the current 30 minute period) is within a certain percentage of the current power down baseline"
   domain: automation
   author: BottlecapDave
   input:

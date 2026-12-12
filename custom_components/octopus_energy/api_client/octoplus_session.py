@@ -1,19 +1,28 @@
 from datetime import datetime
 
+from pydantic import BaseModel, ConfigDict, model_validator
 
-class BaseOctoplusSession:
-  code: str
+
+class BaseOctoplusSession(BaseModel):
+  model_config = ConfigDict(coerce_numbers_to_str=True)
+
+  code: str | None
   start: datetime
   end: datetime
-  duration_in_minutes: int
+  # Derived from start/end, but kept as a field as it's adjusted when sessions are combined
+  duration_in_minutes: float | None = None
 
   def __init__(
     self,
-    code: str,
+    code: str | None,
     start: datetime,
-    end: datetime
+    end: datetime,
+    **kwargs
   ):
-    self.code = code
-    self.start = start
-    self.end = end
-    self.duration_in_minutes = (end - start).total_seconds() / 60
+    super().__init__(code=code, start=start, end=end, **kwargs)
+
+  @model_validator(mode="after")
+  def _set_duration_in_minutes(self):
+    if self.duration_in_minutes is None:
+      self.duration_in_minutes = (self.end - self.start).total_seconds() / 60
+    return self

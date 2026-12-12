@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Join Power Down Session
-  description: Automatically joins power down sessions when they become available
+  description: "Automatically joins power down sessions when they become available, and runs the configured actions (e.g. a notification) alerting you to when it will start"
   domain: automation
   author: BottlecapDave
   input:

@@ -7,12 +7,17 @@
     "prepare": "husky || true",
     "build": "tsc --project ./.build/tsconfig.json --noEmit",
     "release": "semantic-release",
-    "check-graphql-deprecations": "ts-node .build/checkGraphqlDeprecations.ts",
-    "triage-new-issue": "ts-node .build/triageNewIssue.ts",
+    "check-graphql-deprecations": "ts-node .build/run/checkGraphqlDeprecations.ts",
+    "triage-new-issue": "ts-node .build/run/triageNewIssue.ts",
+    "triage-feedback": "ts-node .build/run/triageFeedback.ts",
+    "triage-eval": "ts-node .build/run/triageEval.ts",
+    "pr-co-authors": "ts-node .build/run/getPrCoAuthors.ts",
     "test-unit": "python -m pytest tests/unit",
     "test-integration": "python -m pytest tests/integration",
-    "docs-serve": "python -m mkdocs serve",
-    "docs-build": "python -m mkdocs build --strict"
+    "docs-generate": "ts-node .build/run/generateDocs.ts",
+    "docs-contributors": "ts-node .build/run/addDocsContributors.ts _docs .docs_build/site",
+    "docs-serve": "npm run docs-generate && zensical serve -f .docs_build/mkdocs.yml",
+    "docs-build": "npm run docs-generate && zensical build -f .docs_build/mkdocs.yml --clean --strict && npm run docs-contributors"
   },
   "repository": {
     "type": "git",
@@ -35,7 +40,8 @@
     "husky": "9.1.7",
     "semantic-release": "^24.0.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1"
   },
   "config": {
     "commitizen": {

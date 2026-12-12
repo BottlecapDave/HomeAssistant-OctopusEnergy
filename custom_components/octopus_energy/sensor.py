@@ -45,6 +45,7 @@ from .octoplus.free_electricity_session_baseline import OctopusEnergyFreeElectri
 from .octoplus.power_up_baseline import OctopusEnergyPowerUpBaseline
 from .octoplus.power_down_baseline import OctopusEnergyPowerDownBaseline
 from .octoplus.weekend_happy_hours import OctopusEnergyOctoplusWeekendHappyHours
+from .octoplus.weekend_happy_hour_tokens import OctopusEnergyOctoplusWeekendHappyHourTokens
 from .diagnostics_entities.account_data_last_retrieved import OctopusEnergyAccountDataLastRetrieved
 from .diagnostics_entities.electricity_current_consumption_home_pro_data_last_retrieved import OctopusEnergyElectricityCurrentConsumptionHomeProDataLastRetrieved
 from .diagnostics_entities.gas_current_consumption_data_last_retrieved import OctopusEnergyGasCurrentConsumptionDataLastRetrieved
@@ -101,6 +102,9 @@ from .api_client import OctopusEnergyApiClient
 from .utils.tariff_cache import async_get_cached_tariff_total_unique_rates, async_save_cached_tariff_total_unique_rates
 from .utils.rate_information import get_peak_type, get_unique_rates, has_peak_rates
 
+from .account.balance import OctopusEnergyAccountBalance
+from .diagnostics_entities.account_balance_data_last_retrieved import OctopusEnergyAccountBalanceDataLastRetrieved
+from .coordinators.account_balance import async_setup_account_balance_coordinator
 from .octoplus.points import OctopusEnergyOctoplusPoints
 from .octoplus.saving_session_baseline import OctopusEnergySavingSessionBaseline
 
@@ -146,7 +150,8 @@ from .const import (
   DATA_ELECTRICITY_RATES_COORDINATOR_KEY,
   DATA_CLIENT,
   DATA_ACCOUNT,
-  REPAIR_FREE_ELECTRICITY_SENSORS_REMOVAL
+  REPAIR_FREE_ELECTRICITY_SENSORS_REMOVAL,
+  REPAIR_WEEKEND_HAPPY_HOURS_SENSOR_DEPRECATED
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -167,7 +172,8 @@ async def get_unique_electricity_rates(hass, client: OctopusEnergyApiClient, tar
     
     total_unique_rates = len(get_unique_rates(current_date - timedelta(days=1), rates))
     if total_unique_rates < 1:
-      raise Exception(f"Unique rates for tariff '{tariff.code}' is less than 1")
+      _LOGGER.warning(f"No rates found for tariff '{tariff.product}/{tariff.code}' to determine unique rates. Defaulting to single unique rate.")
+      return 1
 
     await async_save_cached_tariff_total_unique_rates(hass, tariff.code, total_unique_rates)
 
@@ -284,6 +290,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
   elif config[CONFIG_KIND] == CONFIG_KIND_TARIFF_COMPARISON:
     await async_setup_tariff_comparison_sensors(hass, entry, config, async_add_entities)
 
+def setup_wheel_of_fortune_sensors(hass: HomeAssistant, coordinator, client, account_id: str, account_info):
+  """Create the Wheel of Fortune spin sensors for the supplies present on the account"""
+  entities = []
+  if account_info is None or len(account_info["electricity_meter_points"]) > 0:
+    entities.append(OctopusEnergyWheelOfFortuneElectricitySpins(hass, coordinator, client, account_id))
+
+  if account_info is None or len(account_info["gas_meter_points"]) > 0:
+    entities.append(OctopusEnergyWheelOfFortuneGasSpins(hass, coordinator, client, account_id))
+
+  return entities
+
 async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_entities):
   account_id = config[CONFIG_ACCOUNT_ID]
   legacy_saving_sessions_free_electricity_present = config[CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT] if CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT in config else False
@@ -300,8 +317,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
   
   entities = [
     OctopusEnergyAccountDataLastRetrieved(hass, hass.data[DOMAIN][account_id][DATA_ACCOUNT_COORDINATOR], account_id),
-    OctopusEnergyWheelOfFortuneElectricitySpins(hass, wheel_of_fortune_coordinator, client, account_id),
-    OctopusEnergyWheelOfFortuneGasSpins(hass, wheel_of_fortune_coordinator, client, account_id),
+    *setup_wheel_of_fortune_sensors(hass, wheel_of_fortune_coordinator, client, account_id, account_info),
     OctopusEnergyPowerDownDataLastRetrieved(hass, power_up_down_coordinator, account_id),
     OctopusEnergyWheelOfFortuneDataLastRetrieved(hass, wheel_of_fortune_coordinator, account_id)
   ]
@@ -348,7 +364,24 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
 
   if octoplus_enrolled:
     entities.append(OctopusEnergyOctoplusPoints(hass, client, account_id))
-    entities.append(OctopusEnergyOctoplusWeekendHappyHours(hass, power_up_down_coordinator, account_id))
+    entities.append(OctopusEnergyOctoplusWeekendHappyHourTokens(hass, power_up_down_coordinator, account_id))
+
+    # Deprecated in favour of the token balance sensor, so only provided to accounts that already have it
+    weekend_happy_hours_repair_key = REPAIR_WEEKEND_HAPPY_HOURS_SENSOR_DEPRECATED.format(account_id)
+    if registry.async_get_entity_id("sensor", DOMAIN, f"octopus_energy_{account_id}_octoplus_weekend_happy_hours") is not None:
+      entities.append(OctopusEnergyOctoplusWeekendHappyHours(hass, power_up_down_coordinator, account_id))
+      ir.async_create_issue(
+        hass,
+        DOMAIN,
+        weekend_happy_hours_repair_key,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        learn_more_url="https://bottlecapdave.github.io/HomeAssistant-OctopusEnergy/architecture_decision_records/0005_weekend_happy_hours_token_balance",
+        translation_key="weekend_happy_hours_sensor_deprecated",
+        translation_placeholders={ "account_id": account_id },
+      )
+    else:
+      ir.async_delete_issue(hass, DOMAIN, weekend_happy_hours_repair_key)
 
     if legacy_saving_sessions_free_electricity_present:
       entities.append(OctopusEnergyFreeElectricitySessionsDataLastRetrieved(hass, power_up_down_coordinator, account_id))
@@ -358,6 +391,10 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
   account_debug_override = await async_get_account_debug_override(hass, account_id)
 
   now = utcnow()
+
+  account_balance_coordinator = await async_setup_account_balance_coordinator(hass, account_id)
+  entities.append(OctopusEnergyAccountBalance(hass, account_balance_coordinator, account_id))
+  entities.append(OctopusEnergyAccountBalanceDataLastRetrieved(hass, account_balance_coordinator, account_id))
 
   if len(account_info["electricity_meter_points"]) > 0:
     electricity_price_cap = None

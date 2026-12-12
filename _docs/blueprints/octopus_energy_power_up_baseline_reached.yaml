@@ -1,6 +1,6 @@
 blueprint:
   name: Octopus Energy - Power Up Session Baseline Reached
-  description: Automatically get an alert if current interval consumption has reached the current power up baseline
+  description: "Automatically get an alert if the consumption for the current interval (i.e. the current 30 minute period) has reached the current power up baseline"
   domain: automation
   author: BottlecapDave
   input:
