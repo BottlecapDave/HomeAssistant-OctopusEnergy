@@ -8,6 +8,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from custom_components.octopus_energy.api_client.intelligent_device import IntelligentDevice
 from custom_components.octopus_energy.const import INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS
 from custom_components.octopus_energy.intelligent.bump_charge import OctopusEnergyIntelligentBumpCharge
+from custom_components.octopus_energy.intelligent.charging_duration_capped import OctopusEnergyIntelligentChargingDurationCapped
 from custom_components.octopus_energy.intelligent.smart_charge import OctopusEnergyIntelligentSmartCharge
 
 def create_device():
@@ -23,7 +24,7 @@ def create_device():
   )
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("entity_class", [OctopusEnergyIntelligentSmartCharge, OctopusEnergyIntelligentBumpCharge])
+@pytest.mark.parametrize("entity_class", [OctopusEnergyIntelligentSmartCharge, OctopusEnergyIntelligentBumpCharge, OctopusEnergyIntelligentChargingDurationCapped])
 @pytest.mark.parametrize("last_state,expected_is_on", [
   (STATE_ON, True),
   (STATE_OFF, False),

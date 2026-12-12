@@ -14,6 +14,8 @@ class IntelligentDeviceSettingPreference(BaseModel):
   targetType: str
   unit: str
   mode: str
+  # ENABLED, DISABLED or NOT_APPLICABLE
+  isChargingDurationCapped: Optional[str] = None
   schedules: List[IntelligentDeviceSettingPreferenceSchedule]
 
 class IntelligentDeviceSettingStatus(BaseModel):
