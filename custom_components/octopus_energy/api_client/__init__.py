@@ -1381,7 +1381,8 @@ class OctopusEnergyApiClient:
                                                  if "targetRegion" in ev and ev["targetRegion"] is not None
                                                  else None,
                                                  ev["capacityStatus"],
-                                                 int(ev["tokenCost"]) if "tokenCost" in ev and ev["tokenCost"] is not None else None)
+                                                 int(ev["tokenCost"]) if "tokenCost" in ev and ev["tokenCost"] is not None else None,
+                                                 ev["eventType"])
             if ev["eventType"] in power_down_event_types:
               available_power_down_events.append(saving_session_event)
             elif ev["eventType"] in power_up_event_types and saving_session_event.availability is not None:
@@ -1394,7 +1395,8 @@ class OctopusEnergyApiClient:
                                                  as_utc(parse_datetime(ev["endAt"])),
                                                  ev["rewardGivenInOctoPoints"],
                                                  None,
-                                                 None)
+                                                 None,
+                                                 event_type=ev["eventType"])
             if ev["eventType"] in power_down_event_types:
               joined_power_down_events.append(saving_session_event)
             elif ev["eventType"] in power_up_event_types:
