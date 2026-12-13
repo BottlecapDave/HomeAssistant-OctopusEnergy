@@ -209,7 +209,8 @@ async def async_refresh_power_up_down_sessions(
           "code": ev.code,
           "start": as_local(ev.start),
           "end": as_local(ev.end),
-          "duration_in_minutes": ev.duration_in_minutes
+          "duration_in_minutes": ev.duration_in_minutes,
+          "event_type": ev.event_type
         }, combined_joined_power_up_events)),
       })
 
@@ -229,7 +230,8 @@ async def async_refresh_power_up_down_sessions(
           "code": ev.code,
           "start": as_local(ev.start),
           "end": as_local(ev.end),
-          "duration_in_minutes": ev.duration_in_minutes
+          "duration_in_minutes": ev.duration_in_minutes,
+          "event_type": ev.event_type
         }, combined_joined_power_up_events)),
       })
 

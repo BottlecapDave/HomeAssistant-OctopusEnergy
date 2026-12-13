@@ -74,6 +74,8 @@ from .const import (
   CONFIG_MAIN_INTELLIGENT_MANUAL_DISPATCHES,
   CONFIG_MAIN_INTELLIGENT_MINIMUM_DISPATCH_DURATION_IN_MINUTES,
   CONFIG_MAIN_INTELLIGENT_RATE_MODE,
+  CONFIG_MAIN_OCTOPLUS_SETTINGS,
+  CONFIG_MAIN_OCTOPLUS_WEEKEND_HAPPY_HOUR_FREE_RATES,
   CONFIG_MAIN_INTELLIGENT_RATE_MODE_PLANNED_AND_STARTED_DISPATCHES,
   CONFIG_MAIN_INTELLIGENT_SETTINGS,
   CONFIG_MAIN_OLD_API_KEY,
@@ -438,6 +440,10 @@ async def async_setup_dependencies(hass, config, entry_id: str | None = None):
                                    if CONFIG_MAIN_INTELLIGENT_SETTINGS in config and CONFIG_MAIN_INTELLIGENT_ENFORCE_CAP in config[CONFIG_MAIN_INTELLIGENT_SETTINGS]
                                    else False)
 
+        weekend_happy_hour_free_rates = (config[CONFIG_MAIN_OCTOPLUS_SETTINGS][CONFIG_MAIN_OCTOPLUS_WEEKEND_HAPPY_HOUR_FREE_RATES]
+                                         if CONFIG_MAIN_OCTOPLUS_SETTINGS in config and CONFIG_MAIN_OCTOPLUS_WEEKEND_HAPPY_HOUR_FREE_RATES in config[CONFIG_MAIN_OCTOPLUS_SETTINGS]
+                                         else False)
+
         await async_setup_electricity_rates_coordinator(hass,
                                                         account_id,
                                                         mpan,
@@ -447,7 +453,8 @@ async def async_setup_dependencies(hass, config, entry_id: str | None = None):
                                                         intelligent_rate_mode,
                                                         tariff_override,
                                                         minimum_dispatch_duration_in_minutes,
-                                                        enforce_intelligent_cap)
+                                                        enforce_intelligent_cap,
+                                                        weekend_happy_hour_free_rates)
 
   mock_heat_pump = account_debug_override.mock_heat_pump if account_debug_override is not None else False
   if mock_heat_pump:

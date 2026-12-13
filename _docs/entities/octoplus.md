@@ -364,6 +364,7 @@ Each item in the `events` attribute will include the following attributes
 | `start` | `datetime` | The date/time the event starts |
 | `end` | `datetime` | The date/time the event starts |
 | `duration_in_minutes` | `integer` | The duration of the event in minutes |
+| `event_type` | `string` | The type of the event (e.g. `TURN_UP` or `WEEKEND_HAPPY_HOUR`). Will be `null` for public free electricity sessions |
 
 Each item in the `available_events` attribute will include the following attributes
 
@@ -500,6 +501,7 @@ Each item in the `events` attribute will include the following attributes
 | `start` | `datetime` | The date/time the event starts |
 | `end` | `datetime` | The date/time the event starts |
 | `duration_in_minutes` | `integer` | The duration of the event in minutes |
+| `event_type` | `string` | The type of the event (e.g. `TURN_UP` or `WEEKEND_HAPPY_HOUR`). Will be `null` for public free electricity sessions |
 
 ### Free Electricity Session Baseline
 

@@ -41,6 +41,16 @@
               "home_pro_api_key": "This is only required if you have setup the custom API."
             }
           },
+          "octoplus_settings": {
+            "name": "Octoplus settings",
+            "description": "These are settings related to Octoplus. If you're not signed up to Octoplus, none of this applies.",
+            "data": {
+              "octoplus_weekend_happy_hour_free_rates": "Treat weekend happy hours as free"
+            },
+            "data_description": {
+              "octoplus_weekend_happy_hour_free_rates": "Rates during joined weekend happy hours will be set to 0p, so rate and cost sensors reflect the free electricity. The 16kWh cap per happy hour isn't applied. See docs for more information."
+            }
+          },
           "price_cap_settings": {
             "name": "Price cap settings",
             "description": "This is related to manual price caps. This usually comes from the OE APIs and doesn't need to be set.",
@@ -142,6 +152,16 @@
             },
             "data_description": {
               "home_pro_api_key": "This is only required if you have setup the custom API."
+            }
+          },
+          "octoplus_settings": {
+            "name": "Octoplus settings",
+            "description": "These are settings related to Octoplus. If you're not signed up to Octoplus, none of this applies.",
+            "data": {
+              "octoplus_weekend_happy_hour_free_rates": "Treat weekend happy hours as free"
+            },
+            "data_description": {
+              "octoplus_weekend_happy_hour_free_rates": "Rates during joined weekend happy hours will be set to 0p, so rate and cost sensors reflect the free electricity. The 16kWh cap per happy hour isn't applied. See docs for more information."
             }
           },
           "price_cap_settings": {

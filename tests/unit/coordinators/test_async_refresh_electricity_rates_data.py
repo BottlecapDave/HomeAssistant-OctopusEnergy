@@ -11,6 +11,8 @@ from custom_components.octopus_energy.api_client.intelligent_dispatches import I
 from custom_components.octopus_energy.api_client.intelligent_device import IntelligentDevice
 from custom_components.octopus_energy.coordinators.intelligent_dispatches import IntelligentDispatchesCoordinatorResult
 from custom_components.octopus_energy.storage.intelligent_dispatches_history import IntelligentDispatchesHistory
+from custom_components.octopus_energy.api_client.saving_sessions import SavingSession
+from custom_components.octopus_energy.coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 from zoneinfo import ZoneInfo
 
 current = datetime.strptime("2023-07-14T10:30:01+01:00", "%Y-%m-%dT%H:%M:%S%z")
@@ -2648,3 +2650,158 @@ async def test_when_next_day_rates_are_not_available_then_current_day_rates_only
     )
 
     assert requested_periods == [(expected_current_day_start, expected_period_to), (available_rates_end, expected_period_to)]
+def create_power_up_down_sessions_result(last_evaluated: datetime, joined_power_up_events: list[SavingSession]):
+  return PowerUpDownSessionsCoordinatorResult(last_evaluated, 1, [], [], [], joined_power_up_events)
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_export_meter",[
+  (True),
+  (False),
+])
+async def test_when_rates_next_refresh_is_in_the_future_and_weekend_happy_hour_joined_after_rates_then_original_rates_adjusted_if_not_export_meter(is_export_meter: bool):
+  expected_period_from = (current - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+  expected_period_to = (current + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+  mock_api_called = False
+  async def async_mocked_get_electricity_rates(*args, **kwargs):
+    nonlocal mock_api_called
+    mock_api_called = True
+    return None
+
+  actual_fired_events = {}
+  def fire_event(name, metadata):
+    nonlocal actual_fired_events
+    actual_fired_events[name] = metadata
+    return None
+
+  account_info = get_account_info()
+  expected_original_rates = create_rate_data(expected_period_from, expected_period_to, [1, 2, 3, 4])
+  existing_rates = ElectricityRatesCoordinatorResult(current - timedelta(minutes=4, seconds=59), 1, expected_original_rates.copy())
+  expected_happy_hour_start = (current + timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
+  expected_happy_hour_end = expected_happy_hour_start + timedelta(hours=1)
+  power_up_down_sessions_result = create_power_up_down_sessions_result(existing_rates.last_evaluated + timedelta(seconds=1), [
+    SavingSession("1", None, expected_happy_hour_start, expected_happy_hour_end, 0, event_type="WEEKEND_HAPPY_HOUR"),
+    SavingSession("2", None, expected_happy_hour_end, expected_happy_hour_end + timedelta(hours=1), 0, event_type="TURN_UP"),
+  ])
+
+  with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
+    client = OctopusEnergyApiClient("NOT_REAL")
+    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+      current,
+      client,
+      account_info,
+      mpan,
+      serial_number,
+      True,
+      is_export_meter,
+      existing_rates,
+      None,
+      fire_event,
+      power_up_down_sessions_result=power_up_down_sessions_result
+    )
+
+    assert mock_api_called == False
+    assert retrieved_rates is not None
+
+    if is_export_meter:
+      assert retrieved_rates == existing_rates
+      assert len(actual_fired_events.keys()) == 0
+      return
+
+    assert retrieved_rates.last_evaluated == existing_rates.last_evaluated
+    assert retrieved_rates.original_rates == expected_original_rates
+    assert retrieved_rates.rates_last_adjusted == current
+    assert len(retrieved_rates.rates) == len(existing_rates.rates)
+
+    number_of_free_rates = 0
+    for index in range(len(retrieved_rates.rates)):
+      expected_rate = existing_rates.rates[index]
+      actual_rate = retrieved_rates.rates[index]
+
+      if actual_rate["start"] >= expected_happy_hour_start and actual_rate["end"] <= expected_happy_hour_end:
+        assert actual_rate["value_inc_vat"] == 0
+        number_of_free_rates = number_of_free_rates + 1
+      else:
+        assert expected_rate == actual_rate
+
+    assert number_of_free_rates == 2
+
+    assert len(actual_fired_events.keys()) == 2
+    assert_raised_events(actual_fired_events, EVENT_ELECTRICITY_CURRENT_DAY_RATES, expected_period_from + timedelta(days=1), expected_period_from + timedelta(days=2))
+    assert actual_fired_events[EVENT_ELECTRICITY_CURRENT_DAY_RATES]["intelligent_dispatches_updated"] == False
+
+@pytest.mark.asyncio
+async def test_when_rates_next_refresh_is_in_the_future_and_power_up_sessions_refreshed_without_changes_then_existing_rates_returned():
+  expected_period_from = (current - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+  expected_period_to = (current + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+  actual_fired_events = {}
+  def fire_event(name, metadata):
+    nonlocal actual_fired_events
+    actual_fired_events[name] = metadata
+    return None
+
+  account_info = get_account_info()
+  existing_rates = ElectricityRatesCoordinatorResult(current - timedelta(minutes=4, seconds=59), 1, create_rate_data(expected_period_from, expected_period_to, [1, 2, 3, 4]))
+  power_up_down_sessions_result = create_power_up_down_sessions_result(existing_rates.last_evaluated + timedelta(seconds=1), [
+    SavingSession("2", None, current, current + timedelta(hours=1), 0, event_type="TURN_UP"),
+  ])
+
+  client = OctopusEnergyApiClient("NOT_REAL")
+  retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    current,
+    client,
+    account_info,
+    mpan,
+    serial_number,
+    True,
+    False,
+    existing_rates,
+    None,
+    fire_event,
+    power_up_down_sessions_result=power_up_down_sessions_result
+  )
+
+  assert retrieved_rates == existing_rates
+  assert len(actual_fired_events.keys()) == 0
+
+@pytest.mark.asyncio
+async def test_when_rates_retrieved_and_weekend_happy_hour_joined_then_rates_adjusted():
+  expected_period_from = (current - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+  expected_period_to = (current + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+  expected_rates = create_rate_data(expected_period_from, expected_period_to, [1, 2, 3, 4])
+  async def async_mocked_get_electricity_rates(*args, **kwargs):
+    return expected_rates.copy()
+
+  def fire_event(name, metadata):
+    return None
+
+  account_info = get_account_info()
+  expected_happy_hour_start = (current + timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
+  expected_happy_hour_end = expected_happy_hour_start + timedelta(hours=1)
+  power_up_down_sessions_result = create_power_up_down_sessions_result(current, [
+    SavingSession("1", None, expected_happy_hour_start, expected_happy_hour_end, 0, event_type="WEEKEND_HAPPY_HOUR"),
+  ])
+
+  with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
+    client = OctopusEnergyApiClient("NOT_REAL")
+    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+      current,
+      client,
+      account_info,
+      mpan,
+      serial_number,
+      True,
+      False,
+      None,
+      None,
+      fire_event,
+      power_up_down_sessions_result=power_up_down_sessions_result
+    )
+
+    assert retrieved_rates is not None
+    assert retrieved_rates.original_rates == expected_rates
+    for index, rate in enumerate(retrieved_rates.rates):
+      if rate["start"] >= expected_happy_hour_start and rate["end"] <= expected_happy_hour_end:
+        assert rate["value_inc_vat"] == 0
+      else:
+        assert rate == expected_rates[index]
