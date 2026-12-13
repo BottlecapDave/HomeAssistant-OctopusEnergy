@@ -226,7 +226,7 @@ class OctopusEnergyCostTrackerWeekSensor(RestoreSensor, BaseCostTracker):
       return True
     
     target_weekday = self._config[CONFIG_COST_TRACKER_WEEKDAY_RESET] if CONFIG_COST_TRACKER_WEEKDAY_RESET in self._config else 0
-    if self._last_reset.weekday() != current.weekday() and current.weekday() == target_weekday:
+    if self._last_reset.date() != current.date() and current.weekday() == target_weekday:
       self._state = 0
       self._attributes["total_consumption"] = 0
       self._attributes["accumulated_data"] = []
