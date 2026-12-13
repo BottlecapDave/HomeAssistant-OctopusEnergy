@@ -20,6 +20,7 @@ class SavingSession(BaseOctoplusSession):
   targetRegions: list[str] | None = None
   availability: str | None = None
   token_cost: int | None = None
+  event_type: str | None = None
 
   def __init__(
     self,
@@ -31,6 +32,7 @@ class SavingSession(BaseOctoplusSession):
     targetRegions: list[str] | None = None,
     availability: str | None = None,
     token_cost: int | None = None,
+    event_type: str | None = None,
     **kwargs
   ):
     super().__init__(
@@ -42,6 +44,7 @@ class SavingSession(BaseOctoplusSession):
       targetRegions=targetRegions,
       availability=availability,
       token_cost=token_cost,
+      event_type=event_type,
       **kwargs
     )
 

@@ -20,6 +20,7 @@ from . import (
   get_next_octoplus_sessions_event
 )
 
+from ..api_client.octoplus_session import BaseOctoplusSession
 from ..octoplus.base import OctopusEnergyOctoplusSensor
 from ..coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 
@@ -70,6 +71,21 @@ class OctopusEnergyFreeElectricitySessionsCalendar(OctopusEnergyOctoplusSensor, 
     """Summary for calendar entries"""
     return f"Octopus Energy Free Electricity"
   
+  def _to_calendar_event(self, event: BaseOctoplusSession) -> CalendarEvent:
+    # Combined events can cover several types, so list the type of every session within the period
+    event_types = dict.fromkeys(
+      session.event_type
+      for session in self._events
+      if getattr(session, "event_type", None) is not None and session.start < event.end and session.end > event.start
+    )
+    return CalendarEvent(
+      uid=event.id,
+      summary=self.calendar_summary,
+      start=event.start,
+      end=event.end,
+      description=", ".join(event_types) or None,
+    )
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Determine if the user is in a free electricity session."""
@@ -84,21 +100,11 @@ class OctopusEnergyFreeElectricitySessionsCalendar(OctopusEnergyOctoplusSensor, 
     current_event = current_octoplus_sessions_event(current_date, self._events)
     self._event = None
     if (current_event is not None):
-      self._event = CalendarEvent(
-        uid=current_event.id,
-        summary=self.calendar_summary,
-        start=current_event.start,
-        end=current_event.end,
-      )
+      self._event = self._to_calendar_event(current_event)
     else:
       next_event = get_next_octoplus_sessions_event(current_date, self._events)
       if (next_event is not None):
-        self._event = CalendarEvent(
-          uid=next_event.id,
-          summary=self.calendar_summary,
-          start=next_event.start,
-          end=next_event.end,
-        )
+        self._event = self._to_calendar_event(next_event)
 
     super()._handle_coordinator_update()
 
@@ -110,11 +116,6 @@ class OctopusEnergyFreeElectricitySessionsCalendar(OctopusEnergyOctoplusSensor, 
     if self._events is not None:
       for event in self._events:
         if event.start < end_date and event.end > start_date:
-          events.append(CalendarEvent(
-            uid=event.id,
-            summary=self.calendar_summary,
-            start=event.start,
-            end=event.end,
-          ))
+          events.append(event)
 
-    return combine_events(events)
+    return [self._to_calendar_event(event) for event in combine_events(events)]

@@ -250,6 +250,8 @@ The current rate sensor will not be adjusted during free electricity sessions. T
 1. The electricity price is only £0 for any electricity that you use within each applicable 30 minute period that is above your average consumption for that period. Therefore you are still charged the standard rate for any consumption below or equal to this average consumption. So the entire period is not technically free and so changing the rate sensor in my opinion is misleading.
 2. The electricity is charged at your standard rate and then credited back. This means that while any electricity is technically free over your consumption, you are still "billed" at your standard rate. Because of this latter reason, to my knowledge none of the OE charts take this into account and the cost sensors are designed to match as close as possible to the costs appearing on the website when you look at your history.
 
+The first reason doesn't apply to [weekend happy hours](./entities/octoplus.md#weekend-happy-hours), where everything you import is free up to 16 kWh, but the second reason still does.
+
 There are no plans to change this. If you are wanting to drive automations, it is advised to use the [free electricity sensor](./entities/octoplus.md#free-electricity-sessions-calendar) for these situations.
 
 ## Do you support older versions of the integration?

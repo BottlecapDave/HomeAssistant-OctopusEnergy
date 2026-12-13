@@ -303,13 +303,26 @@ These sensors are for [Octopus Free Electricity](https://octopus.energy/free-ele
 !!! note
     This will only be available if you have enrolled into Octoplus. Once enrolled, reload the integration to gain access to these sensors. This is only applicable if you have signed up to [free electricity sessions](https://octopus.energy/free-electricity/). These sensors use public information supplied by https://github.com/BottlecapDave/OctopusEnergyApi.
 
+### Weekend Happy Hours
+
+[Weekend happy hours](https://octopus.energy/saving-sessions/weekend-happy-hours/) that you have joined are included in the power up sensors, but they are rewarded differently to other power up sessions.
+
+| Event type | What is rewarded |
+|------------|------------------|
+| `TURN_UP` | Only the electricity you use above your baseline |
+| `WEEKEND_HAPPY_HOUR` | All electricity you import during the hour, up to 16 kWh. There is no baseline |
+
+You are charged your normal rate during a weekend happy hour, and the cost is credited to your account afterwards, usually within 14 business days. Anything you import over 16 kWh, as well as standing charges and gas, is charged as normal. The rate and cost sensors therefore do not change during a weekend happy hour.
+
+Octopus Energy currently plan to end weekend happy hours on 14th February 2027. Please refer to the [terms and conditions](https://octopus.energy/Octoplus-terms-and-conditions/) for the latest information.
+
 ### Power Up Calendar
 
 `calendar.octopus_energy_{{ACCOUNT_ID}}_octoplus_power_up`
 
 Read only [calendar](https://www.home-assistant.io/integrations/calendar) sensor to record power up (free electricity) sessions. Will be `on` when a power up session is active. Calendar events will be automatically added/removed by the integration when events are discovered.
 
-Standard calendar attributes will indicate the current/next power up session.
+Standard calendar attributes will indicate the current/next power up session. The `description` is the event type reported by Octopus Energy (`TURN_UP` or [`WEEKEND_HAPPY_HOUR`](#weekend-happy-hours)), where known. Adjacent sessions are combined into one calendar event, which lists every type it covers (e.g. `WEEKEND_HAPPY_HOUR, TURN_UP`).
 
 !!! warning
 
