@@ -99,6 +99,22 @@ With this setting enabled, any rates where planned charges are scheduled but exc
 
     This is an artificial restriction imposed by the integration and is separate from the restriction setting within the OE app. You can have this enabled in the integration but disabled within the app and vice versa.
 
+## Octoplus Settings
+
+### Treat weekend happy hours as free
+
+When enabled, rates that fall within a [weekend happy hour](../entities/octoplus.md#octoplus-weekend-happy-hour-tokens) you've joined will be set to 0p. This is reflected in the current/next rate sensors, the rate event entities and any cost sensors based on them (e.g. the [current accumulative cost](../entities/electricity.md#current-accumulative-cost) sensor).
+
+Unlike [free electricity sessions](../faq.md#current-rate-sensors-were-not-zero-during-a-free-electricity-session-is-this-expected), all electricity imported during a weekend happy hour is free (there's no baseline), which is why this is supported for weekend happy hours only.
+
+This is disabled by default.
+
+!!! warning
+
+    Octopus caps each weekend happy hour at 16kWh. This cap isn't applied, so any import above it will still be treated as free.
+
+    Weekend happy hours are charged at your standard rate and credited back afterwards, so with this enabled the cost sensors will no longer match the costs shown on your bill/the OE website.
+
 ## Home Pro Settings
 
 If you are lucky enough to own an [Octopus Home Pro](https://forum.octopus.energy/t/for-the-pro-user/8453/2352/) (note that is is no longer possible to obtain one), you can now receive this data locally from within Home Assistant.

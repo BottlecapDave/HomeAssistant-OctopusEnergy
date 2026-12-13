@@ -196,3 +196,29 @@ def get_octoplus_session_target(current: datetime, octoplus_session: BaseOctoplu
 
 def is_scratchcard_available(data: OctoplusScratchcardResponse | None) -> bool:
   return data is not None and data.has_active_session and not data.has_scratchcard
+
+WEEKEND_HAPPY_HOUR_EVENT_TYPE = "WEEKEND_HAPPY_HOUR"
+
+def adjust_weekend_happy_hour_rates(rates: list | None, joined_power_up_events: list[BaseOctoplusSession] | None) -> list | None:
+  """Make rates free for periods covered by a joined weekend happy hour.
+
+  Unlike free electricity/power up sessions, all import during a weekend happy hour is free (there's no baseline),
+  so the rate can be zeroed. The 16kWh cap Octopus applies per happy hour isn't taken into account.
+  """
+  if rates is None or len(rates) < 1 or joined_power_up_events is None:
+    return rates
+
+  happy_hours = [event for event in joined_power_up_events if event.event_type == WEEKEND_HAPPY_HOUR_EVENT_TYPE]
+  if len(happy_hours) < 1:
+    return rates
+
+  adjusted_rates = []
+  for rate in rates:
+    if any(event.start <= rate["start"] and rate["end"] <= event.end for event in happy_hours):
+      adjusted_rate = rate.copy()
+      adjusted_rate["value_inc_vat"] = 0
+      adjusted_rates.append(adjusted_rate)
+    else:
+      adjusted_rates.append(rate)
+
+  return adjusted_rates

@@ -11,6 +11,8 @@ class BaseOctoplusSession(BaseModel):
   end: datetime
   # Derived from start/end, but kept as a field as it's adjusted when sessions are combined
   duration_in_minutes: float | None = None
+  # Octopus event type (e.g. TURN_UP, WEEKEND_HAPPY_HOUR), when known
+  event_type: str | None = None
 
   def __init__(
     self,

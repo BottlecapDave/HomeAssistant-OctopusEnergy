@@ -252,6 +252,8 @@ The current rate sensor will not be adjusted during free electricity sessions. T
 
 There are no plans to change this. If you are wanting to drive automations, it is advised to use the [free electricity sensor](./entities/octoplus.md#free-electricity-sessions-calendar) for these situations.
 
+Weekend happy hours are different, as all electricity imported during them is free. If you want the rate and cost sensors to reflect this, you can turn on [treat weekend happy hours as free](./setup/account.md#treat-weekend-happy-hours-as-free).
+
 ## Do you support older versions of the integration?
 
 Due to time constraints, I will only ever support the latest version of the integration. If you have an issue with an older version of the integration, my initial answer will always be to update to the latest version. This might be different to what the Marketplace (or HACS) is reporting if you are not on the minimum supported Home Assistant version (which is highlighted in each release's changelog). 

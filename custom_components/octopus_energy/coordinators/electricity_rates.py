@@ -18,6 +18,7 @@ from ..const import (
   DATA_ELECTRICITY_RATES_KEY,
   DATA_ACCOUNT,
   DATA_INTELLIGENT_DISPATCHES,
+  DATA_POWER_UP_DOWN_SESSIONS,
   EVENT_ELECTRICITY_CURRENT_DAY_RATES,
   EVENT_ELECTRICITY_NEXT_DAY_RATES,
   EVENT_ELECTRICITY_PREVIOUS_DAY_RATES,
@@ -28,9 +29,11 @@ from ..const import (
 
 from ..api_client import ApiException, OctopusEnergyApiClient
 from ..coordinators.intelligent_dispatches import IntelligentDispatchesCoordinatorResult
+from ..coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 from ..utils import Tariff, private_rates_to_public_rates
 from . import BaseCoordinatorResult, clear_rates_empty, combine_rates, get_electricity_meter_tariff, raise_rate_events, raise_rates_empty
 from ..intelligent import adjust_intelligent_rates, is_intelligent_product
+from ..octoplus import adjust_weekend_happy_hour_rates
 from ..utils.rate_information import get_unique_rates, has_peak_rates
 from ..utils.tariff_cache import async_save_cached_tariff_total_unique_rates
 from ..utils.repairs import safe_repair_key
@@ -67,7 +70,8 @@ async def async_refresh_electricity_rates_data(
     raise_rates_empty: Callable[[Tariff], None] = None,
     clear_rates_empty: Callable[[Tariff], None] = None,
     minimum_dispatch_duration_in_minutes: int = 0,
-    enforce_intelligent_cap: bool = False
+    enforce_intelligent_cap: bool = False,
+    power_up_down_sessions_result: PowerUpDownSessionsCoordinatorResult | None = None
   ) -> ElectricityRatesCoordinatorResult: 
   if (account_info is not None):
     period_from = as_utc((current - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0))
@@ -155,6 +159,9 @@ async def async_refresh_electricity_rates_data(
           
               _LOGGER.debug(f"Rates adjusted: {new_rates}; device id: {key} dispatches: {dispatch_result.dispatches.to_dict()}")
 
+        if is_export_meter == False and power_up_down_sessions_result is not None:
+          new_rates = adjust_weekend_happy_hour_rates(new_rates, power_up_down_sessions_result.joined_power_up_events)
+
         # Sort our rates again _just in case_
         new_rates.sort(key=lambda rate: (rate["start"].timestamp(), rate["start"].fold))
         
@@ -213,33 +220,41 @@ async def async_refresh_electricity_rates_data(
     # these can wait as they only power previous consumption costs which can be recalculated with a delay
     elif (is_export_meter == False and 
           existing_rates_result is not None and 
-          dispatches_results is not None):
+          (dispatches_results is not None or power_up_down_sessions_result is not None)):
       
       rates_adjusted = False
-      dispatch_result_items = dispatches_results.items()
-      rates_adjusted = next((dispatch_result for _, dispatch_result in dispatch_result_items if dispatch_result is not None and dispatch_result.last_evaluated > existing_rates_result.rates_last_adjusted), None) is not None
-      if rates_adjusted:
+      dispatches_updated = dispatches_results is not None and next((dispatch_result for _, dispatch_result in dispatches_results.items() if dispatch_result is not None and dispatch_result.last_evaluated > existing_rates_result.rates_last_adjusted), None) is not None
+      # Octoplus sessions can be stored just after our rates were adjusted, so their evaluation time can't be relied on.
+      # Re-applying them is cheap, so always do it and only treat it as an adjustment if the rates change.
+      if dispatches_updated or power_up_down_sessions_result is not None:
         new_rates = existing_rates_result.original_rates.copy()
-        for key, dispatch_result in dispatches_results.items():
-          if dispatch_result is not None and dispatch_result.dispatches is not None:
-            new_rates = adjust_intelligent_rates(new_rates,
-                                                dispatch_result.dispatches.planned,
-                                                dispatch_result.dispatches.started,
-                                                dispatch_result.dispatches.started_actual,
-                                                intelligent_rate_mode,
-                                                minimum_dispatch_duration_in_minutes,
-                                                enforce_intelligent_cap)
-            _LOGGER.debug(f"Rates adjusted: {new_rates}; device id: {key} dispatches: {dispatch_result.dispatches.to_dict()}")
-    
-      if rates_adjusted:
+        if dispatches_results is not None:
+          for key, dispatch_result in dispatches_results.items():
+            if dispatch_result is not None and dispatch_result.dispatches is not None:
+              new_rates = adjust_intelligent_rates(new_rates,
+                                                  dispatch_result.dispatches.planned,
+                                                  dispatch_result.dispatches.started,
+                                                  dispatch_result.dispatches.started_actual,
+                                                  intelligent_rate_mode,
+                                                  minimum_dispatch_duration_in_minutes,
+                                                  enforce_intelligent_cap)
+              _LOGGER.debug(f"Rates adjusted: {new_rates}; device id: {key} dispatches: {dispatch_result.dispatches.to_dict()}")
+
+        if power_up_down_sessions_result is not None:
+          new_rates = adjust_weekend_happy_hour_rates(new_rates, power_up_down_sessions_result.joined_power_up_events)
+
         # Sort our rates again _just in case_
         new_rates.sort(key=lambda rate: (rate["start"].timestamp(), rate["start"].fold))
+
+        rates_adjusted = dispatches_updated or new_rates != existing_rates_result.rates
+    
+      if rates_adjusted:
         
         raise_rate_events(current,
                           private_rates_to_public_rates(new_rates),
                           existing_rates_result.rates_last_adjusted if existing_rates_result is not None else current,
                           private_rates_to_public_rates(existing_rates_result.rates) if existing_rates_result is not None and existing_rates_result.rates is not None else [],
-                          { "mpan": target_mpan, "serial_number": target_serial_number, "tariff_code": tariff.code, "intelligent_dispatches_updated": True },
+                          { "mpan": target_mpan, "serial_number": target_serial_number, "tariff_code": tariff.code, "intelligent_dispatches_updated": dispatches_updated },
                           fire_event,
                           EVENT_ELECTRICITY_PREVIOUS_DAY_RATES,
                           EVENT_ELECTRICITY_CURRENT_DAY_RATES,
@@ -297,7 +312,8 @@ async def async_setup_electricity_rates_coordinator(hass,
                                                     intelligent_rate_mode: str,
                                                     tariff_override = None,
                                                     minimum_dispatch_duration_in_minutes: int = 0,
-                                                    enforce_intelligent_cap: bool = False):
+                                                    enforce_intelligent_cap: bool = False,
+                                                    weekend_happy_hour_free_rates: bool = False):
   key = DATA_ELECTRICITY_RATES_KEY.format(target_mpan, target_serial_number)
 
   # Reset data rates as we might have new information
@@ -320,6 +336,9 @@ async def async_setup_electricity_rates_coordinator(hass,
 
     dispatches: dict[str, IntelligentDispatchesCoordinatorResult] = hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DISPATCHES]
     rates: ElectricityRatesCoordinatorResult | None = hass.data[DOMAIN][account_id][key] if key in hass.data[DOMAIN][account_id] else None
+    power_up_down_sessions: PowerUpDownSessionsCoordinatorResult | None = (hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_SESSIONS]
+                                                                           if weekend_happy_hour_free_rates and DATA_POWER_UP_DOWN_SESSIONS in hass.data[DOMAIN][account_id]
+                                                                           else None)
 
     hass.data[DOMAIN][account_id][key] = await async_refresh_electricity_rates_data(
       current,
@@ -340,7 +359,8 @@ async def async_setup_electricity_rates_coordinator(hass,
       lambda tariff: raise_rates_empty(hass, account_id, tariff, target_mpan, target_serial_number, True),
       lambda tariff: clear_rates_empty(hass, account_id, tariff),
       minimum_dispatch_duration_in_minutes,
-      enforce_intelligent_cap
+      enforce_intelligent_cap,
+      power_up_down_sessions
     )
 
     return hass.data[DOMAIN][account_id][key]

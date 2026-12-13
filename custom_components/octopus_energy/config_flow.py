@@ -35,6 +35,8 @@ from .const import (
   CONFIG_MAIN_INTELLIGENT_MANUAL_DISPATCHES,
   CONFIG_MAIN_INTELLIGENT_MINIMUM_DISPATCH_DURATION_IN_MINUTES,
   CONFIG_MAIN_INTELLIGENT_RATE_MODE,
+  CONFIG_MAIN_OCTOPLUS_SETTINGS,
+  CONFIG_MAIN_OCTOPLUS_WEEKEND_HAPPY_HOUR_FREE_RATES,
   CONFIG_MAIN_INTELLIGENT_RATE_MODE_PLANNED_AND_STARTED_DISPATCHES,
   CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY,
   CONFIG_MAIN_INTELLIGENT_SETTINGS,
@@ -221,6 +223,14 @@ class OctopusEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
                 ),
                 vol.Required(CONFIG_MAIN_INTELLIGENT_MINIMUM_DISPATCH_DURATION_IN_MINUTES, default=CONFIG_DEFAULT_MINIMUM_DISPATCH_DURATION_IN_MINUTES): cv.positive_int,
                 vol.Required(CONFIG_MAIN_INTELLIGENT_ENFORCE_CAP, default=False): bool,
+            }
+        ),
+        {"collapsed": True},
+      ),
+      vol.Required(CONFIG_MAIN_OCTOPLUS_SETTINGS): section(
+        vol.Schema(
+            {
+                vol.Required(CONFIG_MAIN_OCTOPLUS_WEEKEND_HAPPY_HOUR_FREE_RATES, default=False): bool,
             }
         ),
         {"collapsed": True},
