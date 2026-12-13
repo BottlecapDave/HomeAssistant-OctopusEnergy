@@ -227,7 +227,7 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
       return True
     
     target_day = self._config[CONFIG_COST_TRACKER_MONTH_DAY_RESET] if CONFIG_COST_TRACKER_MONTH_DAY_RESET in self._config else 1
-    if self._last_reset.day != current.day and current.day == target_day:
+    if self._last_reset.date() != current.date() and current.day == target_day:
       self._state = 0
       self._attributes["total_consumption"] = 0
       self._attributes["accumulated_data"] = []
