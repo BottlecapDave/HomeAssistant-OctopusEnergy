@@ -224,8 +224,9 @@ async def async_refresh_electricity_rates_data(
       
       rates_adjusted = False
       dispatches_updated = dispatches_results is not None and next((dispatch_result for _, dispatch_result in dispatches_results.items() if dispatch_result is not None and dispatch_result.last_evaluated > existing_rates_result.rates_last_adjusted), None) is not None
-      power_up_down_sessions_updated = power_up_down_sessions_result is not None and power_up_down_sessions_result.last_evaluated > existing_rates_result.rates_last_adjusted
-      if dispatches_updated or power_up_down_sessions_updated:
+      # Octoplus sessions can be stored just after our rates were adjusted, so their evaluation time can't be relied on.
+      # Re-applying them is cheap, so always do it and only treat it as an adjustment if the rates change.
+      if dispatches_updated or power_up_down_sessions_result is not None:
         new_rates = existing_rates_result.original_rates.copy()
         if dispatches_results is not None:
           for key, dispatch_result in dispatches_results.items():
@@ -245,7 +246,6 @@ async def async_refresh_electricity_rates_data(
         # Sort our rates again _just in case_
         new_rates.sort(key=lambda rate: (rate["start"].timestamp(), rate["start"].fold))
 
-        # Octoplus sessions are re-evaluated regularly, so only treat them as an adjustment if they've changed our rates
         rates_adjusted = dispatches_updated or new_rates != existing_rates_result.rates
     
       if rates_adjusted:

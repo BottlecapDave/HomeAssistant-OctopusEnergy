@@ -2805,3 +2805,48 @@ async def test_when_rates_retrieved_and_weekend_happy_hour_joined_then_rates_adj
         assert rate["value_inc_vat"] == 0
       else:
         assert rate == expected_rates[index]
+
+@pytest.mark.asyncio
+async def test_when_rates_next_refresh_is_in_the_future_and_weekend_happy_hour_evaluated_before_rates_adjusted_then_original_rates_adjusted():
+  # The power up sessions can be evaluated just before the rates are adjusted, but only stored after (e.g. on start up)
+  expected_period_from = (current - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+  expected_period_to = (current + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+  actual_fired_events = {}
+  def fire_event(name, metadata):
+    nonlocal actual_fired_events
+    actual_fired_events[name] = metadata
+    return None
+
+  account_info = get_account_info()
+  expected_original_rates = create_rate_data(expected_period_from, expected_period_to, [1, 2, 3, 4])
+  existing_rates = ElectricityRatesCoordinatorResult(current - timedelta(minutes=4, seconds=59), 1, expected_original_rates.copy())
+  expected_happy_hour_start = (current + timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
+  expected_happy_hour_end = expected_happy_hour_start + timedelta(hours=1)
+  power_up_down_sessions_result = create_power_up_down_sessions_result(existing_rates.rates_last_adjusted - timedelta(seconds=1), [
+    SavingSession("1", None, expected_happy_hour_start, expected_happy_hour_end, 0, event_type="WEEKEND_HAPPY_HOUR"),
+  ])
+
+  client = OctopusEnergyApiClient("NOT_REAL")
+  retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    current,
+    client,
+    account_info,
+    mpan,
+    serial_number,
+    True,
+    False,
+    existing_rates,
+    None,
+    fire_event,
+    power_up_down_sessions_result=power_up_down_sessions_result
+  )
+
+  assert retrieved_rates.rates_last_adjusted == current
+  number_of_free_rates = 0
+  for rate in retrieved_rates.rates:
+    if rate["start"] >= expected_happy_hour_start and rate["end"] <= expected_happy_hour_end:
+      assert rate["value_inc_vat"] == 0
+      number_of_free_rates += 1
+  assert number_of_free_rates == 2
+  assert EVENT_ELECTRICITY_CURRENT_DAY_RATES in actual_fired_events
