@@ -17,9 +17,9 @@ from custom_components.octopus_energy.const import ACCOUNT_BALANCE_TRANSACTIONS_
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("balance,edges,expected_date", [
-  (12345, [{"node": {"__typename": "Payment", "id": "1", "postedDate": "2022-02-10", "amount": 100}}], date(2022, 2, 10)),
-  (0, [{"node": {"__typename": "Payment", "id": "1", "postedDate": "2022-02-10", "amount": 100}}], date(2022, 2, 10)),
-  (-12345, [{"node": {"__typename": "Payment", "id": "1", "postedDate": "2022-02-10", "amount": 100}}], date(2022, 2, 10)),
+  (12345, [{"node": {"__typename": "Payment", "id": "1", "postedDate": "2022-02-10", "amountDetails": {"amountAsMinorUnits": 100}}}], date(2022, 2, 10)),
+  (0, [{"node": {"__typename": "Payment", "id": "1", "postedDate": "2022-02-10", "amountDetails": {"amountAsMinorUnits": 100}}}], date(2022, 2, 10)),
+  (-12345, [{"node": {"__typename": "Payment", "id": "1", "postedDate": "2022-02-10", "amountDetails": {"amountAsMinorUnits": 100}}}], date(2022, 2, 10)),
   (None, [], None),
   (500, [], None),
 ])
@@ -29,7 +29,10 @@ async def test_authenticated_account_balance_query(balance, edges, expected_date
   response = Mock(status=200)
   response.request_info.headers = {integration_context_header: "account-balance"}
   response.text = AsyncMock(return_value=json.dumps({
-    "data": {"account": {"balance": balance, "transactions": {"edges": edges}}},
+    "data": {"account": {
+      "balanceDetails": {"amountAsMinorUnits": balance} if balance is not None else None,
+      "transactions": {"edges": edges},
+    }},
   }))
   session = Mock()
   session.post.return_value.__aenter__ = AsyncMock(return_value=response)
@@ -60,6 +63,7 @@ async def test_authenticated_account_balance_query(balance, edges, expected_date
   {"data": {}},
   {"data": {"account": None}},
   {"data": {"account": {}}},
+  {"data": {"account": {"balance": 12345, "transactions": {"edges": []}}}},
 ])
 async def test_incomplete_response_raises_request_exception(body):
   client = OctopusEnergyApiClient("test-api-key")
@@ -99,19 +103,20 @@ async def test_timeout_is_translated_to_api_exception():
 
 def test_transactions_are_mapped_from_edges():
   data = AccountBalanceResponse.model_validate({
-    "balance": 5000,
+    "balanceDetails": {"amountAsMinorUnits": 5000},
     "transactions": {"edges": [
       {"node": {
         "__typename": "Charge", "id": "101", "postedDate": "2022-02-10", "title": "Electricity",
-        "amount": 250, "balanceCarriedForward": 5000, "isExport": False,
+        "amountDetails": {"amountAsMinorUnits": 250}, "balanceCarriedForwardDetails": {"amountAsMinorUnits": 5000}, "isExport": False,
         "consumption": {"startDate": "2022-02-10", "endDate": "2022-02-10", "quantity": "12.5", "unit": "kWh"},
       }},
-      {"node": {"__typename": "Credit", "id": "102", "postedDate": "2022-02-09", "title": "Goodwill", "amount": 1000, "balanceCarriedForward": 5250}},
-      {"node": {"__typename": "Payment", "id": "104", "postedDate": "2022-02-07", "title": "Direct debit", "amount": 3000, "balanceCarriedForward": 2250}},
-      {"node": {"__typename": "Refund", "id": "103", "postedDate": "2022-02-08", "title": None, "amount": 2000, "balanceCarriedForward": 4250}},
+      {"node": {"__typename": "Credit", "id": "102", "postedDate": "2022-02-09", "title": "Goodwill", "amountDetails": {"amountAsMinorUnits": 1000}, "balanceCarriedForwardDetails": {"amountAsMinorUnits": 5250}}},
+      {"node": {"__typename": "Payment", "id": "104", "postedDate": "2022-02-07", "title": "Direct debit", "amountDetails": {"amountAsMinorUnits": 3000}, "balanceCarriedForwardDetails": {"amountAsMinorUnits": 2250}}},
+      {"node": {"__typename": "Refund", "id": "103", "postedDate": "2022-02-08", "title": None, "amountDetails": {"amountAsMinorUnits": 2000}, "balanceCarriedForwardDetails": {"amountAsMinorUnits": 4250}}},
     ]},
   })
 
+  assert data.balance == 5000
   assert data.last_transaction_date == date(2022, 2, 10)
   assert data.transactions == [
     AccountBalanceTransaction(
@@ -125,18 +130,19 @@ def test_transactions_are_mapped_from_edges():
 
 
 def test_empty_edges_gives_no_transactions():
-  data = AccountBalanceResponse.model_validate({"balance": 1, "transactions": {"edges": []}})
+  data = AccountBalanceResponse.model_validate({"balanceDetails": {"amountAsMinorUnits": 1}, "transactions": {"edges": []}})
   assert data.transactions == []
   assert data.last_transaction_date is None
 
 
 def test_null_transaction_fields_are_mapped_to_none():
   data = AccountBalanceResponse.model_validate({
-    "balance": 1,
+    "balanceDetails": None,
     "transactions": {"edges": [
-      {"node": {"__typename": "Charge", "id": None, "postedDate": None, "title": None, "amount": None, "balanceCarriedForward": None, "isExport": None, "consumption": None}},
+      {"node": {"__typename": "Charge", "id": None, "postedDate": None, "title": None, "amountDetails": None, "balanceCarriedForwardDetails": None, "isExport": None, "consumption": None}},
     ]},
   })
 
+  assert data.balance is None
   assert data.last_transaction_date is None
   assert data.transactions == [AccountBalanceTransaction(type="charge")]

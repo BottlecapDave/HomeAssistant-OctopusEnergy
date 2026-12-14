@@ -4,6 +4,11 @@ from typing import Any
 from pydantic import BaseModel, model_validator
 
 
+def minor_units(money: Any) -> Any:
+  # The API returns amounts as Money objects, whose amountAsMinorUnits is the amount in pence
+  return money.get("amountAsMinorUnits") if isinstance(money, dict) else None
+
+
 class AccountBalanceTransaction(BaseModel):
   id: str | None = None
   # Lowercase GraphQL type name, one of charge, payment, refund or credit
@@ -33,8 +38,8 @@ class AccountBalanceTransaction(BaseModel):
         "type": str(data.get("__typename")).lower(),
         "posted_date": data.get("postedDate"),
         "title": data.get("title"),
-        "amount": data.get("amount"),
-        "balance_carried_forward": data.get("balanceCarriedForward"),
+        "amount": minor_units(data.get("amountDetails")),
+        "balance_carried_forward": minor_units(data.get("balanceCarriedForwardDetails")),
         "is_export": data.get("isExport"),
         "consumption_start": consumption.get("startDate"),
         "consumption_end": consumption.get("endDate"),
@@ -61,7 +66,7 @@ class AccountBalanceResponse(BaseModel):
       edges = data["transactions"].get("edges") or []
       transactions = [edge["node"] for edge in edges]
       return {
-        "balance": data.get("balance"),
+        "balance": minor_units(data.get("balanceDetails")),
         "last_transaction_date": transactions[0].get("postedDate") if len(transactions) > 0 else None,
         "transactions": transactions,
       }

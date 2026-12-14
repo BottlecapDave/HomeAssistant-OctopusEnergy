@@ -331,7 +331,9 @@ octoplus_scratchcard_query = '''query getActiveScratchcardDataV1($accountNumber:
 
 account_balance_query = '''query getAccountBalance($accountNumber: String!, $transactionsToRetrieve: Int!) {
   account(accountNumber: $accountNumber) {
-    balance(includeAllLedgers: true)
+    balanceDetails(includeAllLedgers: true) {
+      amountAsMinorUnits
+    }
     transactions(first: $transactionsToRetrieve, orderBy: POSTED_DATE_DESC, includeAllLedgers: true) {
       edges {
         node {
@@ -339,8 +341,12 @@ account_balance_query = '''query getAccountBalance($accountNumber: String!, $tra
           id
           postedDate
           title
-          amount
-          balanceCarriedForward
+          amountDetails {
+            amountAsMinorUnits
+          }
+          balanceCarriedForwardDetails {
+            amountAsMinorUnits
+          }
           ... on Charge {
             isExport
             consumption {
@@ -1490,7 +1496,7 @@ class OctopusEnergyApiClient:
         response_body = await self.__async_read_response__(response, url)
         data = response_body.get("data") if response_body is not None else None
         account_data = data.get("account") if data is not None else None
-        if account_data is not None and "balance" in account_data:
+        if account_data is not None and "balanceDetails" in account_data:
           return AccountBalanceResponse.model_validate(account_data)
         raise RequestException("Failed to retrieve account balance", [])
     except TimeoutError:
