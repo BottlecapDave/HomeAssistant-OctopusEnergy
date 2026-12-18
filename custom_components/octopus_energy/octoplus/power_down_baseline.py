@@ -4,6 +4,7 @@ from .saving_session_baseline import OctopusEnergySavingSessionBaseline
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyPowerDownBaseline(OctopusEnergySavingSessionBaseline):
   """Sensor for determining the baseline for the current or next power down session."""
 

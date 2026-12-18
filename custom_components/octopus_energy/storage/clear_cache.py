@@ -5,6 +5,7 @@ from homeassistant.helpers.storage import STORAGE_DIR
 
 _LOGGER = logging.getLogger(__name__)
 
+
 def clear_cache_files(hass) -> list[str]:
   """Removes all octopus energy cache files from the storage directory. This is executed on a background thread."""
   storage_dir = hass.config.path(STORAGE_DIR)

@@ -35,9 +35,7 @@ def test_async_get_device_by_identifier_falls_back_when_missing_method():
   )
 
   assert result == "legacy_device"
-  registry.async_get_device.assert_called_once_with(
-    identifiers={("octopus_energy", "gas_12345_67890")}
-  )
+  registry.async_get_device.assert_called_once_with(identifiers={("octopus_energy", "gas_12345_67890")})
 
 
 def test_async_get_device_by_identifier_falls_back_when_no_entry_id():
@@ -52,7 +50,5 @@ def test_async_get_device_by_identifier_falls_back_when_no_entry_id():
   )
 
   assert result == "fallback_device"
-  registry.async_get_device.assert_called_once_with(
-    identifiers={("octopus_energy", "gas_12345_67890")}
-  )
+  registry.async_get_device.assert_called_once_with(identifiers={("octopus_energy", "gas_12345_67890")})
   registry.async_get_device_by_identifier.assert_not_called()

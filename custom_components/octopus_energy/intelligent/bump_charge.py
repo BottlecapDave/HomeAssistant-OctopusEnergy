@@ -1,18 +1,16 @@
 import logging
 
 from homeassistant.const import (
-    STATE_ON,
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_ON,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .base import OctopusEnergyIntelligentSensor
@@ -23,10 +21,15 @@ from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyIntelligentBumpCharge(CoordinatorEntity, SwitchEntity, OctopusEnergyIntelligentSensor, RestoreEntity):
+
+class OctopusEnergyIntelligentBumpCharge(
+  CoordinatorEntity, SwitchEntity, OctopusEnergyIntelligentSensor, RestoreEntity
+):
   """Switch for turning intelligent bump charge on and off."""
 
-  def __init__(self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, device, account_id: str, is_mocked: bool):
+  def __init__(
+    self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, device, account_id: str, is_mocked: bool
+  ):
     """Init sensor."""
     # Pass coordinator to base class
     CoordinatorEntity.__init__(self, coordinator)
@@ -44,7 +47,7 @@ class OctopusEnergyIntelligentBumpCharge(CoordinatorEntity, SwitchEntity, Octopu
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._device.id}_intelligent_bump_charge"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -59,11 +62,11 @@ class OctopusEnergyIntelligentBumpCharge(CoordinatorEntity, SwitchEntity, Octopu
   def extra_state_attributes(self):
     """Attributes of the sensor."""
     return self._attributes
-  
+
   @property
   def is_on(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Determine if the bump charge is on."""
@@ -80,12 +83,10 @@ class OctopusEnergyIntelligentBumpCharge(CoordinatorEntity, SwitchEntity, Octopu
   async def async_turn_on(self):
     """Turn on the switch."""
     try:
-      await self._client.async_turn_on_intelligent_bump_charge(
-        self._device.id
-      )
+      await self._client.async_turn_on_intelligent_bump_charge(self._device.id)
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_turn_on error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_turn_on error due to mocking mode: {e}")
       else:
         raise
 
@@ -96,12 +97,10 @@ class OctopusEnergyIntelligentBumpCharge(CoordinatorEntity, SwitchEntity, Octopu
   async def async_turn_off(self):
     """Turn off the switch."""
     try:
-      await self._client.async_turn_off_intelligent_bump_charge(
-        self._device.id
-      )
+      await self._client.async_turn_off_intelligent_bump_charge(self._device.id)
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_turn_off error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_turn_off error due to mocking mode: {e}")
       else:
         raise
 
@@ -118,8 +117,8 @@ class OctopusEnergyIntelligentBumpCharge(CoordinatorEntity, SwitchEntity, Octopu
     if state is not None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else state.state == STATE_ON
       self._attributes = dict_to_typed_dict(state.attributes)
-    
-    if (self._state is None):
+
+    if self._state is None:
       self._state = False
-    
-    _LOGGER.debug(f'Restored OctopusEnergyIntelligentBumpCharge state: {self._state}')
+
+    _LOGGER.debug(f"Restored OctopusEnergyIntelligentBumpCharge state: {self._state}")

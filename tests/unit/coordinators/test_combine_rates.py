@@ -4,11 +4,12 @@ import pytest
 from custom_components.octopus_energy.coordinators import combine_rates
 from .. import create_rate_data
 
+
 @pytest.mark.asyncio
 async def test_when_combine_rates_is_called_with_new_rates_is_none_then_none_returned():
   # Arrange
-  period_from = datetime.strptime(f'2024-11-19T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
-  period_to = datetime.strptime(f'2024-11-20T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
+  period_from = datetime.strptime(f"2024-11-19T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  period_to = datetime.strptime(f"2024-11-20T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   old_rates = create_rate_data(period_from, period_from + timedelta(hours=12), [1, 2])
   new_rates = None
 
@@ -18,11 +19,12 @@ async def test_when_combine_rates_is_called_with_new_rates_is_none_then_none_ret
   # Assert
   assert combined_rates is None
 
+
 @pytest.mark.asyncio
 async def test_when_combine_rates_is_called_with_no_old_rates_then_new_rates_returned():
   # Arrange
-  period_from = datetime.strptime(f'2024-11-19T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
-  period_to = datetime.strptime(f'2024-11-20T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
+  period_from = datetime.strptime(f"2024-11-19T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  period_to = datetime.strptime(f"2024-11-20T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   expected_new_rate = 2
   old_rates = None
   new_rates = create_rate_data(period_to - timedelta(hours=14), period_to, [expected_new_rate])
@@ -40,11 +42,12 @@ async def test_when_combine_rates_is_called_with_no_old_rates_then_new_rates_ret
     assert combined_rates[i]["end"] == current_start
     assert combined_rates[i]["value_inc_vat"] == expected_new_rate
 
+
 @pytest.mark.asyncio
 async def test_when_combine_rates_is_called_with_overlapping_rates_then_combined_rates_returned():
   # Arrange
-  period_from = datetime.strptime(f'2024-11-19T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
-  period_to = datetime.strptime(f'2024-11-20T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
+  period_from = datetime.strptime(f"2024-11-19T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  period_to = datetime.strptime(f"2024-11-20T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   expected_old_rate = 1
   expected_new_rate = 2
   old_rates = create_rate_data(period_from, period_from + timedelta(hours=12), [expected_old_rate])

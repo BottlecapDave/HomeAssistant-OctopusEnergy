@@ -1,6 +1,7 @@
 from .base import OctopusEnergyBaseDataLastRetrieved
 from ..gas.base import OctopusEnergyGasSensor
 
+
 class OctopusEnergyGasCurrentRatesDataLastRetrieved(OctopusEnergyGasSensor, OctopusEnergyBaseDataLastRetrieved):
   """Sensor for displaying the last time the current rates data was last retrieved."""
 
@@ -15,7 +16,7 @@ class OctopusEnergyGasCurrentRatesDataLastRetrieved(OctopusEnergyGasSensor, Octo
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_gas_{self._serial_number}_{self._mprn}_rates_data_last_retrieved"
-    
+
   @property
   def name(self):
     """Name of the sensor."""

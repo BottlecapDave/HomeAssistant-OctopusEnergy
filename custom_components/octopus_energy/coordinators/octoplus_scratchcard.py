@@ -19,16 +19,22 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctoplusScratchcardCoordinatorResult(BaseCoordinatorResult):
-  def __init__(self, last_evaluated: datetime, request_attempts: int, data: OctoplusScratchcardResponse | None, last_error: Exception | None = None):
+  def __init__(
+    self,
+    last_evaluated: datetime,
+    request_attempts: int,
+    data: OctoplusScratchcardResponse | None,
+    last_error: Exception | None = None,
+  ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_OCTOPLUS_SCRATCHCARD, None, last_error)
     self.data = data
 
 
 async def async_refresh_octoplus_scratchcard(
-    current: datetime,
-    client: OctopusEnergyApiClient,
-    account_id: str,
-    existing_result: OctoplusScratchcardCoordinatorResult | None,
+  current: datetime,
+  client: OctopusEnergyApiClient,
+  account_id: str,
+  existing_result: OctoplusScratchcardCoordinatorResult | None,
 ) -> OctoplusScratchcardCoordinatorResult:
   if existing_result is None or current >= existing_result.next_refresh:
     try:
@@ -36,7 +42,9 @@ async def async_refresh_octoplus_scratchcard(
       return OctoplusScratchcardCoordinatorResult(current, 1, data)
     except ApiException as e:
       if existing_result is not None:
-        result = OctoplusScratchcardCoordinatorResult(existing_result.last_evaluated, existing_result.request_attempts + 1, existing_result.data, e)
+        result = OctoplusScratchcardCoordinatorResult(
+          existing_result.last_evaluated, existing_result.request_attempts + 1, existing_result.data, e
+        )
         if result.request_attempts == 2:
           _LOGGER.warning("Failed to retrieve Octoplus scratchcard data - using cached data.")
       else:

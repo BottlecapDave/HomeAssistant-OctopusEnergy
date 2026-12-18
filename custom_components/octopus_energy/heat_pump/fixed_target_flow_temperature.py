@@ -2,31 +2,28 @@ from datetime import datetime
 import logging
 from typing import List
 
-from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
-    UnitOfTemperature
-)
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 
-from homeassistant.util.dt import (now)
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.util.dt import now
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
   SensorStateClass,
 )
 
-from .base import (BaseOctopusEnergyHeatPumpSensor)
+from .base import BaseOctopusEnergyHeatPumpSensor
 from ..utils.attributes import dict_to_typed_dict
 from ..api_client.heat_pump import HeatPump
 from ..coordinators.heat_pump_configuration_and_status import HeatPumpCoordinatorResult
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyHeatPumpFixedTargetFlowTemperature(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, RestoreSensor):
+
+class OctopusEnergyHeatPumpFixedTargetFlowTemperature(
+  CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, RestoreSensor
+):
   """Sensor for displaying the live heat output of a heat pump."""
 
   def __init__(self, hass: HomeAssistant, coordinator, heat_pump_id: str, heat_pump: HeatPump):
@@ -72,26 +69,32 @@ class OctopusEnergyHeatPumpFixedTargetFlowTemperature(CoordinatorEntity, BaseOct
   def extra_state_attributes(self):
     """Attributes of the sensor."""
     return self._attributes
-  
+
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the configured fixed target flow temperature for the heat pump."""
     current = now()
-    result: HeatPumpCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    
-    if (result is not None 
-        and result.data is not None 
-        and result.data.heatPumpControllerConfiguration is not None
-        and result.data.heatPumpControllerConfiguration.heatPump is not None
-        and result.data.heatPumpControllerConfiguration.heatPump.heatingFlowTemperature is not None
-        and result.data.heatPumpControllerConfiguration.heatPump.heatingFlowTemperature.currentTemperature is not None):
+    result: HeatPumpCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+
+    if (
+      result is not None
+      and result.data is not None
+      and result.data.heatPumpControllerConfiguration is not None
+      and result.data.heatPumpControllerConfiguration.heatPump is not None
+      and result.data.heatPumpControllerConfiguration.heatPump.heatingFlowTemperature is not None
+      and result.data.heatPumpControllerConfiguration.heatPump.heatingFlowTemperature.currentTemperature is not None
+    ):
       _LOGGER.debug(f"Updating OctopusEnergyHeatPumpFixedTargetFlowTemperature for '{self._heat_pump_id}'")
 
-      self._state = float(result.data.heatPumpControllerConfiguration.heatPump.heatingFlowTemperature.currentTemperature.value)
+      self._state = float(
+        result.data.heatPumpControllerConfiguration.heatPump.heatingFlowTemperature.currentTemperature.value
+      )
       self._last_updated = current
 
     self._attributes = dict_to_typed_dict(self._attributes)
@@ -103,9 +106,9 @@ class OctopusEnergyHeatPumpFixedTargetFlowTemperature(CoordinatorEntity, BaseOct
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes, [])
-    
-      _LOGGER.debug(f'Restored OctopusEnergyHeatPumpFixedTargetFlowTemperature state: {self._state}')
+
+      _LOGGER.debug(f"Restored OctopusEnergyHeatPumpFixedTargetFlowTemperature state: {self._state}")

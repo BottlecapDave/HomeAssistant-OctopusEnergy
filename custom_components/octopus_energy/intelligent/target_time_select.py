@@ -3,17 +3,15 @@ from datetime import datetime, time, timedelta
 import time as time_time
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.select import SelectEntity
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .base import OctopusEnergyIntelligentSensor
@@ -23,10 +21,15 @@ from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyIntelligentTargetTimeSelect(CoordinatorEntity, SelectEntity, OctopusEnergyIntelligentSensor, RestoreEntity):
+
+class OctopusEnergyIntelligentTargetTimeSelect(
+  CoordinatorEntity, SelectEntity, OctopusEnergyIntelligentSensor, RestoreEntity
+):
   """Sensor for setting the target time to charge the car to the desired percentage."""
 
-  def __init__(self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, device, account_id: str, is_mocked: bool):
+  def __init__(
+    self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, device, account_id: str, is_mocked: bool
+  ):
     """Init sensor."""
     # Pass coordinator to base class
     CoordinatorEntity.__init__(self, coordinator)
@@ -46,7 +49,7 @@ class OctopusEnergyIntelligentTargetTimeSelect(CoordinatorEntity, SelectEntity, 
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._device.id}_intelligent_target_time"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -64,18 +67,22 @@ class OctopusEnergyIntelligentTargetTimeSelect(CoordinatorEntity, SelectEntity, 
 
   @property
   def options(self) -> list[str]:
-      """Return the available tariffs."""
-      return self._options
+    """Return the available tariffs."""
+    return self._options
 
   @property
   def current_option(self) -> str:
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """The time that the car should be ready by."""
-    settings_result: IntelligentCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    if settings_result is None or (self._last_updated is not None and self._last_updated > settings_result.last_retrieved):
+    settings_result: IntelligentCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+    if settings_result is None or (
+      self._last_updated is not None and self._last_updated > settings_result.last_retrieved
+    ):
       return
 
     if settings_result.settings is not None and len(settings_result.settings.preferences.schedules) > 0:
@@ -100,7 +107,7 @@ class OctopusEnergyIntelligentTargetTimeSelect(CoordinatorEntity, SelectEntity, 
       )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_select_option error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_select_option error due to mocking mode: {e}")
       else:
         raise
 
@@ -119,13 +126,13 @@ class OctopusEnergyIntelligentTargetTimeSelect(CoordinatorEntity, SelectEntity, 
       # `options` is derived fresh via _build_options/capability_attributes and must not be
       # restored, otherwise the stale list overwrites the current one on every state write.
       self._attributes = dict_to_typed_dict(state.attributes, keys_to_ignore=["options"])
-    
-    if (self._state is None):
+
+    if self._state is None:
       self._state = None
 
     self._build_options()
-  
-    _LOGGER.debug(f'Restored OctopusEnergyIntelligentTargetTime state: {self._state}')
+
+    _LOGGER.debug(f"Restored OctopusEnergyIntelligentTargetTime state: {self._state}")
 
   def _build_options(self):
     self._options = []

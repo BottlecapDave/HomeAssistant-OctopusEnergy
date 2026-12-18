@@ -47,22 +47,31 @@ def test_scratchcard_response_uses_base_model_serialization():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("active_session,scratchcard,expected", [
-  (None, None, False),
-  ({"externalReference": "session-reference"}, None, True),
-  ({"externalReference": "session-reference"}, {"status": "DID_NOT_WIN"}, False),
-])
+@pytest.mark.parametrize(
+  "active_session,scratchcard,expected",
+  [
+    (None, None, False),
+    ({"externalReference": "session-reference"}, None, True),
+    ({"externalReference": "session-reference"}, {"status": "DID_NOT_WIN"}, False),
+  ],
+)
 async def test_authenticated_scratchcard_query(active_session, scratchcard, expected):
   client = OctopusEnergyApiClient("test-api-key")
   client._graphql_token = "test-token"
   response = Mock(status=200)
   response.request_info.headers = {integration_context_header: "octoplus-scratchcard"}
-  response.text = AsyncMock(return_value=json.dumps({
-    "data": {"octoplusActiveScratchcardData": {
-      "activeSession": active_session,
-      "scratchcard": scratchcard,
-    }},
-  }))
+  response.text = AsyncMock(
+    return_value=json.dumps(
+      {
+        "data": {
+          "octoplusActiveScratchcardData": {
+            "activeSession": active_session,
+            "scratchcard": scratchcard,
+          }
+        },
+      }
+    )
+  )
   session = Mock()
   session.post.return_value.__aenter__ = AsyncMock(return_value=response)
   session.post.return_value.__aexit__ = AsyncMock(return_value=False)
@@ -83,15 +92,18 @@ async def test_authenticated_scratchcard_query(active_session, scratchcard, expe
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("body", [
-  None,
-  {},
-  {"data": None},
-  {"data": {}},
-  {"data": {"octoplusActiveScratchcardData": None}},
-  {"data": {"octoplusActiveScratchcardData": {"activeSession": {}}}},
-  {"data": {"octoplusActiveScratchcardData": {"scratchcard": None}}},
-])
+@pytest.mark.parametrize(
+  "body",
+  [
+    None,
+    {},
+    {"data": None},
+    {"data": {}},
+    {"data": {"octoplusActiveScratchcardData": None}},
+    {"data": {"octoplusActiveScratchcardData": {"activeSession": {}}}},
+    {"data": {"octoplusActiveScratchcardData": {"scratchcard": None}}},
+  ],
+)
 async def test_incomplete_response_is_not_treated_as_available(body):
   client = OctopusEnergyApiClient("test-api-key")
   session = Mock()

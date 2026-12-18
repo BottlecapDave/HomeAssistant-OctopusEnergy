@@ -19,12 +19,12 @@ from .const import (
   DATA_HEAT_PUMP_CONFIGURATION_AND_STATUS_KEY,
   DATA_HEAT_PUMP_IDS,
   DOMAIN,
-
-  CONFIG_MAIN_API_KEY
+  CONFIG_MAIN_API_KEY,
 )
 from .api_client import OctopusEnergyApiClient
 
 _LOGGER = logging.getLogger(__name__)
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
   """Setup sensors based on our entry"""
@@ -36,8 +36,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
   return True
 
+
 async def async_setup_default_sensors(hass, config, async_add_entities):
-  _LOGGER.debug('Setting up default sensors')
+  _LOGGER.debug("Setting up default sensors")
 
   entities = []
 
@@ -51,14 +52,28 @@ async def async_setup_default_sensors(hass, config, async_add_entities):
   if mock_heat_pump:
     heat_pump_id = get_mock_heat_pump_id()
     key = DATA_HEAT_PUMP_CONFIGURATION_AND_STATUS_KEY.format(heat_pump_id)
-    coordinator = hass.data[DOMAIN][account_id][DATA_HEAT_PUMP_CONFIGURATION_AND_STATUS_COORDINATOR.format(heat_pump_id)]
-    entities.extend(setup_heat_pump_sensors(hass, client, account_id, heat_pump_id, hass.data[DOMAIN][account_id][key].data, coordinator, mock_heat_pump))
+    coordinator = hass.data[DOMAIN][account_id][
+      DATA_HEAT_PUMP_CONFIGURATION_AND_STATUS_COORDINATOR.format(heat_pump_id)
+    ]
+    entities.extend(
+      setup_heat_pump_sensors(
+        hass, client, account_id, heat_pump_id, hass.data[DOMAIN][account_id][key].data, coordinator, mock_heat_pump
+      )
+    )
   else:
-    heat_pump_ids = hass.data[DOMAIN][account_id][DATA_HEAT_PUMP_IDS] if DATA_HEAT_PUMP_IDS in hass.data[DOMAIN][account_id] else []
+    heat_pump_ids = (
+      hass.data[DOMAIN][account_id][DATA_HEAT_PUMP_IDS] if DATA_HEAT_PUMP_IDS in hass.data[DOMAIN][account_id] else []
+    )
     for heat_pump_id in heat_pump_ids:
       key = DATA_HEAT_PUMP_CONFIGURATION_AND_STATUS_KEY.format(heat_pump_id)
-      coordinator = hass.data[DOMAIN][account_id][DATA_HEAT_PUMP_CONFIGURATION_AND_STATUS_COORDINATOR.format(heat_pump_id)]
-      entities.extend(setup_heat_pump_sensors(hass, client, account_id, heat_pump_id, hass.data[DOMAIN][account_id][key].data, coordinator, mock_heat_pump))
+      coordinator = hass.data[DOMAIN][account_id][
+        DATA_HEAT_PUMP_CONFIGURATION_AND_STATUS_COORDINATOR.format(heat_pump_id)
+      ]
+      entities.extend(
+        setup_heat_pump_sensors(
+          hass, client, account_id, heat_pump_id, hass.data[DOMAIN][account_id][key].data, coordinator, mock_heat_pump
+        )
+      )
 
   if len(entities) > 0:
     platform = entity_platform.async_get_current_platform()
@@ -74,7 +89,7 @@ async def async_setup_default_sensors(hass, config, async_add_entities):
           extra=vol.ALLOW_EXTRA,
         ),
       ),
-      "async_boost_heat_pump_zone"
+      "async_boost_heat_pump_zone",
     )
     platform.async_register_entity_service(
       "set_heat_pump_flow_temp_config",
@@ -89,7 +104,7 @@ async def async_setup_default_sensors(hass, config, async_add_entities):
           extra=vol.ALLOW_EXTRA,
         ),
       ),
-      "async_set_heat_pump_flow_temp_config"
+      "async_set_heat_pump_flow_temp_config",
     )
 
     platform.async_register_entity_service(
@@ -102,13 +117,21 @@ async def async_setup_default_sensors(hass, config, async_add_entities):
           extra=vol.ALLOW_EXTRA,
         ),
       ),
-      "async_set_hush_mode"
+      "async_set_hush_mode",
     )
 
   async_add_entities(entities)
 
-def setup_heat_pump_sensors(hass: HomeAssistant, client: OctopusEnergyApiClient, account_id: str, heat_pump_id: str, heat_pump_response: HeatPumpResponse, coordinator, mock_heat_pump: bool):
 
+def setup_heat_pump_sensors(
+  hass: HomeAssistant,
+  client: OctopusEnergyApiClient,
+  account_id: str,
+  heat_pump_id: str,
+  heat_pump_response: HeatPumpResponse,
+  coordinator,
+  mock_heat_pump: bool,
+):
   entities = []
 
   if heat_pump_response is not None and heat_pump_response.heatPumpControllerConfiguration is not None:
@@ -117,15 +140,17 @@ def setup_heat_pump_sensors(hass: HomeAssistant, client: OctopusEnergyApiClient,
         if zone.configuration.enabled == False or zone.configuration.zoneType == "WATER":
           continue
 
-        entities.append(OctopusEnergyHeatPumpZone(
-          hass,
-          coordinator,
-          client,
-          account_id,
-          heat_pump_id,
-          heat_pump_response.heatPumpControllerConfiguration.heatPump,
-          zone,
-          mock_heat_pump
-        ))
+        entities.append(
+          OctopusEnergyHeatPumpZone(
+            hass,
+            coordinator,
+            client,
+            account_id,
+            heat_pump_id,
+            heat_pump_response.heatPumpControllerConfiguration.heatPump,
+            zone,
+            mock_heat_pump,
+          )
+        )
 
   return entities

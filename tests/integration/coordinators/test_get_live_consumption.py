@@ -18,14 +18,14 @@
 
 #   # Get our target device
 #   account = await client.async_get_account(account_id)
-  
+
 #   assert account is not None
 #   assert "electricity_meter_points" in account
-  
+
 #   assert len(account["electricity_meter_points"]) == 1
 #   meter_point = account["electricity_meter_points"][0]
 #   assert meter_point["mpan"] == context.electricity_mpan
-    
+
 #   assert len(meter_point["meters"]) == 1
 #   meter = meter_point["meters"][0]
 #   assert meter["device_id"] is not None
@@ -41,7 +41,7 @@
 #     expected_start_at = start_time - timedelta(minutes=minutes_between_calls) + timedelta(minutes=minutes)
 
 #     result = await async_get_live_consumption(client, current_time, meter["device_id"])
-    
+
 #     assert result is not None
 #     assert "consumption" in result
 #     assert result["consumption"] >= 0

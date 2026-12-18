@@ -1,5 +1,6 @@
 from custom_components.octopus_energy.api_client.heat_pump import HeatPumpResponse
 
+
 def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_object():
   # Arrange
   data = {
@@ -7,95 +8,69 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
       "sensors": [
         {
           "code": "ADC1",
-          "connectivity": {
-            "online": "true",
-            "retrievedAt": "2025-05-09T17:28:51.553000+00:00"
-          },
+          "connectivity": {"online": "true", "retrievedAt": "2025-05-09T17:28:51.553000+00:00"},
           "telemetry": {
             "temperatureInCelsius": 52.5,
             "voltage": 2.1,
             "humidityPercentage": None,
-            "retrievedAt": "2025-05-09T17:28:44.152000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:28:44.152000+00:00",
+          },
         },
         {
           "code": "ADC2",
-          "connectivity": {
-            "online": "true",
-            "retrievedAt": "2025-05-09T17:28:51.554000+00:00"
-          },
+          "connectivity": {"online": "true", "retrievedAt": "2025-05-09T17:28:51.554000+00:00"},
           "telemetry": {
             "temperatureInCelsius": -90.3,
             "humidityPercentage": None,
             "voltage": 2.0,
-            "retrievedAt": "2025-05-09T17:28:44.152000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:28:44.152000+00:00",
+          },
         },
         {
           "code": "ADC3",
-          "connectivity": {
-            "online": "true",
-            "retrievedAt": "2025-05-09T17:28:51.555000+00:00"
-          },
-          "telemetry": {
-            "temperatureInCelsius": None,
-            "humidityPercentage": None,
-            "voltage": None,
-            "retrievedAt": None
-          }
+          "connectivity": {"online": "true", "retrievedAt": "2025-05-09T17:28:51.555000+00:00"},
+          "telemetry": {"temperatureInCelsius": None, "humidityPercentage": None, "voltage": None, "retrievedAt": None},
         },
         {
           "code": "ADC4",
-          "connectivity": {
-            "online": "true",
-            "retrievedAt": "2025-05-09T17:28:51.556000+00:00"
-          },
+          "connectivity": {"online": "true", "retrievedAt": "2025-05-09T17:28:51.556000+00:00"},
           "telemetry": {
             "temperatureInCelsius": -90.3,
             "humidityPercentage": None,
             "voltage": 2.0,
-            "retrievedAt": "2025-05-09T17:28:44.152000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:28:44.152000+00:00",
+          },
         },
         {
           "code": "SENSOR01",
-          "connectivity": {
-            "online": "true",
-            "retrievedAt": "2025-05-09T17:28:51.556000+00:00"
-          },
+          "connectivity": {"online": "true", "retrievedAt": "2025-05-09T17:28:51.556000+00:00"},
           "telemetry": {
             "temperatureInCelsius": 21.0,
             "humidityPercentage": 36.0,
             "voltage": 2.0,
-            "retrievedAt": "2025-05-09T17:27:51.160000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:27:51.160000+00:00",
+          },
         },
         {
           "code": "SENSOR02",
-          "connectivity": {
-            "online": "true",
-            "retrievedAt": "2025-05-09T17:28:51.557000+00:00"
-          },
+          "connectivity": {"online": "true", "retrievedAt": "2025-05-09T17:28:51.557000+00:00"},
           "telemetry": {
             "temperatureInCelsius": 20.8,
             "humidityPercentage": 37.0,
             "voltage": 2.0,
-            "retrievedAt": "2025-05-09T17:28:39.347000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:28:39.347000+00:00",
+          },
         },
         {
           "code": "SENSOR03",
-          "connectivity": {
-            "online": "true",
-            "retrievedAt": "2025-05-09T17:28:51.570000+00:00"
-          },
+          "connectivity": {"online": "true", "retrievedAt": "2025-05-09T17:28:51.570000+00:00"},
           "telemetry": {
             "temperatureInCelsius": 20.9,
             "humidityPercentage": 38.0,
             "voltage": 2.0,
-            "retrievedAt": "2025-05-09T17:28:46.611000+00:00"
-          }
-        }
+            "retrievedAt": "2025-05-09T17:28:46.611000+00:00",
+          },
+        },
       ],
       "zones": [
         {
@@ -105,8 +80,8 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
             "mode": "AUTO",
             "relaySwitchedOn": False,
             "heatDemand": False,
-            "retrievedAt": "2025-05-09T17:28:56.609000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:28:56.609000+00:00",
+          },
         },
         {
           "zone": "ZONE_1",
@@ -115,8 +90,8 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
             "mode": "AUTO",
             "relaySwitchedOn": False,
             "heatDemand": False,
-            "retrievedAt": "2025-05-09T17:28:56.610000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:28:56.610000+00:00",
+          },
         },
         {
           "zone": "ZONE_2",
@@ -125,8 +100,8 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
             "mode": "OFF",
             "relaySwitchedOn": False,
             "heatDemand": False,
-            "retrievedAt": "2025-05-09T17:28:56.611000+00:00"
-          }
+            "retrievedAt": "2025-05-09T17:28:56.611000+00:00",
+          },
         },
         {
           "zone": "AUXILIARY",
@@ -135,19 +110,13 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
             "mode": "OFF",
             "relaySwitchedOn": False,
             "heatDemand": False,
-            "retrievedAt": "2025-05-09T17:28:56.612000+00:00"
-          }
-        }
-      ]
+            "retrievedAt": "2025-05-09T17:28:56.612000+00:00",
+          },
+        },
+      ],
     },
     "heatPumpControllerConfiguration": {
-      "controller": {
-        "state": [
-          "NORMAL_MODE"
-        ],
-        "heatPumpTimezone": "GMT0BST,M3.5.0/1,M10.5.0",
-        "connected": "true"
-      },
+      "controller": {"state": ["NORMAL_MODE"], "heatPumpTimezone": "GMT0BST,M3.5.0/1,M10.5.0", "connected": "true"},
       "heatPump": {
         "serialNumber": "00000000000002510198",
         "model": "Cosy 9",
@@ -155,34 +124,19 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
         "maxWaterSetpoint": 60,
         "minWaterSetpoint": 40,
         "heatingFlowTemperature": {
-          "currentTemperature": {
-            "value": "70",
-            "unit": "DEGREES_CELSIUS"
-          },
+          "currentTemperature": {"value": "70", "unit": "DEGREES_CELSIUS"},
           "allowableRange": {
-            "minimum": {
-              "value": "30",
-              "unit": "DEGREES_CELSIUS"
-            },
-            "maximum": {
-              "value": "70",
-              "unit": "DEGREES_CELSIUS"
-            }
-          }
+            "minimum": {"value": "30", "unit": "DEGREES_CELSIUS"},
+            "maximum": {"value": "70", "unit": "DEGREES_CELSIUS"},
+          },
         },
         "weatherCompensation": {
           "enabled": "true",
           "currentRange": {
-            "minimum": {
-              "value": "37",
-              "unit": "DEGREES_CELSIUS"
-            },
-            "maximum": {
-              "value": "57",
-              "unit": "DEGREES_CELSIUS"
-            }
-          }
-        }
+            "minimum": {"value": "37", "unit": "DEGREES_CELSIUS"},
+            "maximum": {"value": "57", "unit": "DEGREES_CELSIUS"},
+          },
+        },
       },
       "zones": [
         {
@@ -196,7 +150,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
               "mode": "AUTO",
               "setpointInCelsius": None,
               "action": "OFF",
-              "end": "1970-01-01T00:00:00+00:00"
+              "end": "1970-01-01T00:00:00+00:00",
             },
             "callForHeat": False,
             "heatDemand": False,
@@ -208,7 +162,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
                 "type": "NTC",
                 "enabled": "true",
                 "firmwareVersion": None,
-                "boostEnabled": None
+                "boostEnabled": None,
               },
               {
                 "code": "ADC2",
@@ -216,7 +170,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
                 "type": "NTC",
                 "enabled": "true",
                 "firmwareVersion": None,
-                "boostEnabled": None
+                "boostEnabled": None,
               },
               {
                 "code": "ADC3",
@@ -224,7 +178,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
                 "type": "NTC",
                 "enabled": "true",
                 "firmwareVersion": None,
-                "boostEnabled": None
+                "boostEnabled": None,
               },
               {
                 "code": "ADC4",
@@ -232,9 +186,9 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
                 "type": "NTC",
                 "enabled": "true",
                 "firmwareVersion": None,
-                "boostEnabled": None
-              }
-            ]
+                "boostEnabled": None,
+              },
+            ],
           }
         },
         {
@@ -248,7 +202,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
               "mode": "AUTO",
               "setpointInCelsius": 18.0,
               "action": None,
-              "end": "1970-01-01T00:00:00+00:00"
+              "end": "1970-01-01T00:00:00+00:00",
             },
             "callForHeat": False,
             "heatDemand": False,
@@ -260,7 +214,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
                 "type": "ZIGBEE",
                 "enabled": None,
                 "firmwareVersion": "0D",
-                "boostEnabled": "true"
+                "boostEnabled": "true",
               },
               {
                 "code": "SENSOR02",
@@ -268,7 +222,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
                 "type": "ZIGBEE",
                 "enabled": None,
                 "firmwareVersion": "0D",
-                "boostEnabled": "true"
+                "boostEnabled": "true",
               },
               {
                 "code": "SENSOR03",
@@ -276,9 +230,9 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
                 "type": "ZIGBEE",
                 "enabled": None,
                 "firmwareVersion": "0D",
-                "boostEnabled": "true"
-              }
-            ]
+                "boostEnabled": "true",
+              },
+            ],
           }
         },
         {
@@ -292,12 +246,12 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
               "mode": "OFF",
               "setpointInCelsius": 7.0,
               "action": None,
-              "end": "1970-01-01T00:00:00+00:00"
+              "end": "1970-01-01T00:00:00+00:00",
             },
             "callForHeat": False,
             "heatDemand": False,
             "emergency": "true",
-            "sensors": []
+            "sensors": [],
           }
         },
         {
@@ -311,44 +265,29 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
               "mode": "OFF",
               "setpointInCelsius": 7.0,
               "action": None,
-              "end": "1970-01-01T00:00:00+00:00"
+              "end": "1970-01-01T00:00:00+00:00",
             },
             "callForHeat": False,
             "heatDemand": False,
             "emergency": "true",
-            "sensors": []
+            "sensors": [],
           }
-        }
-      ]
+        },
+      ],
     },
     "heatPumpLifetimePerformance": {
       "seasonalCoefficientOfPerformance": "2.985",
-      "heatOutput": {
-        "value": "765.599",
-        "unit": "KILOWATT_HOUR"
-      },
-      "energyInput": {
-        "value": "256.439",
-        "unit": "KILOWATT_HOUR"
-      },
-      "readAt": "2025-05-09T18:28:51.628000+01:00"
+      "heatOutput": {"value": "765.599", "unit": "KILOWATT_HOUR"},
+      "energyInput": {"value": "256.439", "unit": "KILOWATT_HOUR"},
+      "readAt": "2025-05-09T18:28:51.628000+01:00",
     },
     "heatPumpLivePerformance": {
       "coefficientOfPerformance": "1.2",
-      "outdoorTemperature": {
-        "unit": "DEGREES_CELSIUS",
-        "value": "1.3"
-      },
-      "heatOutput": {
-        "value": "1.4",
-        "unit": "KILOWATT"
-      },
-      "powerInput": {
-        "unit": "KILOWATT",
-        "value": "1.5"
-      },
-      "readAt": "2025-05-09T19:28:51.628000+01:00"
-    }
+      "outdoorTemperature": {"unit": "DEGREES_CELSIUS", "value": "1.3"},
+      "heatOutput": {"value": "1.4", "unit": "KILOWATT"},
+      "powerInput": {"unit": "KILOWATT", "value": "1.5"},
+      "readAt": "2025-05-09T19:28:51.628000+01:00",
+    },
   }
 
   # Act
@@ -360,7 +299,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
   assert float(result.heatPumpLifetimePerformance.seasonalCoefficientOfPerformance) == 2.985
   assert float(result.heatPumpLifetimePerformance.heatOutput.value) == 765.599
   assert float(result.heatPumpLifetimePerformance.energyInput.value) == 256.439
-  
+
   assert float(result.heatPumpLivePerformance.coefficientOfPerformance) == 1.2
   assert float(result.heatPumpLivePerformance.outdoorTemperature.value) == 1.3
   assert result.heatPumpLivePerformance.outdoorTemperature.unit == "DEGREES_CELSIUS"

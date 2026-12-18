@@ -7,6 +7,7 @@ from ..const import (
   DOMAIN,
 )
 
+
 class OctopusEnergyAccountSensor:
   def __init__(self, account_id: str):
     """Init sensor"""

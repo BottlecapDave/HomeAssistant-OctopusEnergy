@@ -14,6 +14,7 @@ from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyHomeProScreenText(TextEntity, RestoreEntity):
   """Sensor for determining the text on the home pro"""
 
@@ -30,12 +31,12 @@ class OctopusEnergyHomeProScreenText(TextEntity, RestoreEntity):
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._account_id}_home_pro_screen"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
     return f"Home Pro Screen ({self._account_id})"
-  
+
   @property
   def icon(self):
     """Icon of the sensor."""
@@ -56,12 +57,14 @@ class OctopusEnergyHomeProScreenText(TextEntity, RestoreEntity):
     # If not None, we got an initial value.
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
-    
+
     if state is not None:
       if state.state is not None:
         self._attr_native_value = state.state
         self._attr_state = state.state
-      
+
       self._attributes = dict_to_typed_dict(state.attributes)
-    
-      _LOGGER.debug(f'Restored OctopusEnergyPreviousAccumulativeElectricityCostTariffOverride state: {self._attr_state}')
+
+      _LOGGER.debug(
+        f"Restored OctopusEnergyPreviousAccumulativeElectricityCostTariffOverride state: {self._attr_state}"
+      )

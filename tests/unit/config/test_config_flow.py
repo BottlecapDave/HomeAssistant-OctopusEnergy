@@ -28,11 +28,13 @@ def configure_update_helpers(flow: OctopusEnergyConfigFlow) -> None:
 
 @pytest.mark.asyncio
 async def test_reconfigure_account_updates_without_explicit_reload():
-  config_entry = SimpleNamespace(data={
-    CONFIG_KIND: CONFIG_KIND_ACCOUNT,
-    CONFIG_ACCOUNT_ID: "A-TEST",
-    CONFIG_MAIN_API_KEY: "old-api-key",
-  })
+  config_entry = SimpleNamespace(
+    data={
+      CONFIG_KIND: CONFIG_KIND_ACCOUNT,
+      CONFIG_ACCOUNT_ID: "A-TEST",
+      CONFIG_MAIN_API_KEY: "old-api-key",
+    }
+  )
   flow = OctopusEnergyConfigFlow()
   flow._get_reconfigure_entry = Mock(return_value=config_entry)
   configure_update_helpers(flow)
@@ -41,9 +43,11 @@ async def test_reconfigure_account_updates_without_explicit_reload():
     "custom_components.octopus_energy.config_flow.async_validate_main_config",
     new=AsyncMock(return_value={}),
   ):
-    result = await flow.async_step_reconfigure_account({
-      CONFIG_MAIN_API_KEY: "new-api-key",
-    })
+    result = await flow.async_step_reconfigure_account(
+      {
+        CONFIG_MAIN_API_KEY: "new-api-key",
+      }
+    )
 
   assert result == {"type": "abort"}
   flow.async_update_and_abort.assert_called_once_with(
@@ -59,23 +63,27 @@ async def test_reconfigure_account_updates_without_explicit_reload():
 
 @pytest.mark.asyncio
 async def test_reconfigure_tariff_comparison_updates_without_explicit_reload():
-  config_entry = SimpleNamespace(data={
-    CONFIG_KIND: CONFIG_KIND_TARIFF_COMPARISON,
-    CONFIG_ACCOUNT_ID: "A-TEST",
-    CONFIG_TARIFF_COMPARISON_NAME: "Current tariff",
-    CONFIG_TARIFF_COMPARISON_MPAN_MPRN: "1234567890123",
-    CONFIG_TARIFF_COMPARISON_PRODUCT_CODE: "CURRENT-PRODUCT",
-    CONFIG_TARIFF_COMPARISON_TARIFF_CODE: "CURRENT-TARIFF",
-  })
+  config_entry = SimpleNamespace(
+    data={
+      CONFIG_KIND: CONFIG_KIND_TARIFF_COMPARISON,
+      CONFIG_ACCOUNT_ID: "A-TEST",
+      CONFIG_TARIFF_COMPARISON_NAME: "Current tariff",
+      CONFIG_TARIFF_COMPARISON_MPAN_MPRN: "1234567890123",
+      CONFIG_TARIFF_COMPARISON_PRODUCT_CODE: "CURRENT-PRODUCT",
+      CONFIG_TARIFF_COMPARISON_TARIFF_CODE: "CURRENT-TARIFF",
+    }
+  )
   flow = OctopusEnergyConfigFlow()
-  flow.hass = SimpleNamespace(data={
-    DOMAIN: {
-      "A-TEST": {
-        DATA_ACCOUNT: SimpleNamespace(account={}),
-        DATA_CLIENT: Mock(),
+  flow.hass = SimpleNamespace(
+    data={
+      DOMAIN: {
+        "A-TEST": {
+          DATA_ACCOUNT: SimpleNamespace(account={}),
+          DATA_CLIENT: Mock(),
+        },
       },
-    },
-  })
+    }
+  )
   flow._get_reconfigure_entry = Mock(return_value=config_entry)
   configure_update_helpers(flow)
 
@@ -83,9 +91,11 @@ async def test_reconfigure_tariff_comparison_updates_without_explicit_reload():
     "custom_components.octopus_energy.config_flow.async_validate_tariff_comparison_config",
     new=AsyncMock(return_value={}),
   ):
-    result = await flow.async_step_reconfigure_tariff_comparison({
-      CONFIG_TARIFF_COMPARISON_NAME: "Updated tariff",
-    })
+    result = await flow.async_step_reconfigure_tariff_comparison(
+      {
+        CONFIG_TARIFF_COMPARISON_NAME: "Updated tariff",
+      }
+    )
 
   assert result == {"type": "abort"}
   flow.async_update_and_abort.assert_called_once_with(

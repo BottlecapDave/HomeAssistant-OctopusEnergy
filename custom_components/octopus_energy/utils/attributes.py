@@ -1,14 +1,20 @@
 import re
 from datetime import datetime
 
-from homeassistant.util.dt import (as_local)
+from homeassistant.util.dt import as_local
 
-attribute_keys_to_skip = ['mpan', 'mprn']
-default_keys_to_ignore = ['last_evaluated', 'data_last_retrieved', 'total_cost_without_standing_charge', 'state_class', 'device_class']
+attribute_keys_to_skip = ["mpan", "mprn"]
+default_keys_to_ignore = [
+  "last_evaluated",
+  "data_last_retrieved",
+  "total_cost_without_standing_charge",
+  "state_class",
+  "device_class",
+]
 
-def dict_to_typed_dict(data: dict, keys_to_ignore = []):
+
+def dict_to_typed_dict(data: dict, keys_to_ignore=[]):
   if data is not None:
-
     if isinstance(data, dict) == False:
       return data
 
@@ -23,20 +29,20 @@ def dict_to_typed_dict(data: dict, keys_to_ignore = []):
       if isinstance(new_data[key], str) and key not in attribute_keys_to_skip:
         # Check for integers
         matches = re.search("^[0-9]+$", new_data[key])
-        if (matches is not None):
+        if matches is not None:
           new_data[key] = int(new_data[key])
           continue
-        
+
         # Check for floats/decimals
         matches = re.search("^[0-9]+\\.[0-9]+$", new_data[key])
-        if (matches is not None):
+        if matches is not None:
           new_data[key] = float(new_data[key])
           continue
 
         # Check for dates
         is_date = True
         try:
-          data_as_datetime = datetime.fromisoformat(new_data[key].replace('Z', '+00:00'))
+          data_as_datetime = datetime.fromisoformat(new_data[key].replace("Z", "+00:00"))
           new_data[key] = as_local(data_as_datetime)
           continue
         except:
@@ -56,5 +62,5 @@ def dict_to_typed_dict(data: dict, keys_to_ignore = []):
         new_data[key] = as_local(new_data[key])
 
     return new_data
-  
+
   return None

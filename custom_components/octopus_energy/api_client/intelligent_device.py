@@ -1,13 +1,16 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+
 class IntelligentDeviceCapabilitySupport(BaseModel):
   supportType: str
+
 
 class IntelligentDeviceCapability(BaseModel):
   typename: str = Field(alias="__typename")
   capabilitySupport: IntelligentDeviceCapabilitySupport | None
 
   model_config = ConfigDict(populate_by_name=True)
+
 
 class IntelligentDevice(BaseModel):
   id: str

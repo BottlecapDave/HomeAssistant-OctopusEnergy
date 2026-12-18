@@ -3,7 +3,7 @@ import logging
 import voluptuous as vol
 
 from homeassistant.core import HomeAssistant, SupportsResponse
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 from homeassistant.helpers import config_validation as cv, entity_platform
 
 from .utils import get_active_tariff
@@ -33,11 +33,11 @@ from .const import (
   CONFIG_TARIFF_COMPARISON_MPAN_MPRN,
   DATA_CLIENT,
   DOMAIN,
-
-  DATA_ACCOUNT
+  DATA_ACCOUNT,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
   """Setup sensors based on our entry"""
@@ -93,8 +93,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
   return True
 
+
 async def async_setup_main_sensors(hass, entry, async_add_entities):
-  _LOGGER.debug('Setting up main sensors')
+  _LOGGER.debug("Setting up main sensors")
   config = dict(entry.data)
 
   account_id = config[CONFIG_ACCOUNT_ID]
@@ -103,7 +104,11 @@ async def async_setup_main_sensors(hass, entry, async_add_entities):
   account_info = account_result.account if account_result is not None else None
   client = hass.data[DOMAIN][account_id][DATA_CLIENT]
   octoplus_enrolled = account_info is not None and account_info["octoplus_enrolled"] == True
-  legacy_saving_sessions_free_electricity_present = config[CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT] if CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT in config else False
+  legacy_saving_sessions_free_electricity_present = (
+    config[CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT]
+    if CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT in config
+    else False
+  )
 
   now = utcnow()
   entities = [
@@ -146,6 +151,7 @@ async def async_setup_main_sensors(hass, entry, async_add_entities):
   if len(entities) > 0:
     async_add_entities(entities)
 
+
 async def async_setup_tariff_comparison_sensors(hass: HomeAssistant, config, async_add_entities):
   account_id = config[CONFIG_ACCOUNT_ID]
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
@@ -159,10 +165,8 @@ async def async_setup_tariff_comparison_sensors(hass: HomeAssistant, config, asy
     if tariff is not None:
       if point["mpan"] == mpan_mprn:
         for meter in point["meters"]:
-          entities = [
-            OctopusEnergyElectricityPreviousConsumptionOverrideRates(hass, meter, point, config)
-          ]
-          
+          entities = [OctopusEnergyElectricityPreviousConsumptionOverrideRates(hass, meter, point, config)]
+
           async_add_entities(entities)
           break
 
@@ -172,9 +176,7 @@ async def async_setup_tariff_comparison_sensors(hass: HomeAssistant, config, asy
     if tariff is not None:
       if point["mprn"] == mpan_mprn:
         for meter in point["meters"]:
-          entities = [
-            OctopusEnergyGasPreviousConsumptionOverrideRates(hass, meter, point, config)
-          ]
-          
+          entities = [OctopusEnergyGasPreviousConsumptionOverrideRates(hass, meter, point, config)]
+
           async_add_entities(entities)
           break

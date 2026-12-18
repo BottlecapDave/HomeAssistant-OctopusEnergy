@@ -10,6 +10,7 @@ from custom_components.octopus_energy.const import INTELLIGENT_DEVICE_KIND_ELECT
 from custom_components.octopus_energy.intelligent.bump_charge import OctopusEnergyIntelligentBumpCharge
 from custom_components.octopus_energy.intelligent.smart_charge import OctopusEnergyIntelligentSmartCharge
 
+
 def create_device():
   return IntelligentDevice(
     id="device-id",
@@ -19,18 +20,22 @@ def create_device():
     vehicleBatterySizeInKwh=None,
     chargePointPowerInKw=6.5,
     device_type=INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
-    capabilities=None
+    capabilities=None,
   )
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("entity_class", [OctopusEnergyIntelligentSmartCharge, OctopusEnergyIntelligentBumpCharge])
-@pytest.mark.parametrize("last_state,expected_is_on", [
-  (STATE_ON, True),
-  (STATE_OFF, False),
-  (STATE_UNAVAILABLE, False),
-  (STATE_UNKNOWN, False),
-  (None, False),
-])
+@pytest.mark.parametrize(
+  "last_state,expected_is_on",
+  [
+    (STATE_ON, True),
+    (STATE_OFF, False),
+    (STATE_UNAVAILABLE, False),
+    (STATE_UNKNOWN, False),
+    (None, False),
+  ],
+)
 async def test_when_restored_then_is_on_reflects_last_state(entity_class, last_state, expected_is_on):
   # Arrange
   hass = mock.MagicMock()

@@ -5,7 +5,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import generate_entity_id
 from homeassistant.helpers import entity_registry as er
-from homeassistant.util.dt import (now)
+from homeassistant.util.dt import now
 
 from homeassistant.components.sensor import (
   RestoreSensor,
@@ -20,9 +20,9 @@ from homeassistant.helpers.event import (
 )
 
 from homeassistant.const import (
-    Platform,
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  Platform,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 
 from ..const import (
@@ -39,10 +39,13 @@ from .base import BaseCostTracker
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
   """Sensor for calculating the cost for a given sensor over the course of a month."""
 
-  def __init__(self, hass: HomeAssistant, config_entry, config, device_entry, tracked_entity_unique_id: str, peak_type = None):
+  def __init__(
+    self, hass: HomeAssistant, config_entry, config, device_entry, tracked_entity_unique_id: str, peak_type=None
+  ):
     """Init sensor."""
     # Pass coordinator to base class
 
@@ -56,7 +59,7 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
     self._tracked_entity_id = None
     self._config_entry = config_entry
     self._peak_type = peak_type
-    
+
     self._hass = hass
     self.entity_id = generate_entity_id("sensor.{}", self.unique_id, hass=hass)
 
@@ -76,9 +79,9 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
     base_name = f"octopus_energy_cost_tracker_{self._config[CONFIG_COST_TRACKER_NAME]}_month"
     if self._peak_type is not None:
       return f"{base_name}_{self._peak_type}"
-    
+
     return base_name
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -87,23 +90,22 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
       return f"{base_name} ({self._peak_type})"
 
     return base_name
-    
 
   @property
   def device_class(self):
     """The type of sensor"""
     return SensorDeviceClass.MONETARY
-  
+
   @property
   def state_class(self):
     """The state class of sensor"""
     return SensorStateClass.TOTAL
-  
+
   @property
   def native_unit_of_measurement(self):
     """The unit of measurement of sensor"""
     return "GBP"
-  
+
   @property
   def icon(self):
     """Icon of the sensor."""
@@ -113,12 +115,12 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
   def extra_state_attributes(self):
     """Attributes of the sensor."""
     return self._attributes
-  
+
   @property
   def native_value(self):
     """Determines the total cost of the tracked entity."""
     return self._state
-  
+
   @property
   def last_reset(self):
     """Return the time when the sensor was last reset, if any."""
@@ -126,21 +128,21 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
     self._reset_if_new_month(current)
 
     return self._last_reset
-  
+
   async def async_added_to_hass(self):
     """Call when entity about to be added to hass."""
     # If not None, we got an initial value.
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
       # Make sure our attributes don't override any changed settings
       self._attributes.update(self._config)
-    
-      _LOGGER.debug(f'Restored {self.unique_id} state: {self._state}')
+
+      _LOGGER.debug(f"Restored {self.unique_id} state: {self._state}")
 
     registry = er.async_get(self.hass)
     self._tracked_entity_id = registry.async_get_entity_id(Platform.SENSOR, DOMAIN, self._tracked_entity_unique_id)
@@ -149,15 +151,11 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
       return
 
     self.async_on_remove(
-      async_track_state_change_event(
-        self.hass, [self._tracked_entity_id], self._async_calculate_cost
-      )
+      async_track_state_change_event(self.hass, [self._tracked_entity_id], self._async_calculate_cost)
     )
 
     self.async_on_remove(
-      async_track_entity_registry_updated_event(
-        self.hass, [self._tracked_entity_id], self._async_update_tracked_entity
-      )
+      async_track_entity_registry_updated_event(self.hass, [self._tracked_entity_id], self._async_update_tracked_entity)
     )
 
   async def _async_update_tracked_entity(self, event) -> None:
@@ -167,7 +165,9 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
 
     if "entity_id" in data["changes"]:
       new_entity_id = data["entity_id"]
-      _LOGGER.debug(f"Tracked entity for '{self.entity_id}' updated from '{self._tracked_entity_id}' to '{new_entity_id}'. Reloading...")
+      _LOGGER.debug(
+        f"Tracked entity for '{self.entity_id}' updated from '{self._tracked_entity_id}' to '{new_entity_id}'. Reloading..."
+      )
       await self._hass.config_entries.async_reload(self._config_entry.entry_id)
 
   async def _async_calculate_cost(self, event: Event[EventStateChangedData]):
@@ -177,11 +177,11 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
     new_state = event.data["new_state"]
     if new_state is None or new_state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
       return
-    
+
     _LOGGER.debug(f"Source entity updated for '{self.entity_id}'; Event: {event.data}")
 
     self._recalculate_cost(current, float(new_state.state), float(new_state.attributes["total_consumption"]))
-  
+
   @callback
   async def async_reset_cost_tracker(self):
     """Resets the sensor"""
@@ -203,9 +203,9 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
       raise ServiceValidationError(
         translation_domain=DOMAIN,
         translation_key="cost_tracker_invalid_date",
-        translation_placeholders={ 
+        translation_placeholders={
           "min_date": self._attributes["accumulated_data"][0]["start"].date(),
-          "max_date": self._attributes["accumulated_data"][-1]["start"].date() 
+          "max_date": self._attributes["accumulated_data"][-1]["start"].date(),
         },
       )
 
@@ -213,7 +213,7 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
 
   def _recalculate_cost(self, current: datetime, new_cost: float, new_consumption: float):
     result = accumulate_cost(current, self._attributes["accumulated_data"], new_cost, new_consumption)
-        
+
     self._attributes["total_consumption"] = result.total_consumption
     self._attributes["accumulated_data"] = result.accumulative_data
     self._state = result.total_cost
@@ -225,8 +225,10 @@ class OctopusEnergyCostTrackerMonthSensor(RestoreSensor, BaseCostTracker):
     if self._last_reset is None:
       self._last_reset = start_of_day
       return True
-    
-    target_day = self._config[CONFIG_COST_TRACKER_MONTH_DAY_RESET] if CONFIG_COST_TRACKER_MONTH_DAY_RESET in self._config else 1
+
+    target_day = (
+      self._config[CONFIG_COST_TRACKER_MONTH_DAY_RESET] if CONFIG_COST_TRACKER_MONTH_DAY_RESET in self._config else 1
+    )
     if self._last_reset.day != current.day and current.day == target_day:
       self._state = 0
       self._attributes["total_consumption"] = 0

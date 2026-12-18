@@ -2,34 +2,31 @@ import logging
 from datetime import datetime
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
 )
-from homeassistant.components.sensor import (
-  RestoreSensor,
-  SensorDeviceClass,
-  SensorStateClass
-)
+from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 
 from . import (
   calculate_gas_consumption_and_cost,
 )
 
-from .base import (OctopusEnergyGasSensor)
+from .base import OctopusEnergyGasSensor
 from ..utils.attributes import dict_to_typed_dict
 from ..coordinators.previous_consumption_and_rates import PreviousConsumptionCoordinatorResult
 
 from ..statistics.cost import async_import_external_statistics_from_cost, get_gas_cost_statistic_unique_id
 
 _LOGGER = logging.getLogger(__name__)
-  
+
+
 class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor):
   """Sensor for displaying the previous days accumulative gas cost."""
 
@@ -37,7 +34,7 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
     """Init sensor."""
     CoordinatorEntity.__init__(self, coordinator)
     OctopusEnergyGasSensor.__init__(self, hass, meter, point)
-    
+
     self._hass = hass
     self._native_consumption_units = meter["consumption_units"]
 
@@ -57,7 +54,7 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_gas_{self._serial_number}_{self._mprn}_previous_accumulative_cost"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -97,7 +94,7 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
   def native_value(self):
     """Retrieve the previously calculated state"""
     return self._state
-  
+
   @property
   def should_poll(self):
     return True
@@ -107,8 +104,10 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
 
     if not self.enabled:
       return
-    
-    result: PreviousConsumptionCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+
+    result: PreviousConsumptionCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
     consumption_data = result.consumption if result is not None else None
     rate_data = result.rates if result is not None else None
     standing_charge = result.standing_charge if result is not None else None
@@ -120,10 +119,10 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
       standing_charge,
       self._last_reset,
       self._native_consumption_units,
-      self._calorific_value
+      self._calorific_value,
     )
 
-    if (consumption_and_cost is not None):
+    if consumption_and_cost is not None:
       _LOGGER.debug(f"Calculated previous gas consumption cost for '{self._mprn}/{self._serial_number}'...")
 
       await async_import_external_statistics_from_cost(
@@ -134,7 +133,7 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
         consumption_and_cost["charges"],
         rate_data,
         "GBP",
-        "consumption_kwh"
+        "consumption_kwh",
       )
 
       self._last_reset = consumption_and_cost["last_reset"]
@@ -147,18 +146,23 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
         "standing_charge": consumption_and_cost["standing_charge"],
         "total_without_standing_charge": consumption_and_cost["total_cost_without_standing_charge"],
         "total": consumption_and_cost["total_cost"],
-        "charges": list(map(lambda charge: {
-          "start": charge["start"],
-          "end": charge["end"],
-          "rate": charge["rate"],
-          "consumption": charge["consumption_kwh"],
-          "cost": charge["cost"],
-        }, consumption_and_cost["charges"])),
-        "calorific_value": self._calorific_value
+        "charges": list(
+          map(
+            lambda charge: {
+              "start": charge["start"],
+              "end": charge["end"],
+              "rate": charge["rate"],
+              "consumption": charge["consumption_kwh"],
+              "cost": charge["cost"],
+            },
+            consumption_and_cost["charges"],
+          )
+        ),
+        "calorific_value": self._calorific_value,
       }
     else:
       _LOGGER.debug(f"Skipping calculation for '{self._mprn}/{self._serial_number}'")
-    
+
     self._attributes = dict_to_typed_dict(self._attributes)
 
   async def async_added_to_hass(self):
@@ -167,9 +171,9 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
 
-      _LOGGER.debug(f'Restored OctopusEnergyPreviousAccumulativeGasCost state: {self._state}')
+      _LOGGER.debug(f"Restored OctopusEnergyPreviousAccumulativeGasCost state: {self._state}")
