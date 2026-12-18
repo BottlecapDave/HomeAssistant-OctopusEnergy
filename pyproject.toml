@@ -45,6 +45,11 @@ extend-exclude = ["home_pro_server"]
 [tool.ruff.format]
 quote-style = "double"
 
+[tool.ty]
+# Existing diagnostics are recorded in the baseline so only new issues fail the check.
+# Regenerate with `uv run ty check --update-baseline` after fixing existing issues.
+baseline = "ty-baseline.json"
+
 [tool.ty.environment]
 python-version = "3.13"
 

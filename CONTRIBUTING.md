@@ -40,6 +40,14 @@ Type checking is performed with [ty](https://docs.astral.sh/ty/), run via uv
 uv run ty check
 ```
 
+Existing issues are recorded in `ty-baseline.json`, so the check (which also runs in CI) only fails on new issues. If you fix existing issues, regenerate the baseline so they can't come back
+
+```bash
+uv run ty check --update-baseline
+```
+
+Avoid regenerating the baseline to hide new issues; fix them or, where the type checker is genuinely wrong, add a `# ty: ignore[<rule>]` comment explaining why.
+
 ## Tests
 
 ### Unit Tests
