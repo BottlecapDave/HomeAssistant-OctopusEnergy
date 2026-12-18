@@ -13,7 +13,6 @@ test = [
   "pytest",
   "pytest-socket",
   "pytest-asyncio",
-  "mock",
   "homeassistant==2025.11.0",
   "pydantic",
   "psutil-home-assistant",
@@ -48,6 +47,11 @@ quote-style = "double"
 
 [tool.ty.environment]
 python-version = "3.13"
+
+[tool.ty.rules]
+# Home Assistant entities override writable base attributes (e.g. `unique_id`, `name`)
+# with read-only properties, which is the standard Home Assistant pattern
+incompatible-property-override = "ignore"
 
 [tool.ty.src]
 include = ["custom_components", "tests"]

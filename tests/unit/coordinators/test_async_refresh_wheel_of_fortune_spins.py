@@ -1,5 +1,5 @@
 import pytest
-import mock
+from unittest import mock
 from datetime import datetime, timedelta
 
 from custom_components.octopus_energy.const import REFRESH_RATE_IN_MINUTES_OCTOPLUS_WHEEL_OF_FORTUNE

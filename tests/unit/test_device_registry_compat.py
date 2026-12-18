@@ -1,4 +1,4 @@
-import mock
+from unittest import mock
 import pytest
 
 from custom_components.octopus_energy import _async_get_device_by_identifier

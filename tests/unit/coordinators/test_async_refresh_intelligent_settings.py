@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, time
 import pytest
-import mock
+from unittest import mock
 
 from custom_components.octopus_energy.const import REFRESH_RATE_IN_MINUTES_INTELLIGENT
 from custom_components.octopus_energy.intelligent import mock_intelligent_settings

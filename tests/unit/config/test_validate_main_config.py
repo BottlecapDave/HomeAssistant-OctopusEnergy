@@ -1,5 +1,5 @@
 import pytest
-import mock
+from unittest import mock
 
 from homeassistant.util.dt import as_utc, parse_datetime
 

@@ -1,5 +1,5 @@
 import pytest
-import mock
+from unittest import mock
 from datetime import date, datetime, timedelta
 
 from custom_components.octopus_energy.const import EVENT_ACCOUNT_BALANCE, REFRESH_RATE_IN_MINUTES_ACCOUNT_BALANCE

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import pytest
-import mock
+from unittest import mock
 
 from custom_components.octopus_energy.api_client import OctopusEnergyApiClient, AuthenticationException, ApiException
 from custom_components.octopus_energy.coordinators.account import AccountCoordinatorResult, async_refresh_account

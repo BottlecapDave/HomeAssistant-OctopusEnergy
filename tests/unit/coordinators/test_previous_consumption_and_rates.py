@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from custom_components.octopus_energy.coordinators.intelligent_dispatches import IntelligentDispatchesCoordinatorResult
 from custom_components.octopus_energy.storage.intelligent_dispatches_history import IntelligentDispatchesHistory
 import pytest
-import mock
+from unittest import mock
 
 from unit import create_consumption_data, create_rate_data
 
@@ -149,7 +149,12 @@ async def test_when_when_account_is_none_then_previous_data_returned(is_electric
   account_info = None
 
   previous_data = PreviousConsumptionCoordinatorResult(
-    current_utc_timestamp, 1, [], [], None, datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+    current_utc_timestamp,
+    1,
+    [],
+    [],
+    None,
+    latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
   )
 
   # Act
@@ -193,7 +198,12 @@ async def test_when_when_next_refresh_is_in_the_future_and_previous_data_is_avai
   account_info = get_account_info(period_from)
 
   previous_data = PreviousConsumptionCoordinatorResult(
-    current_utc_timestamp, 1, [], [], None, datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+    current_utc_timestamp,
+    1,
+    [],
+    [],
+    None,
+    latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
   )
 
   # Act
@@ -287,7 +297,7 @@ async def test_when_next_refresh_is_in_the_past_and_gas_sensor_then_requested_da
           [1, 2],
         ),
         10.1,
-        datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+        latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
       )
 
     # Act
@@ -417,7 +427,7 @@ async def test_when_next_refresh_is_in_the_past_and_electricity_sensor_then_requ
           [1, 2],
         ),
         10.1,
-        datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+        latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
       )
 
     # Act
@@ -515,7 +525,7 @@ async def test_when_retrieving_gas_and_next_refresh_is_in_the_past_and_returned_
       create_consumption_data(previous_period_from, previous_period_to),
       create_rate_data(previous_period_from, previous_period_to, [1, 2]),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -586,7 +596,7 @@ async def test_when_retrieving_electricity_and_next_refresh_is_in_the_past_and_r
       create_consumption_data(previous_period_from, previous_period_to),
       create_rate_data(previous_period_from, previous_period_to, [1, 2]),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     store = {f"{sensor_identifier}_{sensor_serial_number}_previous_consumption": previous_data}
@@ -672,7 +682,7 @@ async def test_when_not_enough_consumption_returned_then_previous_data_returned(
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -756,7 +766,7 @@ async def test_when_electricity_and_consumption_data_spans_multiple_days_then_pr
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -840,7 +850,7 @@ async def test_when_gas_and_consumption_data_spans_multiple_days_then_previous_d
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -929,7 +939,7 @@ async def test_when_started_intelligent_dispatches_available_then_adjusted_reque
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     intelligent_dispatches = IntelligentDispatches(
@@ -1069,7 +1079,7 @@ async def test_when_intelligent_tariff_and_intelligent_device_and_no_dispatches_
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     intelligent_dispatches = None
@@ -1156,7 +1166,7 @@ async def test_when_intelligent_tariff_and_no_dispatches_available_then_rates_re
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     intelligent_dispatches = {
@@ -1285,7 +1295,7 @@ async def test_when_electricity_tariff_not_found_then_previous_result_returned()
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -1376,7 +1386,7 @@ async def test_when_gas_tariff_not_found_then_previous_result_returned():
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -1465,7 +1475,7 @@ async def test_when_electricity_exception_raised_then_previous_result_returned_a
         [1, 2],
       ),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -1572,7 +1582,7 @@ async def test_when_electricity_previous_rates_are_same_as_consumption_then_rate
       ),
       create_rate_data(period_from, period_to, [1, 2]),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act
@@ -1684,7 +1694,7 @@ async def test_when_gas_previous_rates_are_same_as_consumption_then_rates_not_re
       ),
       create_rate_data(period_from, period_to, [1, 2]),
       10.1,
-      datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+      latest_consumption_timestamp=datetime.strptime("2022-02-10T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
     )
 
     # Act

@@ -1,6 +1,6 @@
 from custom_components.octopus_energy.api_client.free_electricity_sessions import FreeElectricitySessionsResponse
 import pytest
-import mock
+from unittest import mock
 from datetime import datetime, timedelta
 
 from custom_components.octopus_energy.coordinators.power_up_down_sessions import (

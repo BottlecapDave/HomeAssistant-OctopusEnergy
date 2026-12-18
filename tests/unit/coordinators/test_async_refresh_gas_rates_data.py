@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import pytest
-import mock
+from unittest import mock
 
 from tests.unit.coordinators import assert_raised_target_timeframe_update_event
 from unit import create_rate_data

@@ -4,7 +4,7 @@ from custom_components.octopus_energy.storage.intelligent_dispatches_history imp
   IntelligentDispatchesHistoryItem,
 )
 import pytest
-import mock
+from unittest import mock
 
 from custom_components.octopus_energy.const import (
   INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,

@@ -1,4 +1,4 @@
-import mock
+from unittest import mock
 import pytest
 
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import pytest
-import mock
+from unittest import mock
 
 from custom_components.octopus_energy.const import REFRESH_RATE_IN_MINUTES_STANDING_CHARGE
 from custom_components.octopus_energy.api_client import OctopusEnergyApiClient, RequestException
