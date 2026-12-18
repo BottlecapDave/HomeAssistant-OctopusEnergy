@@ -58,7 +58,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: |
-          python3 -m pytest tests/unit
+          uv run pytest tests/unit
   integration_tests:
     # Tests are geared towards my account, so ignore for others
     if: ${{ github.repository_owner == 'BottlecapDave' && github.repository_owner == github.actor }}
@@ -81,7 +81,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run integration tests
         run: |
-          python3 -m pytest tests/integration
+          uv run pytest tests/integration
         env:
           API_KEY: ${{ secrets.OCTOPUS_ENERGY_API_TOKEN }}
           GAS_MPRN: ${{ secrets.OCTOPUS_ENERGY_GAS_MPRN }}

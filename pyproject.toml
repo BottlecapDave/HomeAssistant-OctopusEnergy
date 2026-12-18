@@ -1,0 +1,56 @@
+[project]
+name = "octopus-energy"
+version = "0.0.0"
+description = "Home Assistant integration for interacting with Octopus Energy"
+readme = "README.md"
+requires-python = ">=3.13.2"
+# Runtime requirements are declared in custom_components/octopus_energy/manifest.json
+# and installed by Home Assistant, so nothing is listed here.
+dependencies = []
+
+[dependency-groups]
+test = [
+  "pytest",
+  "pytest-socket",
+  "pytest-asyncio",
+  "mock",
+  "homeassistant==2025.11.0",
+  "pydantic",
+  "psutil-home-assistant",
+  "sqlalchemy",
+  "fnvhash",
+  "fnv_hash_fast",
+  # Fixes compatibility issues "module 'pycares' has no attribute 'ares_query_a_result'"
+  "pycares==4.11.0",
+]
+docs = [
+  "zensical==0.1.1",
+]
+dev = [
+  { include-group = "test" },
+  "ty",
+]
+
+[tool.uv]
+# This is a Home Assistant custom component, not an installable package
+package = false
+default-groups = ["dev"]
+
+[tool.ruff]
+# Used by `uv format`
+target-version = "py313"
+indent-width = 2
+line-length = 120
+extend-exclude = ["home_pro_server"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.src]
+include = ["custom_components", "tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
