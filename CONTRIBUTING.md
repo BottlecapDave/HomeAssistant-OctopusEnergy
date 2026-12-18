@@ -30,6 +30,8 @@ uv format          # format files
 uv format --check  # check formatting without making changes
 ```
 
+Formatting is checked in CI, so run `uv format` before pushing. The commit that first formatted the codebase is listed in `.git-blame-ignore-revs`; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` so `git blame` skips it (GitHub does this automatically).
+
 ### Type checking
 
 Type checking is performed with [ty](https://docs.astral.sh/ty/), run via uv

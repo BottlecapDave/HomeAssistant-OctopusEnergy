@@ -37,6 +37,17 @@ jobs:
         uses: "hacs/action@main"
         with:
           category: "integration"
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+      - name: Check formatting
+        run: uv format --check --diff
   unit_tests:
     if: ${{ github.event_name != 'schedule' || github.repository_owner == 'BottlecapDave' }}
     name: Unit Tests
@@ -94,6 +105,7 @@ jobs:
     if: ${{ github.repository_owner == 'BottlecapDave' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') }}
     needs:
     - validate
+    - format
     - unit_tests
     - integration_tests
     runs-on: ubuntu-latest
