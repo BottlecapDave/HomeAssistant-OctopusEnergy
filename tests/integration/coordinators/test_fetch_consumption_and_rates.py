@@ -2,11 +2,15 @@ from datetime import datetime, timedelta
 import pytest
 import zoneinfo
 
-from homeassistant.util.dt import (set_default_time_zone, now)
-from integration import (create_consumption_data, create_rate_data, get_test_context)
+from homeassistant.util.dt import set_default_time_zone, now
+from integration import create_consumption_data, create_rate_data, get_test_context
 
-from custom_components.octopus_energy.coordinators.previous_consumption_and_rates import PreviousConsumptionCoordinatorResult, async_fetch_consumption_and_rates
+from custom_components.octopus_energy.coordinators.previous_consumption_and_rates import (
+  PreviousConsumptionCoordinatorResult,
+  async_fetch_consumption_and_rates,
+)
 from custom_components.octopus_energy.api_client import OctopusEnergyApiClient
+
 
 def assert_consumption_is_for_recent_day(consumption):
   # Make sure our data is returned in 30 minute increments and should be for one of the last few days (meter data can lag behind by several days)
@@ -28,12 +32,12 @@ def assert_consumption_is_for_recent_day(consumption):
 
     expected_valid_from = expected_valid_to
 
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("previous_data_available",[
-  (True),
-  (False)
-])
-async def test_when_next_refresh_is_in_the_past_and_electricity_sensor_then_requested_data_returned(previous_data_available):
+@pytest.mark.parametrize("previous_data_available", [(True), (False)])
+async def test_when_next_refresh_is_in_the_past_and_electricity_sensor_then_requested_data_returned(
+  previous_data_available,
+):
   # Arrange
   context = get_test_context()
   client = OctopusEnergyApiClient(context.api_key)
@@ -46,8 +50,8 @@ async def test_when_next_refresh_is_in_the_past_and_electricity_sensor_then_requ
   sensor_serial_number = context.electricity_serial_number
   is_electricity = True
   is_smart_meter = True
-  
-  current_utc_timestamp = datetime.strptime(f'2022-02-12T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
+
+  current_utc_timestamp = datetime.strptime(f"2022-02-12T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
 
   previous_data = None
   if previous_data_available == True:
@@ -57,17 +61,18 @@ async def test_when_next_refresh_is_in_the_past_and_electricity_sensor_then_requ
       1,
       create_consumption_data(
         datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
-        datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+        datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
       ),
       create_rate_data(
         datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
         datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
-        [1, 2]
+        [1, 2],
       ),
       10.1,
     )
 
   actual_fired_events = {}
+
   def fire_event(name, metadata):
     nonlocal actual_fired_events
     actual_fired_events[name] = metadata
@@ -83,13 +88,13 @@ async def test_when_next_refresh_is_in_the_past_and_electricity_sensor_then_requ
     sensor_serial_number,
     is_electricity,
     is_smart_meter,
-    fire_event
+    fire_event,
   )
 
   # Assert
   assert result is not None
   assert result.last_evaluated == current_utc_timestamp
-  
+
   assert len(result.consumption) == 48
 
   assert_consumption_is_for_recent_day(result.consumption)
@@ -98,12 +103,10 @@ async def test_when_next_refresh_is_in_the_past_and_electricity_sensor_then_requ
   assert result.rates[0]["tariff_code"] is not None
   assert result.standing_charge is not None
 
+
 @pytest.mark.asyncio
 @pytest.mark.xfail(reason="Gas data can be flakey.")
-@pytest.mark.parametrize("previous_data_available",[
-  (True),
-  (False)
-])
+@pytest.mark.parametrize("previous_data_available", [(True), (False)])
 async def test_when_next_refresh_is_in_the_past_and_gas_sensor_then_requested_data_returned(previous_data_available):
   # Arrange
   context = get_test_context()
@@ -117,8 +120,8 @@ async def test_when_next_refresh_is_in_the_past_and_gas_sensor_then_requested_da
   sensor_serial_number = context.gas_serial_number
   is_electricity = False
   is_smart_meter = True
-  
-  current_utc_timestamp = datetime.strptime(f'2022-02-12T00:00:00Z', "%Y-%m-%dT%H:%M:%S%z")
+
+  current_utc_timestamp = datetime.strptime(f"2022-02-12T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
 
   previous_data = None
   if previous_data_available == True:
@@ -128,17 +131,18 @@ async def test_when_next_refresh_is_in_the_past_and_gas_sensor_then_requested_da
       1,
       create_consumption_data(
         datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
-        datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+        datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
       ),
       create_rate_data(
         datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
         datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
-        [1, 2]
+        [1, 2],
       ),
       10.1,
     )
 
   actual_fired_events = {}
+
   def fire_event(name, metadata):
     nonlocal actual_fired_events
     actual_fired_events[name] = metadata
@@ -154,13 +158,13 @@ async def test_when_next_refresh_is_in_the_past_and_gas_sensor_then_requested_da
     sensor_serial_number,
     is_electricity,
     is_smart_meter,
-    fire_event
+    fire_event,
   )
 
   # Assert
   assert result is not None
   assert result.last_evaluated == current_utc_timestamp
-  
+
   assert result.consumption is not None
   assert len(result.consumption) == 48
 

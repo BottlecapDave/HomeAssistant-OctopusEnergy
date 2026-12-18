@@ -1,19 +1,15 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
 )
-from homeassistant.components.sensor import (
-  RestoreSensor,
-  SensorDeviceClass,
-  SensorStateClass
-)
+from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
 from ..coordinators.account_balance import AccountBalanceCoordinatorResult
 from ..utils.attributes import dict_to_typed_dict
@@ -22,6 +18,7 @@ from ..account.base import OctopusEnergyAccountSensor
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor, RestoreSensor):
   """Sensor for the current balance of the account, where positive is in credit and negative is in debit"""
 
@@ -29,7 +26,7 @@ class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor,
     """Init sensor."""
     CoordinatorEntity.__init__(self, coordinator)
     OctopusEnergyAccountSensor.__init__(self, account_id)
-    
+
     self._state: float | None = None
     self._attributes = {}
 
@@ -84,7 +81,9 @@ class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor,
 
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: AccountBalanceCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    result: AccountBalanceCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
     if result is not None and result.data is not None:
       self._state = pence_to_pounds_pence(result.data.balance)
       self._attributes["last_transaction_date"] = result.data.last_transaction_date
@@ -103,4 +102,4 @@ class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor,
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
 
-      _LOGGER.debug(f'Restored OctopusEnergyAccountBalance state: {self._state}')
+      _LOGGER.debug(f"Restored OctopusEnergyAccountBalance state: {self._state}")

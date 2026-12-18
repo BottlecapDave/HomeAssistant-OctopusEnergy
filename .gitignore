@@ -5,3 +5,4 @@ site
 .docs_build/
 .cache/
 .build/triage/eval-output/
+.venv/

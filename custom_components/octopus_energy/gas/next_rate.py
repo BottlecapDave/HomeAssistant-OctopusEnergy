@@ -2,27 +2,24 @@ from datetime import timedelta
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 
-from homeassistant.util.dt import (now)
+from homeassistant.util.dt import now
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
 )
-from homeassistant.components.sensor import (
-  RestoreSensor,
-  SensorDeviceClass,
-  SensorStateClass
-)
+from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
-from .base import (OctopusEnergyGasSensor)
+from .base import OctopusEnergyGasSensor
 from ..utils.attributes import dict_to_typed_dict
 from ..utils.rate_information import get_next_rate_information
 from ..coordinators.gas_rates import GasRatesCoordinatorResult
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyGasNextRate(CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor):
   """Sensor for displaying the next rate."""
@@ -46,13 +43,13 @@ class OctopusEnergyGasNextRate(CoordinatorEntity, OctopusEnergyGasSensor, Restor
   @property
   def unique_id(self):
     """The id of the sensor."""
-    return f'octopus_energy_gas_{self._serial_number}_{self._mprn}_next_rate'
-    
+    return f"octopus_energy_gas_{self._serial_number}_{self._mprn}_next_rate"
+
   @property
   def name(self):
     """Name of the sensor."""
-    return f'Next Rate Gas ({self._serial_number}/{self._mprn})'
-  
+    return f"Next Rate Gas ({self._serial_number}/{self._mprn})"
+
   @property
   def state_class(self):
     """The state class of sensor"""
@@ -76,13 +73,15 @@ class OctopusEnergyGasNextRate(CoordinatorEntity, OctopusEnergyGasSensor, Restor
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the next rate for the sensor."""
     current = now()
-    rates_result: GasRatesCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    if (rates_result is not None):
+    rates_result: GasRatesCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+    if rates_result is not None:
       _LOGGER.debug(f"Updating OctopusEnergyGasNextRate for '{self._mprn}/{self._serial_number}'")
 
       rate_information = get_next_rate_information(rates_result.rates, current)
@@ -119,9 +118,9 @@ class OctopusEnergyGasNextRate(CoordinatorEntity, OctopusEnergyGasSensor, Restor
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
-      self._attributes = dict_to_typed_dict(state.attributes, ['all_rates', 'applicable_rates'])
-    
-      _LOGGER.debug(f'Restored OctopusEnergyGasNextRate state: {self._state}')
+      self._attributes = dict_to_typed_dict(state.attributes, ["all_rates", "applicable_rates"])
+
+      _LOGGER.debug(f"Restored OctopusEnergyGasNextRate state: {self._state}")

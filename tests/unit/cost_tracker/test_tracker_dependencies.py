@@ -65,12 +65,8 @@ async def test_setup_cost_sensors_passes_daily_unique_ids_to_accumulators():
     }
   )
 
-  daily_sensor = SimpleNamespace(
-    unique_id="octopus_energy_cost_tracker_washing_machine"
-  )
-  peak_sensor = SimpleNamespace(
-    unique_id="octopus_energy_cost_tracker_washing_machine_peak"
-  )
+  daily_sensor = SimpleNamespace(unique_id="octopus_energy_cost_tracker_washing_machine")
+  peak_sensor = SimpleNamespace(unique_id="octopus_energy_cost_tracker_washing_machine_peak")
 
   daily_sensor_class = Mock(side_effect=[daily_sensor, peak_sensor])
   week_sensor_class = Mock()

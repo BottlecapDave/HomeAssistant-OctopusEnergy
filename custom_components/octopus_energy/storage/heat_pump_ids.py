@@ -5,6 +5,7 @@ from ..api_client.heat_pump import HeatPumpResponse
 
 _LOGGER = logging.getLogger(__name__)
 
+
 async def async_load_cached_heat_pump_ids(hass, account_id: str) -> list[str]:
   store = storage.Store(hass, "2", f"octopus_energy.{account_id}_heat_pump_ids")
 
@@ -15,6 +16,7 @@ async def async_load_cached_heat_pump_ids(hass, account_id: str) -> list[str]:
       return data.get("heat_pump_ids", [])
   except:
     return []
+
 
 async def async_save_cached_heat_pump_ids(hass, account_id: str, heat_pump_ids: list[str]):
   if heat_pump_ids is not None:

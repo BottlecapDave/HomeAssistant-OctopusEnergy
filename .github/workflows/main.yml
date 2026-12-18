@@ -37,6 +37,31 @@ jobs:
         uses: "hacs/action@main"
         with:
           category: "integration"
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+      - name: Check formatting
+        run: uv format --check --diff
+  type_check:
+    name: Type Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup Python environment
+        uses: ./.github/actions/setup-python
+        with:
+          python-version: "3.13"
+      - name: Check types
+        # Only fails on diagnostics not already recorded in ty-baseline.json
+        run: uv run ty check
   unit_tests:
     if: ${{ github.event_name != 'schedule' || github.repository_owner == 'BottlecapDave' }}
     name: Unit Tests
@@ -58,7 +83,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: |
-          python3 -m pytest tests/unit
+          uv run pytest tests/unit
   integration_tests:
     # Tests are geared towards my account, so ignore for others
     if: ${{ github.repository_owner == 'BottlecapDave' && github.repository_owner == github.actor }}
@@ -81,7 +106,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run integration tests
         run: |
-          python3 -m pytest tests/integration
+          uv run pytest tests/integration
         env:
           API_KEY: ${{ secrets.OCTOPUS_ENERGY_API_TOKEN }}
           GAS_MPRN: ${{ secrets.OCTOPUS_ENERGY_GAS_MPRN }}
@@ -94,6 +119,8 @@ jobs:
     if: ${{ github.repository_owner == 'BottlecapDave' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') }}
     needs:
     - validate
+    - format
+    - type_check
     - unit_tests
     - integration_tests
     runs-on: ubuntu-latest

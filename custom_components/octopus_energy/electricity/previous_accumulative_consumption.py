@@ -2,8 +2,8 @@ import logging
 from datetime import datetime
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 
@@ -15,20 +15,21 @@ from homeassistant.components.sensor import (
   SensorDeviceClass,
   SensorStateClass,
 )
-from homeassistant.const import (
-    UnitOfEnergy
-)
+from homeassistant.const import UnitOfEnergy
 
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 
 from . import (
   calculate_electricity_consumption_and_cost,
 )
 
-from .base import (OctopusEnergyElectricitySensor)
+from .base import OctopusEnergyElectricitySensor
 from ..utils.attributes import dict_to_typed_dict
 
-from ..statistics.consumption import async_import_external_statistics_from_consumption, get_electricity_consumption_statistic_unique_id
+from ..statistics.consumption import (
+  async_import_external_statistics_from_consumption,
+  get_electricity_consumption_statistic_unique_id,
+)
 from ..statistics.refresh import async_refresh_previous_electricity_consumption_data
 from ..api_client import OctopusEnergyApiClient
 from ..coordinators.previous_consumption_and_rates import PreviousConsumptionCoordinatorResult
@@ -37,10 +38,15 @@ from ..utils.permissions import async_ensure_admin_user
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
+
+class OctopusEnergyPreviousAccumulativeElectricityConsumption(
+  CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+):
   """Sensor for displaying the previous days accumulative electricity reading."""
 
-  def __init__(self, hass: HomeAssistant, client: OctopusEnergyApiClient, coordinator, account_id, meter, point, peak_type = None):
+  def __init__(
+    self, hass: HomeAssistant, client: OctopusEnergyApiClient, coordinator, account_id, meter, point, peak_type=None
+  ):
     """Init sensor."""
     CoordinatorEntity.__init__(self, coordinator)
 
@@ -50,7 +56,7 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
     self._last_reset = None
     self._hass = hass
     self._peak_type = peak_type
-    
+
     OctopusEnergyElectricitySensor.__init__(self, hass, meter, point)
 
   @property
@@ -67,14 +73,16 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
     base_name = f"octopus_energy_electricity_{self._serial_number}_{self._mpan}{self._export_id_addition}_previous_accumulative_consumption"
     if self._peak_type is not None:
       return f"{base_name}_{self._peak_type}"
-    
+
     return base_name
 
   @property
   def name(self):
     """Name of the sensor."""
-    base_name = f"Previous Accumulative Consumption {self._export_name_addition}Electricity ({self._serial_number}/{self._mpan})"
-    
+    base_name = (
+      f"Previous Accumulative Consumption {self._export_name_addition}Electricity ({self._serial_number}/{self._mpan})"
+    )
+
     if self._peak_type is not None:
       return f"{base_name} ({get_peak_name(self._peak_type)})"
 
@@ -114,18 +122,20 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
   def native_value(self):
     """Retrieve the previous days accumulative consumption"""
     return self._state
-  
+
   @property
   def should_poll(self) -> bool:
     return True
-    
+
   async def async_update(self):
     await super().async_update()
 
     if not self.enabled:
       return
 
-    result: PreviousConsumptionCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    result: PreviousConsumptionCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
     consumption_data = result.consumption if result is not None else None
     rate_data = result.rates if result is not None else None
     standing_charge = result.standing_charge if result is not None else None
@@ -144,11 +154,13 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
       rate_data,
       standing_charge if target_rate is None else 0,
       self._last_reset,
-      target_rate=target_rate
+      target_rate=target_rate,
     )
 
-    if (consumption_and_cost is not None):
-      _LOGGER.debug(f"Calculated previous electricity consumption for '{self._mpan}/{self._serial_number}' ({self.unique_id})...")
+    if consumption_and_cost is not None:
+      _LOGGER.debug(
+        f"Calculated previous electricity consumption for '{self._mpan}/{self._serial_number}' ({self.unique_id})..."
+      )
 
       if self._peak_type is None:
         await async_import_external_statistics_from_consumption(
@@ -159,7 +171,7 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
           consumption_and_cost["charges"],
           rate_data,
           UnitOfEnergy.KILO_WATT_HOUR,
-          "consumption"
+          "consumption",
         )
 
       self._state = consumption_and_cost["total_consumption"]
@@ -171,11 +183,12 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
         "is_export": self._is_export,
         "is_smart_meter": self._is_smart_meter,
         "total": consumption_and_cost["total_consumption"],
-        "charges": list(map(lambda charge: {
-          "start": charge["start"],
-          "end": charge["end"],
-          "consumption": charge["consumption"]
-        }, consumption_and_cost["charges"]))
+        "charges": list(
+          map(
+            lambda charge: {"start": charge["start"], "end": charge["end"], "consumption": charge["consumption"]},
+            consumption_and_cost["charges"],
+          )
+        ),
       }
     else:
       _LOGGER.debug(f"Skipping calculation for '{self._mpan}/{self._serial_number}'")
@@ -189,12 +202,12 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
 
-      _LOGGER.debug(f'Restored state: {self._state}')
+      _LOGGER.debug(f"Restored state: {self._state}")
 
   @callback
   async def async_refresh_previous_consumption_data(self, start_date):
@@ -209,5 +222,5 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(CoordinatorEntity,
       self._mpan,
       self._serial_number,
       self._is_smart_meter,
-      self._is_export
+      self._is_export,
     )

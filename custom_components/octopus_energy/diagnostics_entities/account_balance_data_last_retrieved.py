@@ -1,5 +1,6 @@
 from .base import OctopusEnergyBaseDataLastRetrieved
 
+
 class OctopusEnergyAccountBalanceDataLastRetrieved(OctopusEnergyBaseDataLastRetrieved):
   """Sensor for displaying the last time the account balance data was last retrieved."""
 

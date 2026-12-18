@@ -5,6 +5,7 @@ from homeassistant.util import slugify
 
 from ..const import DOMAIN
 
+
 def create_octoplus_event_service_handler(method_name: str, expected_entity_suffix: str):
   """Creates a service handler that raises a helpful error when the targeted entity doesn't support the service"""
 

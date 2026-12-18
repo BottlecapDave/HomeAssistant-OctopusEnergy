@@ -12,13 +12,7 @@ class BaseOctoplusSession(BaseModel):
   # Derived from start/end, but kept as a field as it's adjusted when sessions are combined
   duration_in_minutes: float | None = None
 
-  def __init__(
-    self,
-    code: str | None,
-    start: datetime,
-    end: datetime,
-    **kwargs
-  ):
+  def __init__(self, code: str | None, start: datetime, end: datetime, **kwargs):
     super().__init__(code=code, start=start, end=end, **kwargs)
 
   @model_validator(mode="after")

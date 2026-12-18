@@ -2,7 +2,7 @@ import logging
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.components.event import (
-    EventEntity,
+  EventEntity,
 )
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.entity import generate_entity_id
@@ -13,6 +13,7 @@ from ..const import EVENT_ACCOUNT_BALANCE
 from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyAccountBalanceEvents(EventEntity, OctopusEnergyAccountSensor, RestoreEntity):
   """Event entity for displaying when the account balance was last updated."""
@@ -59,6 +60,6 @@ class OctopusEnergyAccountBalanceEvents(EventEntity, OctopusEnergyAccountSensor,
 
   @callback
   def _async_handle_event(self, event) -> None:
-    if (event.data is not None and "account_id" in event.data and event.data["account_id"] == self._account_id):
+    if event.data is not None and "account_id" in event.data and event.data["account_id"] == self._account_id:
       self._trigger_event(event.event_type, event.data)
       self.async_write_ha_state()

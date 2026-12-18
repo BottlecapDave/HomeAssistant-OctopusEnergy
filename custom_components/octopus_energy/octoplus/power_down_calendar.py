@@ -4,6 +4,7 @@ from .saving_sessions_calendar import OctopusEnergySavingSessionsCalendar
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyPowerDownCalendar(OctopusEnergySavingSessionsCalendar):
   """Sensor for power down calendar"""
 

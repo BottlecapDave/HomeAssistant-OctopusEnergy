@@ -2,8 +2,8 @@ import logging
 from datetime import datetime
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 
@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
   SensorStateClass,
 )
 
-from homeassistant.util.dt import (now)
+from homeassistant.util.dt import now
 
 from . import (
   calculate_electricity_consumption_and_cost,
@@ -21,16 +21,21 @@ from . import (
 
 from ..coordinators import MultiCoordinatorEntity
 from ..coordinators.current_consumption import CurrentConsumptionCoordinatorResult
-from .base import (OctopusEnergyElectricitySensor)
+from .base import OctopusEnergyElectricitySensor
 from ..utils.attributes import dict_to_typed_dict
 from ..utils.rate_information import get_peak_name, get_rate_index, get_unique_rates
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyCurrentAccumulativeElectricityCost(MultiCoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
+
+class OctopusEnergyCurrentAccumulativeElectricityCost(
+  MultiCoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+):
   """Sensor for displaying the current days accumulative electricity cost."""
 
-  def __init__(self, hass: HomeAssistant, coordinator, rates_coordinator, standing_charge_coordinator, meter, point, peak_type = None):
+  def __init__(
+    self, hass: HomeAssistant, coordinator, rates_coordinator, standing_charge_coordinator, meter, point, peak_type=None
+  ):
     """Init sensor."""
     MultiCoordinatorEntity.__init__(self, coordinator, [rates_coordinator, standing_charge_coordinator])
 
@@ -58,13 +63,15 @@ class OctopusEnergyCurrentAccumulativeElectricityCost(MultiCoordinatorEntity, Oc
     base_name = f"octopus_energy_electricity_{self._serial_number}_{self._mpan}{self._export_id_addition}_current_accumulative_cost"
     if self._peak_type is not None:
       return f"{base_name}_{self._peak_type}"
-    
+
     return base_name
-    
+
   @property
   def name(self):
     """Name of the sensor."""
-    base_name = f"Current Accumulative Cost {self._export_name_addition}Electricity ({self._serial_number}/{self._mpan})"
+    base_name = (
+      f"Current Accumulative Cost {self._export_name_addition}Electricity ({self._serial_number}/{self._mpan})"
+    )
     if self._peak_type is not None:
       return f"{get_peak_name(self._peak_type)} {base_name}"
 
@@ -103,16 +110,28 @@ class OctopusEnergyCurrentAccumulativeElectricityCost(MultiCoordinatorEntity, Oc
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the currently calculated state"""
     current = now()
-    consumption_result: CurrentConsumptionCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    consumption_result: CurrentConsumptionCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
     consumption_data = consumption_result.data if consumption_result is not None else None
-    rate_data = self._rates_coordinator.data.rates if self._rates_coordinator is not None and self._rates_coordinator.data is not None else None
-    standing_charge = self._standing_charge_coordinator.data.standing_charge["value_inc_vat"] if self._standing_charge_coordinator is not None and self._standing_charge_coordinator.data is not None and self._standing_charge_coordinator.data.standing_charge is not None else None
-    
+    rate_data = (
+      self._rates_coordinator.data.rates
+      if self._rates_coordinator is not None and self._rates_coordinator.data is not None
+      else None
+    )
+    standing_charge = (
+      self._standing_charge_coordinator.data.standing_charge["value_inc_vat"]
+      if self._standing_charge_coordinator is not None
+      and self._standing_charge_coordinator.data is not None
+      and self._standing_charge_coordinator.data.standing_charge is not None
+      else None
+    )
+
     target_rate = None
     if current is not None and self._peak_type is not None:
       unique_rates = get_unique_rates(current, rate_data)
@@ -123,11 +142,11 @@ class OctopusEnergyCurrentAccumulativeElectricityCost(MultiCoordinatorEntity, Oc
       consumption_data,
       rate_data,
       standing_charge if target_rate is None else 0,
-      None, # We want to always recalculate
-      target_rate=target_rate
+      None,  # We want to always recalculate
+      target_rate=target_rate,
     )
 
-    if (consumption_and_cost is not None):
+    if consumption_and_cost is not None:
       _LOGGER.debug(f"Calculated current electricity consumption cost for '{self._mpan}/{self._serial_number}'...")
       self._last_reset = consumption_and_cost["last_reset"]
       self._state = consumption_and_cost["total_cost"]
@@ -139,14 +158,19 @@ class OctopusEnergyCurrentAccumulativeElectricityCost(MultiCoordinatorEntity, Oc
         "is_smart_meter": self._is_smart_meter,
         "tariff_code": rate_data[0]["tariff_code"],
         "total": consumption_and_cost["total_cost"],
-        "charges": list(map(lambda charge: {
-          "start": charge["start"],
-          "end": charge["end"],
-          "rate": charge["rate"],
-          "consumption": charge["consumption"],
-          "cost": charge["cost"],
-          "raw_cost": charge["raw_cost"]
-        }, consumption_and_cost["charges"]))
+        "charges": list(
+          map(
+            lambda charge: {
+              "start": charge["start"],
+              "end": charge["end"],
+              "rate": charge["rate"],
+              "consumption": charge["consumption"],
+              "cost": charge["cost"],
+              "raw_cost": charge["raw_cost"],
+            },
+            consumption_and_cost["charges"],
+          )
+        ),
       }
 
       if target_rate is None:
@@ -162,9 +186,9 @@ class OctopusEnergyCurrentAccumulativeElectricityCost(MultiCoordinatorEntity, Oc
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
-    
-      _LOGGER.debug(f'Restored state: {self._state}')
+
+      _LOGGER.debug(f"Restored state: {self._state}")

@@ -1,16 +1,14 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 
-from homeassistant.util.dt import (now)
+from homeassistant.util.dt import now
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -18,10 +16,11 @@ from homeassistant.components.sensor import (
 )
 
 from ..coordinators.current_consumption import CurrentConsumptionCoordinatorResult
-from .base import (OctopusEnergyElectricitySensor)
+from .base import OctopusEnergyElectricitySensor
 from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyCurrentElectricityDemand(CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
   """Sensor for displaying the current electricity demand."""
@@ -68,19 +67,21 @@ class OctopusEnergyCurrentElectricityDemand(CoordinatorEntity, OctopusEnergyElec
   def extra_state_attributes(self):
     """Attributes of the sensor."""
     return self._attributes
-  
+
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Handle updated data from the coordinator."""
-    _LOGGER.debug('Updating OctopusEnergyCurrentElectricityDemand')
-    consumption_result: CurrentConsumptionCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    _LOGGER.debug("Updating OctopusEnergyCurrentElectricityDemand")
+    consumption_result: CurrentConsumptionCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
     consumption_data = consumption_result.data if consumption_result is not None else None
 
-    if (consumption_data is not None):
+    if consumption_data is not None:
       self._state = consumption_data[-1]["demand"]
 
     self._attributes = dict_to_typed_dict(self._attributes)
@@ -92,12 +93,12 @@ class OctopusEnergyCurrentElectricityDemand(CoordinatorEntity, OctopusEnergyElec
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
 
       if "last_updated_timestamp" in self._attributes:
         del self._attributes["last_updated_timestamp"]
-    
-      _LOGGER.debug(f'Restored OctopusEnergyCurrentElectricityDemand state: {self._state}')
+
+      _LOGGER.debug(f"Restored OctopusEnergyCurrentElectricityDemand state: {self._state}")
