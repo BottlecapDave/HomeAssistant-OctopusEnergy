@@ -14,8 +14,8 @@ class PowerUpDownStorage(BaseModel):
   available_power_up_events: list[SavingSession]
 
 
-async def async_load_cached_power_up_down(hass, account_id: str) -> PowerUpDownStorage:
-  store = storage.Store(hass, VERSION, KEY.format(account_id))
+async def async_load_cached_power_up_down(hass, account_id: str) -> PowerUpDownStorage | None:
+  store = storage.Store(hass, VERSION, KEY.format(account_id))  # ty: ignore[invalid-argument-type]  # str version kept so existing cache files still load
 
   try:
     data = await store.async_load()
@@ -28,6 +28,6 @@ async def async_load_cached_power_up_down(hass, account_id: str) -> PowerUpDownS
 
 async def async_save_cached_power_up_down(hass, account_id: str, power_up_down_storage: PowerUpDownStorage):
   if power_up_down_storage is not None:
-    store = storage.Store(hass, VERSION, KEY.format(account_id))
+    store = storage.Store(hass, VERSION, KEY.format(account_id))  # ty: ignore[invalid-argument-type]  # str version kept so existing cache files still load
     await store.async_save(power_up_down_storage.model_dump())
     _LOGGER.debug(f"Saved power up/down data for {account_id}")

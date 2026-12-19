@@ -38,7 +38,8 @@ class IntelligentDispatchItem:
 
     return data
 
-  def from_dict(data):
+  @staticmethod
+  def from_dict(data: dict):
     return IntelligentDispatchItem(
       parse_datetime(data["start"]),
       parse_datetime(data["end"]),
@@ -62,7 +63,8 @@ class SimpleIntelligentDispatchItem:
       "end": self.end,
     }
 
-  def from_dict(data):
+  @staticmethod
+  def from_dict(data: dict):
     return SimpleIntelligentDispatchItem(
       parse_datetime(data["start"]),
       parse_datetime(data["end"]),
@@ -113,7 +115,8 @@ class IntelligentDispatches:
       "state_of_charge": self.state_of_charge.model_dump() if self.state_of_charge is not None else None,
     }
 
-  def from_dict(data):
+  @staticmethod
+  def from_dict(data: dict):
     state_of_charge = None
     if "state_of_charge" in data and data["state_of_charge"] is not None:
       state_of_charge = DecimalReading.model_validate(data["state_of_charge"])

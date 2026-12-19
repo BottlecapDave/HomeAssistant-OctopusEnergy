@@ -371,7 +371,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
   if legacy_saving_sessions_free_electricity_present:
     entities.append(OctopusEnergySavingSessionsDataLastRetrieved(hass, power_up_down_coordinator, account_id))
 
-  intelligent_result: IntelligentDeviceCoordinatorResult = (
+  intelligent_result: IntelligentDeviceCoordinatorResult | None = (
     hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DEVICES]
     if DATA_INTELLIGENT_DEVICES in hass.data[DOMAIN][account_id]
     else None

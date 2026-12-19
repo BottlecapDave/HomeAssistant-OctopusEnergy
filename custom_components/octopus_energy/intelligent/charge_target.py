@@ -8,7 +8,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.number import RestoreNumber, NumberDeviceClass, NumberMode
 from homeassistant.util.dt import utcnow
 
@@ -21,7 +21,9 @@ from ..utils.attributes import dict_to_typed_dict
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyIntelligentChargeTarget(CoordinatorEntity, RestoreNumber, OctopusEnergyIntelligentSensor):
+class OctopusEnergyIntelligentChargeTarget(
+  CoordinatorEntity[DataUpdateCoordinator[IntelligentCoordinatorResult]], RestoreNumber, OctopusEnergyIntelligentSensor
+):
   """Sensor for setting the target percentage for car charging."""
 
   def __init__(
@@ -77,19 +79,19 @@ class OctopusEnergyIntelligentChargeTarget(CoordinatorEntity, RestoreNumber, Oct
     return self._attributes
 
   @property
-  def native_value(self) -> float:
+  def native_value(self) -> float | None:
     return self._state
 
   @callback
   def _handle_coordinator_update(self) -> None:
     """The value of the charge limit."""
-    settings_result: IntelligentCoordinatorResult = (
+    settings_result: IntelligentCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if settings_result is None or (
       self._last_updated is not None and self._last_updated > settings_result.last_retrieved
     ):
-      return self._state
+      return
 
     if settings_result.settings is not None and len(settings_result.settings.preferences.schedules) > 0:
       self._state = settings_result.settings.preferences.schedules[0].max

@@ -20,13 +20,13 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class GasStandingChargeCoordinatorResult(BaseCoordinatorResult):
-  standing_charge: {}
+  standing_charge: dict | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    standing_charge: dict,
+    standing_charge: dict | None,
     last_retrieved: datetime | None = None,
     last_error: Exception | None = None,
   ):
@@ -42,7 +42,7 @@ async def async_refresh_gas_standing_charges_data(
   account_info,
   target_mprn: str,
   target_serial_number: str,
-  existing_standing_charges_result: GasStandingChargeCoordinatorResult,
+  existing_standing_charges_result: GasStandingChargeCoordinatorResult | None,
 ):
   period_from = as_utc(current.replace(hour=0, minute=0, second=0, microsecond=0))
   period_to = period_from + timedelta(days=1)
@@ -140,7 +140,7 @@ async def async_setup_gas_standing_charges_coordinator(
       hass.data[DOMAIN][account_id][DATA_ACCOUNT] if DATA_ACCOUNT in hass.data[DOMAIN][account_id] else None
     )
     account_info = account_result.account if account_result is not None else None
-    standing_charges: GasStandingChargeCoordinatorResult = (
+    standing_charges: GasStandingChargeCoordinatorResult | None = (
       hass.data[DOMAIN][account_id][key] if key in hass.data[DOMAIN][account_id] else None
     )
 

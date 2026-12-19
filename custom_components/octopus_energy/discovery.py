@@ -49,7 +49,7 @@ class DiscoveryManager:
 
   async def async_setup(self):
     @callback
-    async def _async_refresh(_: datetime) -> None:
+    async def _async_refresh(_: datetime.datetime) -> None:
       await self._async_start_discovery()
 
     cancel = async_track_time_interval(self._hass, _async_refresh, datetime.timedelta(hours=DISCOVERY_REFRESH_IN_HOURS))

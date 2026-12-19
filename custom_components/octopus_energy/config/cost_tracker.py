@@ -11,11 +11,11 @@ from ..const import (
 )
 
 
-def build_cost_tracker_unique_id(account_id: str, target_entity_id: str, target_mpan: str) -> str:
+def build_cost_tracker_unique_id(account_id: str, target_entity_id: str, target_mpan: str | None) -> str:
   return f"octopus_energy_ct_{account_id}_{target_entity_id}_{target_mpan}"
 
 
-async def async_migrate_cost_tracker_config(version: int, data: {}, config_entry):
+async def async_migrate_cost_tracker_config(version: int, data: dict, config_entry):
   new_data = {**data}
 
   return new_data

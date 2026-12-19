@@ -28,6 +28,7 @@ from ..utils.attributes import dict_to_typed_dict
 from ..api_client.octoplus_session import BaseOctoplusSession
 
 from ..electricity.base import OctopusEnergyElectricitySensor
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from ..coordinators import MultiCoordinatorEntity
 from ..coordinators.previous_consumption_and_rates import PreviousConsumptionCoordinatorResult
 
@@ -35,7 +36,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyFreeElectricitySessionBaseline(
-  MultiCoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+  MultiCoordinatorEntity[DataUpdateCoordinator[PowerUpDownSessionsCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
 ):
   """Sensor for determining the baseline for the current or next free electricity session."""
 
@@ -130,10 +133,10 @@ class OctopusEnergyFreeElectricitySessionBaseline(
       return
 
     current: datetime = utcnow()
-    power_up_down_sessions: PowerUpDownSessionsCoordinatorResult = (
+    power_up_down_sessions: PowerUpDownSessionsCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None else None
     )
-    previous_consumption: PreviousConsumptionCoordinatorResult = (
+    previous_consumption: PreviousConsumptionCoordinatorResult | None = (
       self._previous_rates_and_consumption_coordinator.data
       if self._previous_rates_and_consumption_coordinator is not None
       else None

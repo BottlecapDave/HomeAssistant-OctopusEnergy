@@ -15,6 +15,7 @@ from homeassistant.const import UnitOfEnergy
 
 from homeassistant.util.dt import now
 
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from ..coordinators import MultiCoordinatorEntity
 from ..coordinators.current_consumption import CurrentConsumptionCoordinatorResult
 from .base import OctopusEnergyElectricitySensor
@@ -27,7 +28,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyCurrentAccumulativeElectricityConsumption(
-  MultiCoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+  MultiCoordinatorEntity[DataUpdateCoordinator[CurrentConsumptionCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
 ):
   """Sensor for displaying the current accumulative electricity consumption."""
 
@@ -110,7 +113,7 @@ class OctopusEnergyCurrentAccumulativeElectricityConsumption(
   def _handle_coordinator_update(self) -> None:
     """Retrieve the current days accumulative consumption"""
     current = now()
-    consumption_result: CurrentConsumptionCoordinatorResult = (
+    consumption_result: CurrentConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = consumption_result.data if consumption_result is not None else None

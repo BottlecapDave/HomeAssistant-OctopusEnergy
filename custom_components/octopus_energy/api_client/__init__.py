@@ -694,7 +694,7 @@ def rates_to_thirty_minute_increments(
   period_from: datetime,
   period_to: datetime,
   tariff_code: str,
-  price_cap: float = None,
+  price_cap: float | None = None,
   favour_direct_debit_rates=True,
 ):
   """Process the collection of rates to ensure they're in 30 minute periods"""
@@ -1474,7 +1474,7 @@ class OctopusEnergyApiClient:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
       raise TimeoutException()
 
-  async def async_get_saving_sessions(self, account_id: str) -> SavingSessionsResponse:
+  async def async_get_saving_sessions(self, account_id: str) -> SavingSessionsResponse | None:
     """Get the user's seasons savings"""
     await self.async_refresh_token()
 
@@ -1546,7 +1546,7 @@ class OctopusEnergyApiClient:
 
     return None
 
-  async def async_get_free_electricity_sessions(self, account_id: str) -> FreeElectricitySessionsResponse:
+  async def async_get_free_electricity_sessions(self, account_id: str) -> FreeElectricitySessionsResponse | None:
     """Get the user's free electricity sessions"""
 
     try:
@@ -1820,7 +1820,7 @@ class OctopusEnergyApiClient:
     return results
 
   async def async_get_electricity_day_night_rates(
-    self, product_code: str, tariff_code: str, is_smart_meter: bool, period_from: datetime, period_to: datetime
+    self, product_code: str, tariff_code: str, is_smart_meter: bool | None, period_from: datetime, period_to: datetime
   ):
     """Get the current day and night rates"""
     results = []
@@ -1867,7 +1867,7 @@ class OctopusEnergyApiClient:
     return results
 
   async def async_get_electricity_rates(
-    self, product_code: str, tariff_code: str, is_smart_meter: bool, period_from: datetime, period_to: datetime
+    self, product_code: str, tariff_code: str, is_smart_meter: bool | None, period_from: datetime, period_to: datetime
   ):
     """Get the current rates"""
 
@@ -2597,7 +2597,7 @@ class OctopusEnergyApiClient:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
       raise TimeoutException()
 
-  async def async_get_wheel_of_fortune_spins(self, account_id: str) -> WheelOfFortuneSpinsResponse:
+  async def async_get_wheel_of_fortune_spins(self, account_id: str) -> WheelOfFortuneSpinsResponse | None:
     """Get the user's wheel of fortune spins"""
     await self.async_refresh_token()
 
@@ -2680,7 +2680,7 @@ class OctopusEnergyApiClient:
   def __get_interval_end(self, item):
     return (item["end"].timestamp(), item["end"].fold)
 
-  def __is_night_rate(self, rate, is_smart_meter: bool, product_code: str):
+  def __is_night_rate(self, rate, is_smart_meter: bool | None, product_code: str):
     # Normally the economy seven night rate is between 12am and 7am UK time
     # https://octopus.energy/help-and-faqs/articles/what-is-an-economy-7-meter-and-tariff/
     # However, if a smart meter is being used then the times are between 12:30am and 7:30am UTC time

@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from homeassistant.const import (
   STATE_ON,
@@ -8,7 +9,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.util.dt import utcnow
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -22,7 +23,10 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyIntelligentSmartCharge(
-  CoordinatorEntity, SwitchEntity, OctopusEnergyIntelligentSensor, RestoreEntity
+  CoordinatorEntity[DataUpdateCoordinator[IntelligentCoordinatorResult]],
+  SwitchEntity,
+  OctopusEnergyIntelligentSensor,
+  RestoreEntity,
 ):
   """Switch for turning intelligent smart charge on and off."""
 
@@ -69,13 +73,13 @@ class OctopusEnergyIntelligentSmartCharge(
   @callback
   def _handle_coordinator_update(self) -> None:
     """Determines if smart charge is currently on."""
-    settings_result: IntelligentCoordinatorResult = (
+    settings_result: IntelligentCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if settings_result is None or (
       self._last_updated is not None and self._last_updated > settings_result.last_retrieved
     ):
-      return self._state
+      return
 
     if settings_result.settings is not None:
       self._state = not settings_result.settings.status.isSuspended
@@ -83,7 +87,7 @@ class OctopusEnergyIntelligentSmartCharge(
     self._attributes = dict_to_typed_dict(self._attributes)
     super()._handle_coordinator_update()
 
-  async def async_turn_on(self):
+  async def async_turn_on(self, **kwargs: Any) -> None:
     """Turn on the switch."""
     try:
       await self._client.async_turn_on_intelligent_smart_charge(self._device.id)
@@ -97,7 +101,7 @@ class OctopusEnergyIntelligentSmartCharge(
     self._last_updated = utcnow()
     self.async_write_ha_state()
 
-  async def async_turn_off(self):
+  async def async_turn_off(self, **kwargs: Any) -> None:
     """Turn off the switch."""
     try:
       await self._client.async_turn_off_intelligent_smart_charge(self._device.id)

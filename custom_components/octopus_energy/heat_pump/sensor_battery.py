@@ -6,7 +6,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, PERCENTAGE
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -22,7 +22,11 @@ from ..heat_pump import calculate_battery_percentage
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyHeatPumpSensorBattery(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensorSensor, RestoreSensor):
+class OctopusEnergyHeatPumpSensorBattery(
+  CoordinatorEntity[DataUpdateCoordinator[HeatPumpCoordinatorResult]],
+  BaseOctopusEnergyHeatPumpSensorSensor,
+  RestoreSensor,
+):
   """Sensor for displaying the battery level of a heat pump sensor."""
 
   def __init__(
@@ -79,7 +83,7 @@ class OctopusEnergyHeatPumpSensorBattery(CoordinatorEntity, BaseOctopusEnergyHea
   def _handle_coordinator_update(self) -> None:
     """Retrieve the current sensor temperature."""
     current = now()
-    result: HeatPumpCoordinatorResult = (
+    result: HeatPumpCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if (

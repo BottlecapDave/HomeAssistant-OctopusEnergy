@@ -134,7 +134,7 @@ def setup_heat_pump_sensors(
 def get_intelligent_entities(hass, account_id: str, config: dict):
   entities = []
 
-  intelligent_result: IntelligentDeviceCoordinatorResult = (
+  intelligent_result: IntelligentDeviceCoordinatorResult | None = (
     hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DEVICES]
     if DATA_INTELLIGENT_DEVICES in hass.data[DOMAIN][account_id]
     else None

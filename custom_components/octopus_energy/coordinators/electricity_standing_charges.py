@@ -20,13 +20,13 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class ElectricityStandingChargeCoordinatorResult(BaseCoordinatorResult):
-  standing_charge: {}
+  standing_charge: dict | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    standing_charge: dict,
+    standing_charge: dict | None,
     last_retrieved: datetime | None = None,
     last_error: Exception | None = None,
   ):
@@ -142,7 +142,7 @@ async def async_setup_electricity_standing_charges_coordinator(
       hass.data[DOMAIN][account_id][DATA_ACCOUNT] if DATA_ACCOUNT in hass.data[DOMAIN][account_id] else None
     )
     account_info = account_result.account if account_result is not None else None
-    standing_charges: ElectricityStandingChargeCoordinatorResult = (
+    standing_charges: ElectricityStandingChargeCoordinatorResult | None = (
       hass.data[DOMAIN][account_id][key] if key in hass.data[DOMAIN][account_id] else None
     )
 

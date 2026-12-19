@@ -1,13 +1,18 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import generate_entity_id
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from . import is_scratchcard_available
+from ..coordinators.octoplus_scratchcard import OctoplusScratchcardCoordinatorResult
 from .base import OctopusEnergyOctoplusSensor
 
 
-class OctopusEnergyOctoplusScratchcardAvailable(CoordinatorEntity, OctopusEnergyOctoplusSensor, BinarySensorEntity):
+class OctopusEnergyOctoplusScratchcardAvailable(
+  CoordinatorEntity[DataUpdateCoordinator[OctoplusScratchcardCoordinatorResult | None]],
+  OctopusEnergyOctoplusSensor,
+  BinarySensorEntity,
+):
   """Sensor indicating whether an Octoplus scratchcard is available to scratch."""
 
   def __init__(self, hass: HomeAssistant, coordinator, account_id: str):

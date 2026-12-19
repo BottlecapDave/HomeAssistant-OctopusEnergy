@@ -210,7 +210,7 @@ def get_min_max_average_rates(rates: list):
   }
 
 
-def get_unique_rates(current: datetime, rates: list):
+def get_unique_rates(current: datetime, rates: list | None):
   # Need to use as local to ensure we get the correct from/to periods relative to our local time
   today_start = as_utc(as_local(current).replace(hour=0, minute=0, second=0, microsecond=0))
   today_end = today_start + timedelta(days=1)
@@ -228,7 +228,7 @@ def get_unique_rates(current: datetime, rates: list):
   return rate_charges
 
 
-def has_peak_rates(total_unique_rates: int):
+def has_peak_rates(total_unique_rates: int | None):
   return total_unique_rates == 2 or total_unique_rates == 3
 
 

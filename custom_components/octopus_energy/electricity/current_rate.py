@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util.dt import now
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import (
   RestoreSensor,
@@ -26,7 +27,11 @@ from ..utils.rate_information import get_current_rate_information
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyElectricityCurrentRate(CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
+class OctopusEnergyElectricityCurrentRate(
+  CoordinatorEntity[DataUpdateCoordinator[ElectricityRatesCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
+):
   """Sensor for displaying the current rate."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point, electricity_price_cap, account_id: str):
@@ -94,7 +99,7 @@ class OctopusEnergyElectricityCurrentRate(CoordinatorEntity, OctopusEnergyElectr
     """Retrieve the current rate for the sensor."""
     # Find the current rate. We only need to do this every half an hour
     current = now()
-    rates_result: ElectricityRatesCoordinatorResult = (
+    rates_result: ElectricityRatesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if rates_result is not None:

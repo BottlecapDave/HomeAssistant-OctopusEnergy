@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util.dt import now
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
@@ -21,7 +22,9 @@ from ..coordinators.gas_rates import GasRatesCoordinatorResult
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyGasPreviousRate(CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor):
+class OctopusEnergyGasPreviousRate(
+  CoordinatorEntity[DataUpdateCoordinator[GasRatesCoordinatorResult]], OctopusEnergyGasSensor, RestoreSensor
+):
   """Sensor for displaying the previous rate."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point):
@@ -78,7 +81,7 @@ class OctopusEnergyGasPreviousRate(CoordinatorEntity, OctopusEnergyGasSensor, Re
   def _handle_coordinator_update(self) -> None:
     """Retrieve the previous rate for the sensor."""
     current = now()
-    rates_result: GasRatesCoordinatorResult = (
+    rates_result: GasRatesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if rates_result is not None:

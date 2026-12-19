@@ -12,7 +12,7 @@ _LOGGER = logging.getLogger(__name__)
 class OctopusEnergyHomeProApiClient:
   _session_lock = RLock()
 
-  def __init__(self, base_url: str, api_key: str, timeout_in_seconds=20):
+  def __init__(self, base_url: str, api_key: str | None, timeout_in_seconds=20):
     if base_url is None:
       raise Exception("BaseUrl is not set")
 

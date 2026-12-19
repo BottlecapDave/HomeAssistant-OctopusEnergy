@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime, timedelta, time
 import re
+from collections.abc import Sequence
 
 from homeassistant.util.dt import utcnow, parse_datetime
 
@@ -365,9 +366,9 @@ def is_in_bump_charge(current_date: datetime, dispatches: list[IntelligentDispat
   return False
 
 
-def clean_previous_dispatches(
-  time: datetime, dispatches: list[IntelligentDispatchItem]
-) -> list[IntelligentDispatchItem]:
+def clean_previous_dispatches[T: SimpleIntelligentDispatchItem | IntelligentDispatchItem](
+  time: datetime, dispatches: list[T]
+) -> list[T]:
   min_time = (time - timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
 
   new_dispatches = {}
@@ -380,7 +381,7 @@ def clean_previous_dispatches(
 
 def clean_intelligent_dispatch_history(
   time: datetime, dispatches: IntelligentDispatches, history: list[IntelligentDispatchesHistoryItem]
-) -> list[IntelligentDispatchItem]:
+) -> list[IntelligentDispatchesHistoryItem]:
   history.sort(key=lambda x: x.timestamp)
 
   new_history: list[IntelligentDispatchesHistoryItem] = []
@@ -536,7 +537,8 @@ def is_charge_target_state_of_charge(device_type: str) -> bool:
 
 
 def has_dispatch_items_changed(
-  existing_dispatches: list[SimpleIntelligentDispatchItem], new_dispatches: list[SimpleIntelligentDispatchItem]
+  existing_dispatches: Sequence[SimpleIntelligentDispatchItem | IntelligentDispatchItem],
+  new_dispatches: Sequence[SimpleIntelligentDispatchItem | IntelligentDispatchItem],
 ):
   if len(existing_dispatches) != len(new_dispatches):
     return True
@@ -602,14 +604,14 @@ def get_dispatch_hours_for_intelligent_day(
   for period_start, period_end in periods:
     # If the period doesn't overlap the merged period, count the merged period and start a new one
     if merged_end is None or period_start > merged_end:
-      if merged_end is not None:
+      if merged_end is not None and merged_start is not None:
         hours += (merged_end - merged_start).total_seconds() / 3600
       merged_start = period_start
       merged_end = period_end
     else:
       merged_end = max(merged_end, period_end)
 
-  if merged_end is not None:
+  if merged_end is not None and merged_start is not None:
     hours += (merged_end - merged_start).total_seconds() / 3600
 
   return hours

@@ -48,22 +48,22 @@ def __sort_consumption(consumption_data):
 
 
 class PreviousConsumptionCoordinatorResult(BaseCoordinatorResult):
-  consumption: list
-  rates: list
-  standing_charge: float
-  historic_weekday_consumption: list
-  historic_weekend_consumption: list
+  consumption: list | None
+  rates: list | None
+  standing_charge: float | None
+  historic_weekday_consumption: list | None
+  historic_weekend_consumption: list | None
   latest_consumption_timestamp: datetime | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    consumption: list,
-    rates: list,
+    consumption: list | None,
+    rates: list | None,
     standing_charge,
-    historic_weekday_consumption: list = None,
-    historic_weekend_consumption: list = None,
+    historic_weekday_consumption: list | None = None,
+    historic_weekend_consumption: list | None = None,
     latest_consumption_timestamp: datetime | None = None,
     last_error: Exception | None = None,
   ):
@@ -320,10 +320,10 @@ async def async_fetch_consumption_and_rates(
   identifier: str,
   serial_number: str,
   is_electricity: bool,
-  is_smart_meter: bool,
+  is_smart_meter: bool | None,
   fire_event: Callable[[str, "dict[str, Any]"], None],
-  dispatches_results: dict[str, IntelligentDispatchesCoordinatorResult] = None,
-  tariff_override: Tariff = None,
+  dispatches_results: dict[str, IntelligentDispatchesCoordinatorResult] | None = None,
+  tariff_override: Tariff | None = None,
   intelligent_rate_mode: str = CONFIG_MAIN_INTELLIGENT_RATE_MODE_PLANNED_AND_STARTED_DISPATCHES,
 ):
   """Fetch the previous consumption and rates"""
@@ -581,9 +581,9 @@ async def async_create_previous_consumption_and_rates_coordinator(
   identifier: str,
   serial_number: str,
   is_electricity: bool,
-  is_smart_meter: bool,
+  is_smart_meter: bool | None,
   intelligent_rate_mode: str,
-  tariff_override: Tariff = None,
+  tariff_override: Tariff | None = None,
 ):
   """Create reading coordinator"""
   previous_consumption_data_key = f"{identifier}_{serial_number}_previous_consumption_and_rates"
@@ -628,7 +628,7 @@ async def async_create_previous_consumption_and_rates_coordinator(
       hass.data[DOMAIN][account_id][DATA_ACCOUNT] if DATA_ACCOUNT in hass.data[DOMAIN][account_id] else None
     )
     account_info = account_result.account if account_result is not None else None
-    dispatches: dict[str, IntelligentDispatchesCoordinatorResult] = (
+    dispatches: dict[str, IntelligentDispatchesCoordinatorResult] | None = (
       hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DISPATCHES]
       if DATA_INTELLIGENT_DISPATCHES in hass.data[DOMAIN][account_id]
       else None

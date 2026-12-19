@@ -7,7 +7,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util.dt import now
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -24,7 +24,11 @@ from ..utils.consumption import calculate_current_consumption, get_current_consu
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyCurrentElectricityConsumption(CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
+class OctopusEnergyCurrentElectricityConsumption(
+  CoordinatorEntity[DataUpdateCoordinator[CurrentConsumptionCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
+):
   """Sensor for displaying the current electricity consumption."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point):
@@ -92,7 +96,7 @@ class OctopusEnergyCurrentElectricityConsumption(CoordinatorEntity, OctopusEnerg
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the latest electricity consumption"""
-    consumption_result: CurrentConsumptionCoordinatorResult = (
+    consumption_result: CurrentConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     current_date = now()

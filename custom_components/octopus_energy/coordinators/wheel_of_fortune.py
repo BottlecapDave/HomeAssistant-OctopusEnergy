@@ -22,13 +22,13 @@ _LOGGER = logging.getLogger(__name__)
 
 class WheelOfFortuneSpinsCoordinatorResult(BaseCoordinatorResult):
   last_evaluated: datetime
-  spins: WheelOfFortuneSpinsResponse
+  spins: WheelOfFortuneSpinsResponse | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    spins: WheelOfFortuneSpinsResponse,
+    spins: WheelOfFortuneSpinsResponse | None,
     last_error: Exception | None = None,
   ):
     super().__init__(
@@ -41,9 +41,9 @@ async def async_refresh_wheel_of_fortune_spins(
   current: datetime,
   client: OctopusEnergyApiClient,
   account_id: str,
-  existing_result: WheelOfFortuneSpinsCoordinatorResult,
+  existing_result: WheelOfFortuneSpinsCoordinatorResult | None,
   force_update: bool = False,
-) -> WheelOfFortuneSpinsCoordinatorResult:
+) -> WheelOfFortuneSpinsCoordinatorResult | None:
   if existing_result is None or force_update or current >= existing_result.next_refresh:
     try:
       result = await client.async_get_wheel_of_fortune_spins(account_id)

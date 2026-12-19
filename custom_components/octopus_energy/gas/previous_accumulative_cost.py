@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
@@ -27,7 +28,9 @@ from ..statistics.cost import async_import_external_statistics_from_cost, get_ga
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor):
+class OctopusEnergyPreviousAccumulativeGasCost(
+  CoordinatorEntity[DataUpdateCoordinator[PreviousConsumptionCoordinatorResult]], OctopusEnergyGasSensor, RestoreSensor
+):
   """Sensor for displaying the previous days accumulative gas cost."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point, calorific_value):
@@ -105,7 +108,7 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
     if not self.enabled:
       return
 
-    result: PreviousConsumptionCoordinatorResult = (
+    result: PreviousConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = result.consumption if result is not None else None
@@ -122,7 +125,8 @@ class OctopusEnergyPreviousAccumulativeGasCost(CoordinatorEntity, OctopusEnergyG
       self._calorific_value,
     )
 
-    if consumption_and_cost is not None:
+    # rate_data is always populated when consumption_and_cost is not None, but this narrows the type
+    if consumption_and_cost is not None and rate_data is not None:
       _LOGGER.debug(f"Calculated previous gas consumption cost for '{self._mprn}/{self._serial_number}'...")
 
       await async_import_external_statistics_from_cost(

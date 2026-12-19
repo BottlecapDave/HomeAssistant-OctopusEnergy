@@ -1,7 +1,7 @@
 from ..api_client import ApiException, RequestException, ServerException, TimeoutException
 
 
-def api_exception_to_string(e: ApiException):
+def api_exception_to_string(e: Exception):
   if isinstance(e, ServerException):
     return "Error on Octopus Energy servers. Please try again later."
   if isinstance(e, TimeoutException):
@@ -12,7 +12,7 @@ def api_exception_to_string(e: ApiException):
   return "Error on Octopus Energy servers. Please try again later."
 
 
-def exception_to_string(e: Exception):
+def exception_to_string(e: Exception | None):
   if e is None:
     return "None"
 

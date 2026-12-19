@@ -19,6 +19,7 @@ from . import (
   calculate_electricity_consumption_and_cost,
 )
 
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from ..coordinators import MultiCoordinatorEntity
 from ..coordinators.current_consumption import CurrentConsumptionCoordinatorResult
 from .base import OctopusEnergyElectricitySensor
@@ -29,7 +30,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyCurrentAccumulativeElectricityCost(
-  MultiCoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+  MultiCoordinatorEntity[DataUpdateCoordinator[CurrentConsumptionCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
 ):
   """Sensor for displaying the current days accumulative electricity cost."""
 
@@ -115,7 +118,7 @@ class OctopusEnergyCurrentAccumulativeElectricityCost(
   def _handle_coordinator_update(self) -> None:
     """Retrieve the currently calculated state"""
     current = now()
-    consumption_result: CurrentConsumptionCoordinatorResult = (
+    consumption_result: CurrentConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = consumption_result.data if consumption_result is not None else None
@@ -146,7 +149,8 @@ class OctopusEnergyCurrentAccumulativeElectricityCost(
       target_rate=target_rate,
     )
 
-    if consumption_and_cost is not None:
+    # rate_data is always populated when consumption_and_cost is not None, but this narrows the type
+    if consumption_and_cost is not None and rate_data is not None:
       _LOGGER.debug(f"Calculated current electricity consumption cost for '{self._mpan}/{self._serial_number}'...")
       self._last_reset = consumption_and_cost["last_reset"]
       self._state = consumption_and_cost["total_cost"]

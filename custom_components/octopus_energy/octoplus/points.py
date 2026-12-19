@@ -104,7 +104,7 @@ class OctopusEnergyOctoplusPoints(OctopusEnergyOctoplusSensor, RestoreSensor):
         translation_domain=DOMAIN,
         translation_key="octoplus_points_maximum_points",
         translation_placeholders={
-          "redeemable_points": redeemable_points,
+          "redeemable_points": str(redeemable_points),
         },
       )
 

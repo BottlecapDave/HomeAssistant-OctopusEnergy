@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 
 from homeassistant.components.sensor import (
@@ -27,7 +28,9 @@ from . import convert_m3_to_kwh
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyCurrentTotalGasConsumptionKwh(CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor):
+class OctopusEnergyCurrentTotalGasConsumptionKwh(
+  CoordinatorEntity[DataUpdateCoordinator[CurrentConsumptionCoordinatorResult]], OctopusEnergyGasSensor, RestoreSensor
+):
   """Sensor for displaying the current total gas consumption in kwh."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point, calorific_value: float):
@@ -91,7 +94,7 @@ class OctopusEnergyCurrentTotalGasConsumptionKwh(CoordinatorEntity, OctopusEnerg
   def _handle_coordinator_update(self) -> None:
     """Retrieve the current days accumulative consumption"""
     current = now()
-    consumption_result: CurrentConsumptionCoordinatorResult = (
+    consumption_result: CurrentConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = consumption_result.data if consumption_result is not None else None

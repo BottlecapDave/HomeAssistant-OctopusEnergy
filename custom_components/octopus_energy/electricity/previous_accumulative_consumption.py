@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import (
   RestoreSensor,
@@ -40,7 +41,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyPreviousAccumulativeElectricityConsumption(
-  CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+  CoordinatorEntity[DataUpdateCoordinator[PreviousConsumptionCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
 ):
   """Sensor for displaying the previous days accumulative electricity reading."""
 
@@ -133,7 +136,7 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(
     if not self.enabled:
       return
 
-    result: PreviousConsumptionCoordinatorResult = (
+    result: PreviousConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = result.consumption if result is not None else None

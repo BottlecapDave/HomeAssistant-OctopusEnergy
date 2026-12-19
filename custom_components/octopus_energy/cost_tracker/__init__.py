@@ -43,14 +43,14 @@ def add_consumption(
   current: datetime,
   tracked_consumption_data: list,
   untracked_consumption_data: list,
-  new_value: float,
-  old_value: float,
-  new_last_reset: datetime,
-  old_last_reset: datetime,
+  new_value: float | None,
+  old_value: float | None,
+  new_last_reset: datetime | None,
+  old_last_reset: datetime | None,
   is_accumulative_value: bool,
   is_tracking: bool,
   is_manual_reset_enabled: bool = False,
-  state_class: str = None,
+  state_class: str | None = None,
 ):
   if new_value is None:
     return

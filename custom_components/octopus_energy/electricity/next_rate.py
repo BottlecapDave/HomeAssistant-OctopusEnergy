@@ -8,7 +8,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -23,7 +23,11 @@ from ..coordinators.electricity_rates import ElectricityRatesCoordinatorResult
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyElectricityNextRate(CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
+class OctopusEnergyElectricityNextRate(
+  CoordinatorEntity[DataUpdateCoordinator[ElectricityRatesCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
+):
   """Sensor for displaying the next rate."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point):
@@ -83,7 +87,7 @@ class OctopusEnergyElectricityNextRate(CoordinatorEntity, OctopusEnergyElectrici
     """Retrieve the next rate for the sensor."""
     # Find the next rate. We only need to do this every half an hour
     current = now()
-    rates_result: ElectricityRatesCoordinatorResult = (
+    rates_result: ElectricityRatesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if rates_result is not None:

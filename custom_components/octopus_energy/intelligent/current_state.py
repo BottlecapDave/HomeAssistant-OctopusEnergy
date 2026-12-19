@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
 )
@@ -21,7 +21,11 @@ from ..api_client.intelligent_device import IntelligentDevice
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyIntelligentCurrentState(CoordinatorEntity, OctopusEnergyIntelligentSensor, RestoreSensor):
+class OctopusEnergyIntelligentCurrentState(
+  CoordinatorEntity[DataUpdateCoordinator[IntelligentDispatchesCoordinatorResult]],
+  OctopusEnergyIntelligentSensor,
+  RestoreSensor,
+):
   """Sensor for determining the current intelligent state."""
 
   def __init__(self, hass: HomeAssistant, coordinator, device: IntelligentDevice, account_id: str):
@@ -65,7 +69,7 @@ class OctopusEnergyIntelligentCurrentState(CoordinatorEntity, OctopusEnergyIntel
     """Retrieve the current rate for the sensor."""
     # Find the current rate. We only need to do this every half an hour
     current = now()
-    result: IntelligentDispatchesCoordinatorResult = (
+    result: IntelligentDispatchesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if result is not None and result.dispatches is not None:

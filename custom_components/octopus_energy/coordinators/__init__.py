@@ -4,6 +4,7 @@ from typing import Callable, Any
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.util.dt import as_utc
 from homeassistant.helpers import issue_registry as ir
@@ -23,8 +24,8 @@ from ..utils.repairs import safe_repair_key
 _LOGGER = logging.getLogger(__name__)
 
 
-class MultiCoordinatorEntity(CoordinatorEntity):
-  def __init__(self, primary_coordinator, secondary_coordinators):
+class MultiCoordinatorEntity[TCoordinator: DataUpdateCoordinator[Any]](CoordinatorEntity[TCoordinator]):
+  def __init__(self, primary_coordinator: TCoordinator, secondary_coordinators: list[DataUpdateCoordinator]):
     CoordinatorEntity.__init__(self, primary_coordinator)
     self._secondary_coordinators = secondary_coordinators
 

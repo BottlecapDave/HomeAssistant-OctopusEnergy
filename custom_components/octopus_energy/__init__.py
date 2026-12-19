@@ -321,7 +321,8 @@ def _async_get_device_by_identifier(
 ) -> dr.DeviceEntry | None:
   """Retrieve a device by identifier with backward compatibility for older Home Assistant cores."""
   if hasattr(device_registry, "async_get_device_by_identifier") and config_entry_id is not None:
-    return device_registry.async_get_device_by_identifier(identifier, config_entry_id)
+    # Only available in newer Home Assistant cores, so ty can't resolve it from the hasattr check
+    return device_registry.async_get_device_by_identifier(identifier, config_entry_id)  # ty: ignore[not-callable]
   return device_registry.async_get_device(identifiers={identifier})
 
 
@@ -767,7 +768,10 @@ async def async_register_intelligent_devices(
           severity=ir.IssueSeverity.WARNING,
           learn_more_url="https://bottlecapdave.github.io/HomeAssistant-OctopusEnergy/setup/account/#manually-refresh-intelligent-dispatches",
           translation_key="intelligent_manual_service",
-          translation_placeholders={"account_id": account_id, "polling_time": REFRESH_RATE_IN_MINUTES_INTELLIGENT},
+          translation_placeholders={
+            "account_id": account_id,
+            "polling_time": str(REFRESH_RATE_IN_MINUTES_INTELLIGENT),
+          },
         )
       else:
         ir.async_delete_issue(hass, DOMAIN, intelligent_repair_key)

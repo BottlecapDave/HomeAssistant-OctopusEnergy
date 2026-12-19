@@ -5,7 +5,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperat
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -20,7 +20,9 @@ from ..coordinators.heat_pump_configuration_and_status import HeatPumpCoordinato
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyHeatPumpLiveOutdoorTemperature(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, RestoreSensor):
+class OctopusEnergyHeatPumpLiveOutdoorTemperature(
+  CoordinatorEntity[DataUpdateCoordinator[HeatPumpCoordinatorResult]], BaseOctopusEnergyHeatPumpSensor, RestoreSensor
+):
   """Sensor for displaying the live heat output of a heat pump."""
 
   def __init__(self, hass: HomeAssistant, coordinator, heat_pump_id: str, heat_pump: HeatPump):
@@ -75,7 +77,7 @@ class OctopusEnergyHeatPumpLiveOutdoorTemperature(CoordinatorEntity, BaseOctopus
   def _handle_coordinator_update(self) -> None:
     """Retrieve the live outdoor temperature for the heat pump."""
     current = now()
-    result: HeatPumpCoordinatorResult = (
+    result: HeatPumpCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
 

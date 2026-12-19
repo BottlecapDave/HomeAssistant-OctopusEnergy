@@ -9,7 +9,7 @@ from homeassistant.const import UnitOfTemperature, PRECISION_HALVES, ATTR_TEMPER
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.climate import (
   ClimateEntity,
   ClimateEntityFeature,
@@ -32,7 +32,9 @@ _LOGGER = logging.getLogger(__name__)
 _NATIVE_TEMPERATURES = hasattr(ClimateEntity, "native_current_temperature")
 
 
-class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, ClimateEntity):
+class OctopusEnergyHeatPumpZone(
+  CoordinatorEntity[DataUpdateCoordinator[HeatPumpCoordinatorResult]], BaseOctopusEnergyHeatPumpSensor, ClimateEntity
+):
   """Sensor for interacting with a heat pump zone."""
 
   _attr_supported_features = (
@@ -119,7 +121,7 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
     """Retrieve the previous rate."""
 
     current = now()
-    result: HeatPumpCoordinatorResult = (
+    result: HeatPumpCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if (
@@ -309,7 +311,10 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
         raise ServiceValidationError(
           translation_domain=DOMAIN,
           translation_key="invalid_target_temperature",
-          translation_placeholders={"min_temperature": self._attr_min_temp, "max_temperature": self._attr_max_temp},
+          translation_placeholders={
+            "min_temperature": str(self._attr_min_temp),
+            "max_temperature": str(self._attr_max_temp),
+          },
         )
 
     self._end_timestamp = utcnow()

@@ -28,13 +28,18 @@ from ..utils.attributes import dict_to_typed_dict
 from ..api_client.saving_sessions import SavingSession
 
 from ..electricity.base import OctopusEnergyElectricitySensor
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from ..coordinators import MultiCoordinatorEntity
 from ..coordinators.previous_consumption_and_rates import PreviousConsumptionCoordinatorResult
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergySavingSessionBaseline(MultiCoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
+class OctopusEnergySavingSessionBaseline(
+  MultiCoordinatorEntity[DataUpdateCoordinator[PowerUpDownSessionsCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
+):
   """Sensor for determining the baseline for the current or next saving session."""
 
   _unrecorded_attributes = frozenset(
@@ -130,10 +135,10 @@ class OctopusEnergySavingSessionBaseline(MultiCoordinatorEntity, OctopusEnergyEl
       return
 
     current: datetime = utcnow()
-    saving_session: PowerUpDownSessionsCoordinatorResult = (
+    saving_session: PowerUpDownSessionsCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None else None
     )
-    previous_consumption: PreviousConsumptionCoordinatorResult = (
+    previous_consumption: PreviousConsumptionCoordinatorResult | None = (
       self._previous_rates_and_consumption_coordinator.data
       if self._previous_rates_and_consumption_coordinator is not None
       else None

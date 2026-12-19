@@ -9,7 +9,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.select import SelectEntity
 from homeassistant.util.dt import utcnow
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -23,7 +23,10 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyIntelligentTargetTimeSelect(
-  CoordinatorEntity, SelectEntity, OctopusEnergyIntelligentSensor, RestoreEntity
+  CoordinatorEntity[DataUpdateCoordinator[IntelligentCoordinatorResult]],
+  SelectEntity,
+  OctopusEnergyIntelligentSensor,
+  RestoreEntity,
 ):
   """Sensor for setting the target time to charge the car to the desired percentage."""
 
@@ -71,13 +74,13 @@ class OctopusEnergyIntelligentTargetTimeSelect(
     return self._options
 
   @property
-  def current_option(self) -> str:
+  def current_option(self) -> str | None:
     return self._state
 
   @callback
   def _handle_coordinator_update(self) -> None:
     """The time that the car should be ready by."""
-    settings_result: IntelligentCoordinatorResult = (
+    settings_result: IntelligentCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if settings_result is None or (

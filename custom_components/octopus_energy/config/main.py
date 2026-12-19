@@ -1,4 +1,5 @@
 import re
+from typing import Any
 from ..const import (
   CONFIG_KIND,
   CONFIG_KIND_ACCOUNT,
@@ -25,7 +26,7 @@ from ..api_client import AuthenticationException, OctopusEnergyApiClient, Reques
 from ..api_client_home_pro import OctopusEnergyHomeProApiClient
 
 
-async def async_migrate_main_config(version: int, data: {}):
+async def async_migrate_main_config(version: int, data: dict):
   new_data = {**data}
 
   if version <= 1:
@@ -140,7 +141,7 @@ async def async_migrate_main_config(version: int, data: {}):
 
 
 async def async_validate_main_config(data, account_ids=[]):
-  errors = {}
+  errors: dict[str, Any] = {}
 
   if data[CONFIG_ACCOUNT_ID] in account_ids:
     errors[CONFIG_ACCOUNT_ID] = "duplicate_account"

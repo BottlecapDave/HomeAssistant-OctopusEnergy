@@ -6,7 +6,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -21,7 +21,11 @@ from ..coordinators.heat_pump_configuration_and_status import HeatPumpCoordinato
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyHeatPumpSensorHumidity(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensorSensor, RestoreSensor):
+class OctopusEnergyHeatPumpSensorHumidity(
+  CoordinatorEntity[DataUpdateCoordinator[HeatPumpCoordinatorResult]],
+  BaseOctopusEnergyHeatPumpSensorSensor,
+  RestoreSensor,
+):
   """Sensor for displaying the humidity of a heat pump sensor."""
 
   def __init__(
@@ -78,7 +82,7 @@ class OctopusEnergyHeatPumpSensorHumidity(CoordinatorEntity, BaseOctopusEnergyHe
   def _handle_coordinator_update(self) -> None:
     """Retrieve the current sensor humidity."""
     current = now()
-    result: HeatPumpCoordinatorResult = (
+    result: HeatPumpCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if (

@@ -9,11 +9,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from ..utils import get_off_peak_times, is_off_peak
+from ..coordinators.electricity_rates import ElectricityRatesCoordinatorResult
 
 from .base import OctopusEnergyElectricitySensor
 from ..utils.attributes import dict_to_typed_dict
@@ -22,7 +23,10 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyElectricityOffPeak(
-  CoordinatorEntity, OctopusEnergyElectricitySensor, BinarySensorEntity, RestoreEntity
+  CoordinatorEntity[DataUpdateCoordinator[ElectricityRatesCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  BinarySensorEntity,
+  RestoreEntity,
 ):
   """Sensor for determining if the current rate is off peak."""
 
