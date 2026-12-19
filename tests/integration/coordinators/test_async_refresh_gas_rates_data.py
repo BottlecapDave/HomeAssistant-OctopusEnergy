@@ -59,6 +59,7 @@ async def test_when_next_refresh_is_in_the_past_and_then_requested_data_returned
   assert result is not None
   assert result.last_evaluated == current_utc_timestamp
 
+  assert result.rates is not None
   assert len(result.rates) == 48 * 3
 
   expected_valid_from = current_utc_timestamp.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)

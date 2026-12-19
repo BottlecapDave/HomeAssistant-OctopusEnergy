@@ -16,7 +16,7 @@ def test_when_history_is_none_then_none_returned():
   history = None
 
   # Act
-  result = get_applicable_intelligent_dispatch_history(history, point_in_time)
+  result = get_applicable_intelligent_dispatch_history(history, point_in_time)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert result is None

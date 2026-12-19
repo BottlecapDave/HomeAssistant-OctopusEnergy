@@ -16,7 +16,7 @@ from custom_components.octopus_energy.utils.rate_information import get_rate_ind
   ],
 )
 async def test_when_called_then_correct_rate_index_returned(
-  total_unique_rates: list, peak_type: str, expected_index: int
+  total_unique_rates: int, peak_type: str, expected_index: int
 ):
   # Act
   result = get_rate_index(total_unique_rates, peak_type)

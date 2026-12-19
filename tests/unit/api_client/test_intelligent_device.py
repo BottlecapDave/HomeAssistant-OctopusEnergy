@@ -33,4 +33,5 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_d
   assert result.capabilities is not None
   assert len(result.capabilities) == 1
   assert result.capabilities[0].typename == "SomeType"
+  assert result.capabilities[0].capabilitySupport is not None
   assert result.capabilities[0].capabilitySupport.supportType == "REQUIRED"

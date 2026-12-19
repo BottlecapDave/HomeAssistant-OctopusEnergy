@@ -28,7 +28,7 @@ from custom_components.octopus_energy.const import (
 )
 from . import assert_errors_not_present
 
-now = as_utc(parse_datetime("2023-08-20T10:00:00Z"))
+now = as_utc(parse_datetime("2023-08-20T10:00:00Z", raise_on_error=True))
 mpan = "selected-mpan"
 
 

@@ -133,7 +133,7 @@ async def test_when_events_is_none_then_none_returned():
 
   result = current_octoplus_sessions_event(
     current_date,
-    events,
+    events,  # ty: ignore[invalid-argument-type]
   )
 
   assert result is None

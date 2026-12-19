@@ -319,6 +319,7 @@ def test_baseline_matches_local_clock_time_across_dst(session_date):
     filtered = get_filtered_consumptions(consumption_data, consumption_dates)
     result = get_octoplus_session_target(start - timedelta(minutes=1), session, filtered)
 
+    assert result is not None
     assert result.total_baseline == 4
     assert len(result.baselines) == 2
     for baseline in result.baselines:

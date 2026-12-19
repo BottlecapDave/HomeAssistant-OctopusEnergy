@@ -36,7 +36,7 @@ def create_user_input(target_entity_id: str) -> dict:
 
 def create_flow() -> OctopusEnergyConfigFlow:
   flow = OctopusEnergyConfigFlow()
-  flow.hass = SimpleNamespace(
+  flow.hass = SimpleNamespace(  # ty: ignore[invalid-assignment]
     data={
       DOMAIN: {
         "A-TEST": {

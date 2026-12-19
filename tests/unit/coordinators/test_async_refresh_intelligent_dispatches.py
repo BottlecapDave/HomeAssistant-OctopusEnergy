@@ -294,6 +294,7 @@ async def test_when_mock_is_true_then_none_returned():
     assert mock_api_called == True
     assert retrieved_dispatches is not None
 
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.completed) == len(mocked_data.completed)
     for index in range(len(retrieved_dispatches.dispatches.completed)):
       assert (
@@ -421,6 +422,7 @@ async def test_when_existing_dispatches_returned_and_planned_dispatch_started_an
     1,
     last_retrieved,
   )
+  assert existing_dispatches.dispatches is not None
   existing_dispatches.dispatches.current_state = "SMART_CONTROL_IN_PROGRESS"
   existing_dispatches.dispatches.planned = [
     IntelligentDispatchItem(current - timedelta(minutes=1), current + timedelta(minutes=45), 1.1, None, "home")
@@ -446,6 +448,7 @@ async def test_when_existing_dispatches_returned_and_planned_dispatch_started_an
     assert mock_api_called == False
     assert retrieved_dispatches == existing_dispatches
 
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started) == 0
 
     assert save_dispatches_called == False
@@ -462,7 +465,12 @@ async def test_when_existing_dispatches_returned_and_planned_dispatch_started_an
     (None),
     (
       IntelligentDispatchesCoordinatorResult(
-        last_retrieved, 1, IntelligentDispatches(None, None, None), IntelligentDispatchesHistory([]), 1, last_retrieved
+        last_retrieved,
+        1,
+        IntelligentDispatches(None, None, None),  # ty: ignore[invalid-argument-type]
+        IntelligentDispatchesHistory([]),
+        1,
+        last_retrieved,
       )
     ),
     (
@@ -1190,6 +1198,7 @@ async def test_when_no_dispatches_are_retrieved_and_none_exist_then_dispatches_r
     1,
     current - timedelta(hours=1),
   )
+  assert existing_dispatches.dispatches is not None
   if planned_is_empty:
     existing_dispatches.dispatches.planned = []
   elif completed_is_empty:
@@ -1299,6 +1308,7 @@ async def test_when_retrieved_planned_dispatch_started_and_in_boosting_mode_then
     )
     assert retrieved_dispatches.last_evaluated == expected_retrieved_dispatches.last_evaluated
     assert retrieved_dispatches.dispatches == expected_retrieved_dispatches.dispatches
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started) == 0
     assert mock_api_called == True
 
@@ -1381,6 +1391,7 @@ async def test_when_retrieved_planned_dispatch_started_and_not_in_boosting_mode_
     assert retrieved_dispatches.dispatches == expected_retrieved_dispatches.dispatches
     assert mock_api_called == True
 
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started) == 1
     assert retrieved_dispatches.dispatches.started[0].start == current.replace(second=0, microsecond=0)
     assert retrieved_dispatches.dispatches.started[0].end == current.replace(second=0, microsecond=0) + timedelta(
@@ -1457,6 +1468,7 @@ async def test_when_retrieved_planned_dispatch_started_and_not_aligned_to_period
     1,
     last_retrieved,
   )
+  assert existing_dispatches.dispatches is not None
   existing_dispatches.dispatches.started_actual = existing_started_dispatches
 
   with mock.patch.multiple(
@@ -1477,6 +1489,7 @@ async def test_when_retrieved_planned_dispatch_started_and_not_aligned_to_period
     )
 
     assert retrieved_dispatches is not None
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started_actual) == 1
     assert retrieved_dispatches.dispatches.started_actual[0].start == expected_start
     assert retrieved_dispatches.dispatches.started_actual[0].end == expected_end
@@ -1554,6 +1567,7 @@ async def test_when_retrieved_planned_dispatch_started_before_current_period_the
     )
 
     assert retrieved_dispatches is not None
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started_actual) == 1
     assert retrieved_dispatches.dispatches.started_actual[0].start == dispatch_start
     assert retrieved_dispatches.dispatches.started_actual[0].end == expected_end
@@ -1600,6 +1614,7 @@ async def test_when_retrieved_planned_dispatch_started_and_existing_started_disp
     1,
     last_retrieved,
   )
+  assert existing_dispatches.dispatches is not None
   existing_dispatches.dispatches.planned = expected_dispatches.planned.copy()
   existing_dispatches.dispatches.completed = expected_dispatches.completed.copy()
   existing_dispatches.dispatches.started = [
@@ -1636,6 +1651,7 @@ async def test_when_retrieved_planned_dispatch_started_and_existing_started_disp
     assert retrieved_dispatches.dispatches == expected_retrieved_dispatches.dispatches
     assert mock_api_called == True
 
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started) == 1
     assert retrieved_dispatches.dispatches.started[0].start == current.replace(second=0, microsecond=0) - timedelta(
       minutes=30
@@ -1694,6 +1710,7 @@ async def test_when_retrieved_planned_dispatch_started_and_existing_started_disp
     1,
     last_retrieved,
   )
+  assert existing_dispatches.dispatches is not None
   existing_dispatches.dispatches.started = [
     SimpleIntelligentDispatchItem(
       current.replace(second=0, microsecond=0) - timedelta(hours=2),
@@ -1729,6 +1746,7 @@ async def test_when_retrieved_planned_dispatch_started_and_existing_started_disp
     assert retrieved_dispatches.dispatches == expected_retrieved_dispatches.dispatches
     assert mock_api_called == True
 
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started) == 2
     assert retrieved_dispatches.dispatches.started[0].start == current.replace(second=0, microsecond=0) - timedelta(
       hours=2
@@ -1792,6 +1810,7 @@ async def test_when_existing_started_dispatches_more_than_three_days_old_then_ol
     1,
     last_retrieved,
   )
+  assert existing_dispatches.dispatches is not None
   existing_dispatches.dispatches.started = [
     SimpleIntelligentDispatchItem(
       current.replace(second=0, microsecond=0) - timedelta(days=3, hours=1),
@@ -1827,6 +1846,7 @@ async def test_when_existing_started_dispatches_more_than_three_days_old_then_ol
     assert retrieved_dispatches.dispatches == expected_retrieved_dispatches.dispatches
     assert mock_api_called == True
 
+    assert retrieved_dispatches.dispatches is not None
     assert len(retrieved_dispatches.dispatches.started) == 1
     assert retrieved_dispatches.dispatches.started[0].start == current.replace(second=0, microsecond=0)
     assert retrieved_dispatches.dispatches.started[0].end == current.replace(second=0, microsecond=0) + timedelta(

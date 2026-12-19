@@ -13,13 +13,13 @@ def test_when_nothing_has_changed_then_false_returned():
   # Arrange
   existing_dispatches = IntelligentDispatches(
     current_state="STATE_1",
-    completed=[
+    completed=[  # ty: ignore[invalid-argument-type]
       SimpleIntelligentDispatchItem(
         start=datetime.fromisoformat("2025-09-14T10:00:00+01:00"),
         end=datetime.fromisoformat("2025-09-14T11:00:00+01:00"),
       )
     ],
-    planned=[
+    planned=[  # ty: ignore[invalid-argument-type]
       SimpleIntelligentDispatchItem(
         start=datetime.fromisoformat("2025-09-14T12:00:00+01:00"),
         end=datetime.fromisoformat("2025-09-14T13:00:00+01:00"),
@@ -34,13 +34,13 @@ def test_when_nothing_has_changed_then_false_returned():
   )
   new_dispatches = IntelligentDispatches(
     current_state="STATE_1",
-    completed=[
+    completed=[  # ty: ignore[invalid-argument-type]
       SimpleIntelligentDispatchItem(
         start=datetime.fromisoformat("2025-09-14T10:00:00+01:00"),
         end=datetime.fromisoformat("2025-09-14T11:00:00+01:00"),
       )
     ],
-    planned=[
+    planned=[  # ty: ignore[invalid-argument-type]
       SimpleIntelligentDispatchItem(
         start=datetime.fromisoformat("2025-09-14T12:00:00+01:00"),
         end=datetime.fromisoformat("2025-09-14T13:00:00+01:00"),
@@ -77,7 +77,7 @@ def test_when_completed_dispatch_is_different_length_then_true_returned():
   # Arrange
   existing_dispatches = IntelligentDispatches(
     current_state="STATE_1",
-    completed=[
+    completed=[  # ty: ignore[invalid-argument-type]
       SimpleIntelligentDispatchItem(
         start=datetime.fromisoformat("2025-09-14T10:00:00+01:00"),
         end=datetime.fromisoformat("2025-09-14T11:00:00+01:00"),

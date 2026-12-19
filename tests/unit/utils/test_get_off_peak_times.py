@@ -11,7 +11,7 @@ async def test_when_rates_is_none_then_empty_list_returned():
   current = datetime.strptime("2023-10-14T00:00:01Z", "%Y-%m-%dT%H:%M:%S%z")
 
   # Act
-  result = get_off_peak_times(current, None)
+  result = get_off_peak_times(current, None)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert result is not None

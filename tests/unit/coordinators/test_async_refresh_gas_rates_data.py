@@ -360,11 +360,13 @@ async def test_when_existing_rates_is_none_then_rates_retrieved(existing_rates):
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.last_evaluated == expected_retrieved_rates.last_evaluated
     assert retrieved_rates.rates == expected_retrieved_rates.rates
     assert mock_api_called == True
     assert raise_no_active_tariff_called == False
     assert requested_period_from == expected_period_from
+    assert requested_period_from is not None
     assert requested_period_to == expected_period_to
 
     assert len(actual_fired_events.keys()) == 4
@@ -453,6 +455,7 @@ async def test_when_existing_rates_is_old_then_rates_retrieved():
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -529,7 +532,7 @@ async def test_when_existing_rates_are_requested_period_and_same_tariff_code_the
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_gas_rates=async_mocked_get_gas_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: GasRatesCoordinatorResult = await async_refresh_gas_rates_data(
+    retrieved_rates: GasRatesCoordinatorResult | None = await async_refresh_gas_rates_data(
       current,
       client,
       account_info,
@@ -612,7 +615,7 @@ async def test_when_existing_rates_are_requested_period_and_different_tariff_cod
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_gas_rates=async_mocked_get_gas_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: GasRatesCoordinatorResult = await async_refresh_gas_rates_data(
+    retrieved_rates: GasRatesCoordinatorResult | None = await async_refresh_gas_rates_data(
       current,
       client,
       account_info,
@@ -626,6 +629,7 @@ async def test_when_existing_rates_are_requested_period_and_different_tariff_cod
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -713,7 +717,7 @@ async def test_when_existing_rates_contains_some_of_period_and_same_tariff_code_
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_gas_rates=async_mocked_get_gas_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: GasRatesCoordinatorResult = await async_refresh_gas_rates_data(
+    retrieved_rates: GasRatesCoordinatorResult | None = await async_refresh_gas_rates_data(
       current,
       client,
       account_info,
@@ -727,6 +731,9 @@ async def test_when_existing_rates_contains_some_of_period_and_same_tariff_code_
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert existing_rates.rates is not None
+    assert expected_retrieved_rates.rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -824,7 +831,7 @@ async def test_when_existing_rates_contains_some_of_period_and_different_tariff_
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_gas_rates=async_mocked_get_gas_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: GasRatesCoordinatorResult = await async_refresh_gas_rates_data(
+    retrieved_rates: GasRatesCoordinatorResult | None = await async_refresh_gas_rates_data(
       current,
       client,
       account_info,
@@ -838,6 +845,7 @@ async def test_when_existing_rates_contains_some_of_period_and_different_tariff_
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -1185,11 +1193,12 @@ async def test_when_existing_rates_were_retrieved_on_a_previous_day_and_same_tar
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_gas_rates=async_mocked_get_gas_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: GasRatesCoordinatorResult = await async_refresh_gas_rates_data(
+    retrieved_rates: GasRatesCoordinatorResult | None = await async_refresh_gas_rates_data(
       current, client, account_info, mprn, serial_number, existing_rates, fire_event
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert mock_api_called_count == 1
     assert requested_period_from == expected_current_day_start
     assert requested_period_to == expected_period_to
@@ -1199,7 +1208,7 @@ async def test_when_existing_rates_were_retrieved_on_a_previous_day_and_same_tar
       assert rate["value_inc_vat"] == (1 if rate["start"] < expected_current_day_start else 2)
 
     # Once we have the rates for the new day, we should go back to using what we have
-    next_retrieved_rates: GasRatesCoordinatorResult = await async_refresh_gas_rates_data(
+    next_retrieved_rates: GasRatesCoordinatorResult | None = await async_refresh_gas_rates_data(
       current + timedelta(minutes=REFRESH_RATE_IN_MINUTES_RATES),
       client,
       account_info,
@@ -1210,4 +1219,5 @@ async def test_when_existing_rates_were_retrieved_on_a_previous_day_and_same_tar
     )
 
     assert mock_api_called_count == 1
+    assert next_retrieved_rates is not None
     assert next_retrieved_rates.rates == retrieved_rates.rates

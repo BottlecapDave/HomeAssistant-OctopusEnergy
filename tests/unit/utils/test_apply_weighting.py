@@ -21,7 +21,7 @@ async def test_when_applicable_rates_is_none_then_none_is_returned():
 @pytest.mark.asyncio
 async def test_when_rate_weightings_is_none_then_applicable_rates_is_returned():
   applicable_rates = create_rate_data(period_from, period_to, [1, 2])
-  rate_weightings: list[RateWeighting] = None
+  rate_weightings: list[RateWeighting] | None = None
 
   new_applicable_rates = apply_weighting(applicable_rates, rate_weightings)
 

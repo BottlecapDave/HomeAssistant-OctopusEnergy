@@ -183,7 +183,12 @@ async def test_when_device_id_is_none_then_none_returned():
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_intelligent_settings=async_mock_get_intelligent_settings):
     client = OctopusEnergyApiClient("NOT_REAL")
     retrieved_settings: IntelligentCoordinatorResult = await async_refresh_intelligent_settings(
-      current, client, account_info, None, existing_settings, False
+      current,
+      client,
+      account_info,
+      None,  # ty: ignore[invalid-argument-type]
+      existing_settings,
+      False,
     )
 
     assert mock_api_called == False
@@ -243,7 +248,7 @@ async def test_when_next_refresh_is_in_the_future_then_existing_settings_returne
   "existing_settings",
   [
     (None),
-    (IntelligentCoordinatorResult(last_retrieved, 1, [])),
+    (IntelligentCoordinatorResult(last_retrieved, 1, [])),  # ty: ignore[invalid-argument-type]
     (IntelligentCoordinatorResult(last_retrieved, 1, None)),
   ],
 )

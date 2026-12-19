@@ -13,7 +13,7 @@ async def test_when_none_is_provided_then_none_is_returned():
   input = None
 
   # Act
-  result = dict_to_typed_dict(input)
+  result = dict_to_typed_dict(input)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert input is None
@@ -137,7 +137,7 @@ async def test_when_utc_datetime_is_present_during_bst_then_converted_to_correct
   # Arrange
   set_default_time_zone(pytz.timezone("Europe/London"))
 
-  input = {"foo": as_utc(parse_datetime("2025-03-30T22:00:00+00:00"))}
+  input = {"foo": as_utc(parse_datetime("2025-03-30T22:00:00+00:00", raise_on_error=True))}
 
   # Act
   result = dict_to_typed_dict(input)

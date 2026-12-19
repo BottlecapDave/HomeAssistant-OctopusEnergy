@@ -57,6 +57,7 @@ async def test_when_prize_is_returned_then_prize_value_is_returned(is_electricit
 
   # Assert
   assert result == 8
+  assert session.requested_payload is not None
   assert 'accountNumber: "ABC123"' in session.requested_payload["query"]
   assert f"fuelType: {expected_fuel_type}" in session.requested_payload["query"]
 

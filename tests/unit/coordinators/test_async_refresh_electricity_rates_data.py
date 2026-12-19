@@ -159,7 +159,7 @@ async def test_when_account_info_is_none_then_existing_rates_returned():
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -236,7 +236,7 @@ async def test_when_no_active_rates_then_none_returned():
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -317,7 +317,7 @@ async def test_when_next_refresh_is_in_the_future_then_existing_rates_returned()
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -423,7 +423,7 @@ async def test_when_existing_rates_is_none_then_rates_retrieved(existing_rates):
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -440,6 +440,7 @@ async def test_when_existing_rates_is_none_then_rates_retrieved(existing_rates):
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.last_evaluated == expected_retrieved_rates.last_evaluated
     assert retrieved_rates.rates == expected_retrieved_rates.rates
     assert retrieved_rates.original_rates == expected_retrieved_rates.original_rates
@@ -447,6 +448,7 @@ async def test_when_existing_rates_is_none_then_rates_retrieved(existing_rates):
     assert mock_api_called == True
     assert raise_no_active_tariff_called == False
     assert requested_period_from == expected_period_from
+    assert requested_period_from is not None
     assert requested_period_to == expected_period_to
 
     assert len(actual_fired_events.keys()) == 4
@@ -487,7 +489,7 @@ async def test_when_existing_rates_is_none_then_rates_retrieved(existing_rates):
       IntelligentDispatchesCoordinatorResult(
         dispatches_last_retrieved,
         1,
-        IntelligentDispatches("SMART_CONTROL_IN_PROGRESS", None, []),
+        IntelligentDispatches("SMART_CONTROL_IN_PROGRESS", None, []),  # ty: ignore[invalid-argument-type]
         IntelligentDispatchesHistory([]),
         1,
         dispatches_last_retrieved,
@@ -497,7 +499,7 @@ async def test_when_existing_rates_is_none_then_rates_retrieved(existing_rates):
       IntelligentDispatchesCoordinatorResult(
         dispatches_last_retrieved,
         1,
-        IntelligentDispatches("SMART_CONTROL_IN_PROGRESS", [], None),
+        IntelligentDispatches("SMART_CONTROL_IN_PROGRESS", [], None),  # ty: ignore[invalid-argument-type]
         IntelligentDispatchesHistory([]),
         1,
         dispatches_last_retrieved,
@@ -569,7 +571,7 @@ async def test_when_dispatches_is_not_defined_and_existing_rates_is_none_then_ra
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -586,6 +588,7 @@ async def test_when_dispatches_is_not_defined_and_existing_rates_is_none_then_ra
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.last_evaluated == expected_retrieved_rates.last_evaluated
     assert retrieved_rates.rates == expected_retrieved_rates.rates
     assert retrieved_rates.original_rates == expected_retrieved_rates.original_rates
@@ -593,6 +596,7 @@ async def test_when_dispatches_is_not_defined_and_existing_rates_is_none_then_ra
     assert mock_api_called == True
     assert raise_no_active_tariff_called == False
     assert requested_period_from == expected_period_from
+    assert requested_period_from is not None
     assert requested_period_to == expected_period_to
 
     assert len(actual_fired_events.keys()) == 4
@@ -679,7 +683,7 @@ async def test_when_existing_rates_is_old_then_rates_retrieved():
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -696,6 +700,7 @@ async def test_when_existing_rates_is_old_then_rates_retrieved():
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -789,7 +794,7 @@ async def test_when_existing_rates_are_requested_period_and_same_tariff_then_exi
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -893,7 +898,7 @@ async def test_when_existing_rates_are_requested_period_and_different_tariff_the
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -910,6 +915,7 @@ async def test_when_existing_rates_are_requested_period_and_different_tariff_the
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -1019,7 +1025,7 @@ async def test_when_existing_rates_contains_some_of_period_and_same_tariff_then_
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1036,6 +1042,12 @@ async def test_when_existing_rates_contains_some_of_period_and_same_tariff_then_
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert existing_rates.rates is not None
+    assert expected_retrieved_rates.rates is not None
+    assert retrieved_rates.original_rates is not None
+    assert existing_rates.original_rates is not None
+    assert expected_retrieved_rates.original_rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -1165,7 +1177,7 @@ async def test_when_existing_rates_contains_some_of_period_and_different_tariff_
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1182,6 +1194,7 @@ async def test_when_existing_rates_contains_some_of_period_and_different_tariff_
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert retrieved_rates.next_refresh == current.replace(second=0, microsecond=0) + timedelta(
       minutes=REFRESH_RATE_IN_MINUTES_RATES
     )
@@ -1289,7 +1302,7 @@ async def test_when_dispatched_rates_provided_then_rates_are_adjusted_if_meter_i
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1306,6 +1319,8 @@ async def test_when_dispatched_rates_provided_then_rates_are_adjusted_if_meter_i
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert expected_retrieved_rates.rates is not None
     assert retrieved_rates.last_evaluated == expected_retrieved_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_retrieved_rates.original_rates
     assert retrieved_rates.rates_last_adjusted == expected_retrieved_rates.rates_last_adjusted
@@ -1430,7 +1445,7 @@ async def test_when_started_dispatched_rates_provided_then_rates_are_adjusted_if
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1447,6 +1462,8 @@ async def test_when_started_dispatched_rates_provided_then_rates_are_adjusted_if
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert expected_retrieved_rates.rates is not None
     assert retrieved_rates.last_evaluated == expected_retrieved_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_retrieved_rates.original_rates
     assert retrieved_rates.rates_last_adjusted == expected_retrieved_rates.rates_last_adjusted
@@ -1563,7 +1580,7 @@ async def test_when_dispatched_rates_provided_then_rates_are_adjusted():
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1580,6 +1597,8 @@ async def test_when_dispatched_rates_provided_then_rates_are_adjusted():
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert expected_retrieved_rates.rates is not None
     assert retrieved_rates.last_evaluated == expected_retrieved_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_retrieved_rates.original_rates
     assert retrieved_rates.rates_last_adjusted == expected_retrieved_rates.rates_last_adjusted
@@ -1664,7 +1683,7 @@ async def test_when_enforce_intelligent_cap_is_true_and_dispatch_hours_are_withi
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1679,6 +1698,7 @@ async def test_when_enforce_intelligent_cap_is_true_and_dispatch_hours_are_withi
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert len(retrieved_rates.rates) == len(expected_rates)
 
     number_of_intelligent_rates = 0
@@ -1735,7 +1755,7 @@ async def test_when_enforce_intelligent_cap_is_true_and_dispatch_hours_exceed_ca
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1750,6 +1770,7 @@ async def test_when_enforce_intelligent_cap_is_true_and_dispatch_hours_exceed_ca
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert len(retrieved_rates.rates) == len(expected_rates)
 
     expected_off_peak_start = expected_dispatch_start
@@ -1826,7 +1847,7 @@ async def test_when_rates_not_retrieved_then_existing_rates_returned():
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -1912,7 +1933,7 @@ async def test_when_exception_is_raised_then_existing_rates_returned_and_excepti
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2007,7 +2028,7 @@ async def test_when_rates_next_refresh_is_in_the_future_dispatches_retrieved_aft
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2024,6 +2045,8 @@ async def test_when_rates_next_refresh_is_in_the_future_dispatches_retrieved_aft
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert existing_rates.rates is not None
     assert retrieved_rates.last_evaluated == existing_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_original_rates
     assert retrieved_rates.rates_last_adjusted == current
@@ -2125,7 +2148,7 @@ async def test_when_rates_next_refresh_is_in_the_future_and_one_dispatch_result_
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2134,7 +2157,7 @@ async def test_when_rates_next_refresh_is_in_the_future_and_one_dispatch_result_
       True,
       False,
       existing_rates,
-      dispatches_result,
+      dispatches_result,  # ty: ignore[invalid-argument-type]
       fire_event,
       raise_no_active_rate=raise_no_active_tariff,
       raise_rates_empty=raise_rates_empty,
@@ -2142,6 +2165,8 @@ async def test_when_rates_next_refresh_is_in_the_future_and_one_dispatch_result_
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert existing_rates.rates is not None
     assert retrieved_rates.last_evaluated == existing_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_original_rates
     assert retrieved_rates.rates_last_adjusted == current
@@ -2243,7 +2268,7 @@ async def test_when_rates_next_refresh_is_in_the_future_started_dispatches_retri
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2260,6 +2285,8 @@ async def test_when_rates_next_refresh_is_in_the_future_started_dispatches_retri
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert existing_rates.rates is not None
     assert retrieved_rates.last_evaluated == existing_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_original_rates
     assert retrieved_rates.rates_last_adjusted == current
@@ -2359,7 +2386,7 @@ async def test_when_rates_next_refresh_is_in_the_future_dispatches_retrieved_bef
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2445,7 +2472,7 @@ async def test_when_rates_next_refresh_is_in_the_future_dispatches_retrieved_bef
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2519,7 +2546,7 @@ async def test_when_rate_is_intelligent_and_dispatches_not_available_then_existi
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2528,7 +2555,7 @@ async def test_when_rate_is_intelligent_and_dispatches_not_available_then_existi
       True,
       False,
       existing_rates,
-      dispatches_result,
+      dispatches_result,  # ty: ignore[invalid-argument-type]
       fire_event,
       raise_no_active_rate=raise_no_active_tariff,
       raise_rates_empty=raise_rates_empty,
@@ -2606,7 +2633,7 @@ async def test_when_rate_is_intelligent_and_dispatches_available_and_rates_not_r
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2623,6 +2650,8 @@ async def test_when_rate_is_intelligent_and_dispatches_available_and_rates_not_r
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert existing_rates.rates is not None
     assert retrieved_rates.last_evaluated == existing_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_original_rates
     assert retrieved_rates.rates_last_adjusted == current
@@ -2738,7 +2767,7 @@ async def test_when_rate_is_intelligent_and_one_intelligent_device_dispatches_av
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -2755,6 +2784,8 @@ async def test_when_rate_is_intelligent_and_one_intelligent_device_dispatches_av
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
+    assert existing_rates.rates is not None
     assert retrieved_rates.last_evaluated == existing_rates.last_evaluated
     assert retrieved_rates.original_rates == expected_original_rates
     assert retrieved_rates.rates_last_adjusted == current
@@ -2863,7 +2894,7 @@ async def test_when_rates_change_correctly_then_unique_rates_changed_event_fired
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -3007,7 +3038,7 @@ async def test_when_clocks_change_then_rates_are_correct(existing_rates):
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -3116,7 +3147,7 @@ async def test_when_existing_rates_is_old_but_no_rates_returned_then_rates_retri
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current,
       client,
       account_info,
@@ -3223,11 +3254,12 @@ async def test_when_existing_rates_were_retrieved_on_a_previous_day_and_same_tar
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current, client, account_info, mpan, serial_number, True, False, existing_rates, dispatches_result, fire_event
     )
 
     assert retrieved_rates is not None
+    assert retrieved_rates.rates is not None
     assert mock_api_called_count == 1
     assert requested_period_from == expected_requested_period_from
     assert requested_period_to == expected_period_to
@@ -3242,7 +3274,7 @@ async def test_when_existing_rates_were_retrieved_on_a_previous_day_and_same_tar
     assert retrieved_rates.rates[-1]["end"] == expected_period_to
 
     # Once we have the rates for the new day, we should go back to using what we have
-    next_retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    next_retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current + timedelta(minutes=REFRESH_RATE_IN_MINUTES_RATES),
       client,
       account_info,
@@ -3256,6 +3288,7 @@ async def test_when_existing_rates_were_retrieved_on_a_previous_day_and_same_tar
     )
 
     assert mock_api_called_count == 1
+    assert next_retrieved_rates is not None
     assert next_retrieved_rates.rates == retrieved_rates.rates
 
 
@@ -3305,7 +3338,7 @@ async def test_when_next_day_rates_are_not_available_then_current_day_rates_only
 
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_electricity_rates=async_mocked_get_electricity_rates):
     client = OctopusEnergyApiClient("NOT_REAL")
-    retrieved_rates: ElectricityRatesCoordinatorResult = await async_refresh_electricity_rates_data(
+    retrieved_rates: ElectricityRatesCoordinatorResult | None = await async_refresh_electricity_rates_data(
       current, client, account_info, mpan, serial_number, True, False, existing_rates, dispatches_result, fire_event
     )
 

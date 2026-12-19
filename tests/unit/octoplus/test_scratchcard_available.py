@@ -107,6 +107,7 @@ async def test_sensor_state_and_attributes_follow_coordinator():
 
   assert sensor.entity_id == "binary_sensor.octopus_energy_a_12345678_octoplus_scratchcard_available"
   assert sensor.unique_id == "octopus_energy_A-12345678_octoplus_scratchcard_available"
+  assert sensor.device_info is not None
   assert sensor.device_info["identifiers"] == {(DOMAIN, "octoplus-A-12345678")}
   assert sensor.available is True
   assert sensor.is_on is True

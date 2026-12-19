@@ -21,7 +21,7 @@ def test_when_get_applicable_dispatch_periods_called_with_no_planned_dispatches_
   mode = CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY
 
   # Act
-  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)
+  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert result == []
@@ -42,7 +42,7 @@ def test_when_get_applicable_dispatch_periods_called_with_no_started_dispatches_
   mode = CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY
 
   # Act
-  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)
+  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert result == []
@@ -55,7 +55,7 @@ def test_when_get_applicable_dispatch_periods_called_with_started_dispatches_the
   mode = CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY
 
   # Act
-  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)
+  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert len(result) == 1
@@ -113,7 +113,7 @@ def test_when_get_applicable_dispatch_periods_called_with_overlapping_dispatches
   mode = CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY
 
   # Act
-  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)
+  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert len(result) == 1
@@ -131,7 +131,7 @@ def test_when_get_applicable_dispatch_periods_called_with_adjacent_dispatches_th
   mode = CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY
 
   # Act
-  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)
+  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert len(result) == 1
@@ -149,7 +149,7 @@ def test_when_get_applicable_dispatch_periods_called_with_multiple_dispatches_th
   mode = CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY
 
   # Act
-  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)
+  result = get_applicable_dispatch_periods(planned_dispatches, started_dispatches, mode)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert len(result) == 2

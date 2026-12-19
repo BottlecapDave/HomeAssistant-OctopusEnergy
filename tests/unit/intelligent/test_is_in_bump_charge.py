@@ -47,35 +47,39 @@ async def test_when_dispatch_is_now_then_is_in_bump_charge_returns_correctly(
   # Arrange
   dispatches: list[IntelligentDispatchItem] = [
     IntelligentDispatchItem(
-      as_utc(parse_datetime("2023-06-07T10:00:00Z")),
-      as_utc(parse_datetime("2023-06-07T11:00:00Z")),
+      as_utc(parse_datetime("2023-06-07T10:00:00Z", raise_on_error=True)),
+      as_utc(parse_datetime("2023-06-07T11:00:00Z", raise_on_error=True)),
       1,
       "bump-charge",
       "home",
     ),
     IntelligentDispatchItem(
-      as_utc(parse_datetime("2023-06-07T13:00:00Z")),
-      as_utc(parse_datetime("2023-06-07T14:00:00Z")),
+      as_utc(parse_datetime("2023-06-07T13:00:00Z", raise_on_error=True)),
+      as_utc(parse_datetime("2023-06-07T14:00:00Z", raise_on_error=True)),
       1,
       "bump-charge",
       "home",
     ),
     IntelligentDispatchItem(
-      as_utc(parse_datetime("2023-06-07T16:00:00Z")),
-      as_utc(parse_datetime("2023-06-07T17:00:00Z")),
+      as_utc(parse_datetime("2023-06-07T16:00:00Z", raise_on_error=True)),
+      as_utc(parse_datetime("2023-06-07T17:00:00Z", raise_on_error=True)),
       1,
       "bump-charge",
       "home",
     ),
     IntelligentDispatchItem(
-      as_utc(parse_datetime("2023-06-07T18:00:00Z")),
-      as_utc(parse_datetime("2023-06-07T19:00:00Z")),
+      as_utc(parse_datetime("2023-06-07T18:00:00Z", raise_on_error=True)),
+      as_utc(parse_datetime("2023-06-07T19:00:00Z", raise_on_error=True)),
       1,
       "smart-charge",
       "home",
     ),
     IntelligentDispatchItem(
-      as_utc(parse_datetime("2023-06-07T20:00:00Z")), as_utc(parse_datetime("2023-06-07T21:00:00Z")), 1, None, "home"
+      as_utc(parse_datetime("2023-06-07T20:00:00Z", raise_on_error=True)),
+      as_utc(parse_datetime("2023-06-07T21:00:00Z", raise_on_error=True)),
+      1,
+      None,
+      "home",
     ),
   ]
 
