@@ -21,6 +21,7 @@ class OctopusEnergyOctoplusSavingSessionEvents(OctopusEnergyOctoplusSensor, Even
   """Sensor for displaying the upcoming saving sessions."""
 
   _attr_translation_key = "saving_sessions"
+    _unrecorded_attributes = frozenset({"available_events", "joined_events", "data_last_retrieved"})
 
   def __init__(self, hass: HomeAssistant, client: OctopusEnergyApiClient, account_id: str):
     """Init sensor."""
