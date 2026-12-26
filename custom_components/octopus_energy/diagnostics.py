@@ -21,7 +21,7 @@ from .const import (
 
   DATA_CLIENT
 )
-from .api_client import OctopusEnergyApiClient, TimeoutException
+from .api_client import OctopusEnergyApiClient, ServerException, TimeoutException
 from .heat_pump import get_mock_heat_pump_id, mock_heat_pump_status_and_configuration
 from .utils.debug_overrides import AccountDebugOverride, async_get_account_debug_override
 
@@ -79,8 +79,8 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
         try:
           consumptions = await client.async_get_electricity_consumption(account_info["electricity_meter_points"][point_index]["mpan"], account_info["electricity_meter_points"][point_index]["meters"][meter_index]["serial_number"], page_size=52)
           account_info["electricity_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = consumptions if consumptions is not None else "Not available"
-        except TimeoutException:
-          account_info["electricity_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = "timed out"
+        except (ServerException, TimeoutException):
+          account_info["electricity_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = "failed to retrieve"
 
         device_id  = account_info["electricity_meter_points"][point_index]["meters"][meter_index]["device_id"]
         if device_id is not None and device_id != "":
@@ -105,8 +105,8 @@ async def async_get_diagnostics(client: OctopusEnergyApiClient, account_id: str,
         try:
           consumptions = await client.async_get_gas_consumption(account_info["gas_meter_points"][point_index]["mprn"], account_info["gas_meter_points"][point_index]["meters"][meter_index]["serial_number"], page_size=52)
           account_info["gas_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = consumptions if consumptions is not None else "Not available"
-        except TimeoutException:
-          account_info["gas_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = "timed out"
+        except (ServerException, TimeoutException):
+          account_info["gas_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = "failed to retrieve"
 
         device_id  = account_info["gas_meter_points"][point_index]["meters"][meter_index]["device_id"]
         if device_id is not None and device_id != "":
