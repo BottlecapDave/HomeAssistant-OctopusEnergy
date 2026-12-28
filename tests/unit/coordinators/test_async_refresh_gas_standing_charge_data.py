@@ -349,3 +349,72 @@ async def test_when_previous_standing_charge_is_current_but_different_tariff_cod
     assert retrieved_standing_charge.standing_charge == expected_standing_charge
 
     assert mock_api_called == True
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("existing_end",[
+  (None),
+  (period_to + timedelta(days=30)),
+])
+async def test_when_previous_standing_charge_was_retrieved_before_today_then_data_is_retrieved(existing_end):
+  expected_standing_charge = {
+    "start": period_from,
+    "end": None,
+    "value_inc_vat": 0.30,
+    "tariff_code": tariff_code
+  }
+  mock_api_called = False
+  async def async_mocked_get_gas_standing_charge(*args, **kwargs):
+    nonlocal mock_api_called
+    mock_api_called = True
+    return expected_standing_charge
+  
+  account_info = get_account_info()
+  existing_standing_charge = GasStandingChargeCoordinatorResult(period_from - timedelta(minutes=30), 1, { "start": period_from - timedelta(days=30), "end": existing_end, "value_inc_vat": 2, "tariff_code": tariff_code })
+  
+  with mock.patch.multiple(OctopusEnergyApiClient, async_get_gas_standing_charge=async_mocked_get_gas_standing_charge):
+    client = OctopusEnergyApiClient("NOT_REAL")
+    retrieved_standing_charge: GasStandingChargeCoordinatorResult = await async_refresh_gas_standing_charges_data(
+      current,
+      client,
+      account_info,
+      mprn,
+      serial_number,
+      existing_standing_charge
+    )
+
+    assert retrieved_standing_charge is not None
+    assert retrieved_standing_charge.last_evaluated == current
+    assert retrieved_standing_charge.last_retrieved == current
+    assert retrieved_standing_charge.standing_charge == expected_standing_charge
+
+    assert mock_api_called == True
+
+@pytest.mark.asyncio
+async def test_when_standing_charge_has_no_end_then_data_is_retrieved_once_a_day():
+  mock_api_calls = []
+  async def async_mocked_get_gas_standing_charge(*args, **kwargs):
+    mock_api_calls.append(args[3])
+    return {
+      "start": period_from - timedelta(days=30),
+      "end": None,
+      "value_inc_vat": 0.30,
+      "tariff_code": tariff_code
+    }
+  
+  account_info = get_account_info()
+  
+  with mock.patch.multiple(OctopusEnergyApiClient, async_get_gas_standing_charge=async_mocked_get_gas_standing_charge):
+    client = OctopusEnergyApiClient("NOT_REAL")
+    result = None
+    # Refresh every minute for three days, like the coordinator does
+    for minute in range(3 * 24 * 60):
+      result = await async_refresh_gas_standing_charges_data(
+        period_from + timedelta(minutes=minute),
+        client,
+        account_info,
+        mprn,
+        serial_number,
+        result
+      )
+
+  assert mock_api_calls == [period_from, period_from + timedelta(days=1), period_from + timedelta(days=2)]
