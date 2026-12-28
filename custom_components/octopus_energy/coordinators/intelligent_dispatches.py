@@ -19,6 +19,7 @@ from ..const import (
   DATA_INTELLIGENT_DISPATCHES,
   DATA_INTELLIGENT_DISPATCHES_COORDINATOR,
   INTELLIGENT_SOURCE_BUMP_CHARGE_OPTIONS,
+  INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS,
   REFRESH_RATE_IN_MINUTES_INTELLIGENT,
 )
 
@@ -202,9 +203,10 @@ async def async_retrieve_intelligent_dispatches(
 
       dispatches = None
       raised_exception = None
-      if has_intelligent_tariff(current, account_info) and intelligent_device is not None:
+      is_storage_heaters = intelligent_device is not None and intelligent_device.device_type == INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS
+      if (has_intelligent_tariff(current, account_info) or is_storage_heaters) and intelligent_device is not None:
         try:
-          dispatches = await client.async_get_intelligent_dispatches(account_id, intelligent_device.id)
+          dispatches = await client.async_get_intelligent_dispatches(account_id, intelligent_device.id, include_completed_dispatches=is_storage_heaters == False)
 
           if dispatches is not None:
             _LOGGER.debug(f'Intelligent dispatches retrieved for account {account_id}')

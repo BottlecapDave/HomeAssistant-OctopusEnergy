@@ -6,7 +6,7 @@ from homeassistant.util.dt import (utcnow, parse_datetime)
 
 from ..utils import get_active_tariff
 
-from ..const import CONFIG_MAIN_INTELLIGENT_RATE_MODE_PLANNED_AND_STARTED_DISPATCHES, CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES, INTELLIGENT_SOURCE_BUMP_CHARGE_OPTIONS, INTELLIGENT_SOURCE_SMART_CHARGE_OPTIONS, REFRESH_RATE_IN_MINUTES_INTELLIGENT
+from ..const import CONFIG_MAIN_INTELLIGENT_RATE_MODE_PLANNED_AND_STARTED_DISPATCHES, CONFIG_MAIN_INTELLIGENT_RATE_MODE_STARTED_DISPATCHES_ONLY, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES, INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS, INTELLIGENT_SOURCE_BUMP_CHARGE_OPTIONS, INTELLIGENT_SOURCE_SMART_CHARGE_OPTIONS, REFRESH_RATE_IN_MINUTES_INTELLIGENT
 
 from ..storage.intelligent_dispatches_history import IntelligentDispatchesHistory, IntelligentDispatchesHistoryItem
 from ..api_client.intelligent_dispatches import IntelligentDispatchItem, IntelligentDispatches, SimpleIntelligentDispatchItem
@@ -481,7 +481,12 @@ FULLY_SUPPORTED_INTELLIGENT_PROVIDERS = [
   "VOLKSWAGEN"
 ]
 
-def get_intelligent_features(provider: str) -> IntelligentFeatures:
+def get_intelligent_features(provider: str, device_type: str = None) -> IntelligentFeatures:
+  if device_type == INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS:
+    # Snug storage heaters only expose planned dispatches and the current state. The
+    # charging controls (bump charge, charge limit, ready time) apply to EV chargers.
+    return IntelligentFeatures(False, False, False, True, False, False, True)
+
   normalised_provider = provider.upper() if provider is not None else None
   if normalised_provider == "OHME":
     return IntelligentFeatures(False, False, False, False, False, False, False)
@@ -498,6 +503,8 @@ def device_type_to_friendly_string(device_type: str) -> str:
     return "Electric Vehicle Charger"
   elif device_type == INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES:
     return "Electric Vehicle"
+  elif device_type == INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS:
+    return "Storage Heaters"
   else:
     return device_type
 

@@ -148,6 +148,7 @@ from .const import (
   CONFIG_MAIN_GAS_PRICE_CAP,
 
   DATA_ELECTRICITY_RATES_COORDINATOR_KEY,
+  INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS,
   DATA_CLIENT,
   DATA_ACCOUNT,
   REPAIR_FREE_ELECTRICITY_SENSORS_REMOVAL,
@@ -333,14 +334,15 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
     if intelligent_dispatches_coordinator is not None:
       entities.append(OctopusEnergyIntelligentDispatchesDataLastRetrieved(hass, intelligent_dispatches_coordinator, account_id, intelligent_device))
 
-      intelligent_features = get_intelligent_features(intelligent_device.provider)
+      intelligent_features = get_intelligent_features(intelligent_device.provider, intelligent_device.device_type)
       if intelligent_features.current_state_supported:
         entities.append(OctopusEnergyIntelligentCurrentState(hass, intelligent_dispatches_coordinator, intelligent_device, account_id))
 
       if intelligent_features.planned_dispatches_supported:
         entities.append(OctopusEnergyIntelligentChargeCapHours(hass, intelligent_dispatches_coordinator, intelligent_device, account_id))
 
-      entities.append(OctopusEnergyIntelligentStateOfCharge(hass, intelligent_dispatches_coordinator, intelligent_device, account_id))
+      if intelligent_device.device_type != INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS:
+        entities.append(OctopusEnergyIntelligentStateOfCharge(hass, intelligent_dispatches_coordinator, intelligent_device, account_id))
 
     intelligent_settings_coordinator = hass.data[DOMAIN][account_id][DATA_INTELLIGENT_SETTINGS_COORDINATOR.format(intelligent_device.id)] if DATA_INTELLIGENT_SETTINGS_COORDINATOR.format(intelligent_device.id) in hass.data[DOMAIN][account_id] else None
     if intelligent_settings_coordinator is not None:

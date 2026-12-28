@@ -40,6 +40,7 @@ from .const import (
   DATA_ACCOUNT,
   INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
   INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES,
+  INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -131,7 +132,7 @@ def get_intelligent_entities(hass, account_id: str, config: dict):
 
   for intelligent_device in intelligent_devices:
 
-    if intelligent_device.device_type == INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES or intelligent_device.device_type == INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS:
+    if intelligent_device.device_type == INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES or intelligent_device.device_type == INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS or intelligent_device.device_type == INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS:
 
       platform = entity_platform.async_get_current_platform()
       if (manually_refresh_dispatches):

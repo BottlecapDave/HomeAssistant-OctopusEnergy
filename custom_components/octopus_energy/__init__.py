@@ -639,7 +639,7 @@ async def async_register_intelligent_devices(hass, config: dict, now: datetime, 
     else:
       hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DISPATCHES][intelligent_device.id] = None
 
-    intelligent_features = get_intelligent_features(intelligent_device.provider)  if intelligent_device is not None else None
+    intelligent_features = get_intelligent_features(intelligent_device.provider, intelligent_device.device_type)  if intelligent_device is not None else None
     if intelligent_features is not None:
       # Delete legacy issue
       ir.async_delete_issue(hass, DOMAIN, REPAIR_UNKNOWN_INTELLIGENT_PROVIDER.format(intelligent_device.provider))

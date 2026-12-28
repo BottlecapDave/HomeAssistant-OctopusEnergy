@@ -9,7 +9,7 @@ from datetime import (datetime, timedelta, time, timezone)
 
 from homeassistant.util.dt import (as_utc, now, as_local, parse_datetime, parse_date)
 
-from ..const import ACCOUNT_BALANCE_TRANSACTIONS_TO_RETRIEVE, INTEGRATION_VERSION, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS
+from ..const import ACCOUNT_BALANCE_TRANSACTIONS_TO_RETRIEVE, INTEGRATION_VERSION, INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS, INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS
 
 from ..utils import (
   is_day_night_tariff,
@@ -177,6 +177,21 @@ intelligent_dispatches_query = '''query {{
       location
 		}}
 	}}
+}}'''
+
+intelligent_dispatches_query_no_completed = '''query {{
+  devices(accountNumber: "{account_id}", deviceId: "{device_id}") {{
+		id
+    status {{
+      currentState
+    }}
+  }}
+  flexPlannedDispatches(deviceId:"{device_id}") {{
+    start
+    end
+    type
+    energyAddedKwh
+  }}
 }}'''
 
 intelligent_device_query = '''query {{
@@ -1969,7 +1984,7 @@ class OctopusEnergyApiClient:
         _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
         raise TimeoutException()
   
-  async def async_get_intelligent_dispatches(self, account_id: str, device_id: str):
+  async def async_get_intelligent_dispatches(self, account_id: str, device_id: str, include_completed_dispatches: bool = True):
     """Get the user's intelligent dispatches"""
     await self.async_refresh_token()
 
@@ -1977,7 +1992,8 @@ class OctopusEnergyApiClient:
       request_context = "intelligent-dispatches"
       client = await self._create_client_session()
       url = f'{self._base_url}/v1/graphql/'
-      payload = { "query": intelligent_dispatches_query.format(account_id=account_id, device_id=device_id) }
+      query = intelligent_dispatches_query if include_completed_dispatches else intelligent_dispatches_query_no_completed
+      payload = { "query": query.format(account_id=account_id, device_id=device_id) }
       headers = { "Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context }
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url, accepted_error_codes=['KT-CT-4340'])
@@ -2281,11 +2297,11 @@ class OctopusEnergyApiClient:
           devices: list = response_body["data"]["devices"]
 
           for device in devices:
-            if (device["deviceType"] != "ELECTRIC_VEHICLES" or device["status"]["currentState"] in non_live_intelligent_device_states):
+            if (device["deviceType"] not in ["ELECTRIC_VEHICLES", INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS] or device["status"]["currentState"] in non_live_intelligent_device_states):
               continue
 
-            make = device["make"]
-            model = device["model"]
+            make = device.get("make")
+            model = device.get("model")
             vehicleBatterySizeInKwh = None
             chargePointPowerInKw = None
             device_type = device["__typename"]
@@ -2302,6 +2318,9 @@ class OctopusEnergyApiClient:
                           break
 
                     break
+            elif device_type == "SmartFlexStorageHeaters":
+              # Storage heaters have no make or model, just the device type
+              pass
             elif device_type == "SmartFlexVehicle":
               if "electricVehicles" in response_body["data"] and response_body["data"]["electricVehicles"] is not None:
                 for charger in response_body["data"]["electricVehicles"]:
