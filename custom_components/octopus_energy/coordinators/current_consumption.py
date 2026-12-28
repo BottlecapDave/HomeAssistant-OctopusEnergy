@@ -1,6 +1,8 @@
 from datetime import (datetime, timedelta)
 import logging
 
+from aiohttp import ClientConnectorDNSError
+
 from homeassistant.util.dt import (now)
 from homeassistant.helpers.update_coordinator import (
   DataUpdateCoordinator
@@ -41,7 +43,13 @@ async def async_get_live_consumption(
         _LOGGER.debug(f'Retrieved current consumption data for {device_id}; period_from: {period_from}; period_to: {period_to}; length: {len(data)}; last_from: {data[-1]["start"] if len(data) > 0 else None}')
         return CurrentConsumptionCoordinatorResult(current_date, 1, refresh_rate_in_minutes, data)
     except Exception as e:
-      if isinstance(e, ApiException) == False:
+      if isinstance(e, ClientConnectorDNSError):
+        current_day = current_date.date()
+        previous_day = previous_consumption.last_evaluated.date() if previous_consumption is not None else None
+        if (previous_consumption is None or not previous_consumption.data or
+            previous_day != current_day):
+          raise
+      elif isinstance(e, ApiException) == False:
         raise
 
       result: CurrentConsumptionCoordinatorResult = None

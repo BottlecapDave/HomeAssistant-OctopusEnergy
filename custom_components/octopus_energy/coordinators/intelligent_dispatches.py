@@ -2,6 +2,8 @@ import logging
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
+from aiohttp import ClientConnectorDNSError
+
 from homeassistant.util.dt import (utcnow)
 from homeassistant.helpers.update_coordinator import (
   DataUpdateCoordinator
@@ -211,7 +213,14 @@ async def async_retrieve_intelligent_dispatches(
           else:
             raised_exception = "Failed to retrieve intelligent dispatches found for account {account_id}"
         except Exception as e:
-          if isinstance(e, ApiException) == False:
+          if isinstance(e, ClientConnectorDNSError):
+            cached_dispatches = existing_intelligent_dispatches_result.dispatches if existing_intelligent_dispatches_result is not None else None
+            if (cached_dispatches is None or cached_dispatches.current_state != "SMART_CONTROL_OFF" or
+                cached_dispatches.planned is None or cached_dispatches.started is None or
+                cached_dispatches.started_actual is None or cached_dispatches.completed is None or
+                cached_dispatches.planned or cached_dispatches.started or cached_dispatches.started_actual or cached_dispatches.completed):
+              raise
+          elif isinstance(e, ApiException) == False:
             raise
           
           raised_exception=e
