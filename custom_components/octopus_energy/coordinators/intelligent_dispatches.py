@@ -302,15 +302,23 @@ async def async_refresh_intelligent_dispatches(
       # If we haven't refreshed recently, then we can't accurately process started dispatches
       return result
     
+    # Storage heaters don't report SMART_CONTROL_IN_PROGRESS while charging (their currentState
+    # stays SMART_CONTROL_NOT_AVAILABLE), so treat them as in progress whenever a dispatch is
+    # running. Without this, past dispatch windows never land in started/started_actual and the
+    # rates for those half hours are not corrected once the dispatch drops out of plannedDispatches.
+    dispatch_state = result.dispatches.current_state
+    if intelligent_device is not None and intelligent_device.device_type == INTELLIGENT_DEVICE_KIND_STORAGE_HEATERS:
+      dispatch_state = "SMART_CONTROL_IN_PROGRESS"
+
     result.dispatches.started = merge_started_dispatches(current,
-                                                         result.dispatches.current_state,
+                                                         dispatch_state,
                                                          existing_intelligent_dispatches_result.dispatches.started 
                                                          if existing_intelligent_dispatches_result is not None and existing_intelligent_dispatches_result.dispatches is not None and existing_intelligent_dispatches_result.dispatches.started is not None
                                                          else [],
                                                          result.dispatches.planned)
 
     result.dispatches.started_actual = merge_started_actual_dispatches(current,
-                                                                       result.dispatches.current_state,
+                                                                       dispatch_state,
                                                                        existing_intelligent_dispatches_result.dispatches.started_actual
                                                                        if existing_intelligent_dispatches_result is not None and existing_intelligent_dispatches_result.dispatches is not None and existing_intelligent_dispatches_result.dispatches.started_actual is not None
                                                                        else [],
