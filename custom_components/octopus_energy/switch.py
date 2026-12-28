@@ -49,7 +49,7 @@ async def async_setup_intelligent_sensors(hass, config, async_add_entities):
   intelligent_devices: list[IntelligentDevice] = intelligent_result.devices if intelligent_result is not None else []
 
   for intelligent_device in intelligent_devices:
-    intelligent_features = get_intelligent_features(intelligent_device.provider)
+    intelligent_features = get_intelligent_features(intelligent_device.provider, intelligent_device.device_type)
     settings_coordinator = hass.data[DOMAIN][account_id][DATA_INTELLIGENT_SETTINGS_COORDINATOR.format(intelligent_device.id)]
     dispatches_coordinator = hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DISPATCHES_COORDINATOR.format(intelligent_device.id)]
 

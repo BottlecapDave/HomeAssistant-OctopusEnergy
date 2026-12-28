@@ -12,8 +12,8 @@ class IntelligentDeviceCapability(BaseModel):
 class IntelligentDevice(BaseModel):
   id: str
   provider: str
-  make: str
-  model: str
+  make: str | None = None
+  model: str | None = None
   vehicleBatterySizeInKwh: float | None
   chargePointPowerInKw: float | None
   device_type: str

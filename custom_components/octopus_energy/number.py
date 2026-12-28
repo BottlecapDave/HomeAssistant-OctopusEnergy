@@ -49,7 +49,7 @@ async def async_setup_intelligent_sensors(hass, config):
 
   for intelligent_device in intelligent_devices:
 
-    intelligent_features = get_intelligent_features(intelligent_device.provider)
+    intelligent_features = get_intelligent_features(intelligent_device.provider, intelligent_device.device_type)
     settings_coordinator = hass.data[DOMAIN][account_id][DATA_INTELLIGENT_SETTINGS_COORDINATOR.format(intelligent_device.id)]
 
     if intelligent_features.charge_limit_supported == True:

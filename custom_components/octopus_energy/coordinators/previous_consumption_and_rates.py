@@ -314,7 +314,9 @@ async def async_fetch_consumption_and_rates(
                                                     item.dispatches.started,
                                                     item.dispatches.started_actual,
                                                     intelligent_rate_mode,
-                                                    enforce_cap=True)
+                                                    # The 6 hour cap is an Intelligent tariff rule; Snug has its own
+                                                    # fair use policy, so don't drop its dispatch half hours.
+                                                    enforce_cap=is_intelligent_product(tariff.product))
             
                 _LOGGER.debug(f"Rates adjusted: {rate_data}; device id: {key} dispatches: {item.dispatches.to_dict()}")
         else:
