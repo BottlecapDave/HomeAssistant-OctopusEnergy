@@ -50,9 +50,13 @@ async def async_refresh_electricity_standing_charges_data(
       _LOGGER.info(existing_standing_charges_result.standing_charge if existing_standing_charges_result is not None else None)
 
       last_retrieved = None
+      # Standing charges can change after we've cached them without the tariff code changing (e.g. a price change that's
+      # published after we've retrieved them, which leaves our cached charge without an end). Therefore we only use our
+      # cached charge for the day it was retrieved.
       if (existing_standing_charges_result is not None and
           existing_standing_charges_result.standing_charge is not None and
           existing_standing_charges_result.standing_charge["tariff_code"] == tariff.code and
+          existing_standing_charges_result.last_retrieved >= period_from and
           (existing_standing_charges_result.standing_charge["start"] is None or existing_standing_charges_result.standing_charge["start"] <= period_from) and
           (existing_standing_charges_result.standing_charge["end"] is None or existing_standing_charges_result.standing_charge["end"] >= period_to)):
         _LOGGER.info('Current standing charges cover the requested period, so using previously retrieved standing charges')
