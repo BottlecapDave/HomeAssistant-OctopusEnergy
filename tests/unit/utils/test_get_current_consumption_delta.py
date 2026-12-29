@@ -1,7 +1,8 @@
-from datetime import (datetime)
+from datetime import datetime
 import pytest
 
 from custom_components.octopus_energy.utils.consumption import get_current_consumption_delta
+
 
 @pytest.mark.asyncio
 async def test_when_previous_updated_is_none_then_none_returned():
@@ -12,10 +13,13 @@ async def test_when_previous_updated_is_none_then_none_returned():
   current_total_consumption = 35.9
 
   # Act
-  consumption_delta = get_current_consumption_delta(current_datetime, current_total_consumption, previous_updated, previous_total_consumption)
+  consumption_delta = get_current_consumption_delta(
+    current_datetime, current_total_consumption, previous_updated, previous_total_consumption
+  )
 
   # Assert
   assert consumption_delta is None
+
 
 @pytest.mark.asyncio
 async def test_when_previous_updated_is_different_date_then_total_returned():
@@ -26,10 +30,13 @@ async def test_when_previous_updated_is_different_date_then_total_returned():
   current_total_consumption = 35.9
 
   # Act
-  consumption_delta = get_current_consumption_delta(current_datetime, current_total_consumption, previous_updated, previous_total_consumption)
+  consumption_delta = get_current_consumption_delta(
+    current_datetime, current_total_consumption, previous_updated, previous_total_consumption
+  )
 
   # Assert
   assert consumption_delta == current_total_consumption
+
 
 @pytest.mark.asyncio
 async def test_when_previous_total_consumption_is_none_then_none_returned():
@@ -40,10 +47,13 @@ async def test_when_previous_total_consumption_is_none_then_none_returned():
   current_total_consumption = 35.9
 
   # Act
-  consumption_delta = get_current_consumption_delta(current_datetime, current_total_consumption, previous_updated, previous_total_consumption)
+  consumption_delta = get_current_consumption_delta(
+    current_datetime, current_total_consumption, previous_updated, previous_total_consumption
+  )
 
   # Assert
   assert consumption_delta is None
+
 
 @pytest.mark.asyncio
 async def test_when_previous_updated_is_same_date_then_delta_returned():
@@ -54,7 +64,9 @@ async def test_when_previous_updated_is_same_date_then_delta_returned():
   current_total_consumption = 35.9
 
   # Act
-  consumption_delta = get_current_consumption_delta(current_datetime, current_total_consumption, previous_updated, previous_total_consumption)
+  consumption_delta = get_current_consumption_delta(
+    current_datetime, current_total_consumption, previous_updated, previous_total_consumption
+  )
 
   # Assert
   assert consumption_delta == (current_total_consumption - previous_total_consumption)

@@ -1,15 +1,19 @@
 from datetime import datetime, timedelta
 import pytest
-import mock
+from unittest import mock
 
 from custom_components.octopus_energy.const import REPAIR_INTELLIGENT_DEVICE_REMOVED
 from custom_components.octopus_energy.api_client import OctopusEnergyApiClient
 from custom_components.octopus_energy.api_client.intelligent_device import IntelligentDevice
-from custom_components.octopus_energy.coordinators.intelligent_device import IntelligentDeviceCoordinatorResult, async_refresh_devices
+from custom_components.octopus_energy.coordinators.intelligent_device import (
+  IntelligentDeviceCoordinatorResult,
+  async_refresh_devices,
+)
 from custom_components.octopus_energy.utils.repairs import safe_repair_key
 
 current = datetime.strptime("2023-07-14T10:30:01+01:00", "%Y-%m-%dT%H:%M:%S%z")
 account_id = "A-XXXXXX"
+
 
 def get_device(device_id: str):
   return IntelligentDevice(
@@ -20,15 +24,21 @@ def get_device(device_id: str):
     vehicleBatterySizeInKwh=75.0,
     chargePointPowerInKw=7.4,
     device_type="ELECTRIC_VEHICLES",
-    capabilities=None
+    capabilities=None,
   )
 
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("retrieved_device_ids", [
-  [],
-  ["device-2"],
-])
-async def test_when_device_is_no_longer_returned_then_removed_repair_is_raised_for_that_device(retrieved_device_ids: list[str]):
+@pytest.mark.parametrize(
+  "retrieved_device_ids",
+  [
+    [],
+    ["device-2"],
+  ],
+)
+async def test_when_device_is_no_longer_returned_then_removed_repair_is_raised_for_that_device(
+  retrieved_device_ids: list[str],
+):
   # Arrange
   retrieved_devices = [get_device(device_id) for device_id in retrieved_device_ids]
   current_devices = [get_device("device-1")] + retrieved_devices
@@ -41,13 +51,7 @@ async def test_when_device_is_no_longer_returned_then_removed_repair_is_raised_f
   with mock.patch.multiple(OctopusEnergyApiClient, async_get_intelligent_devices=async_mocked_get_intelligent_devices):
     with mock.patch("custom_components.octopus_energy.coordinators.intelligent_device.ir") as issue_registry:
       result = await async_refresh_devices(
-        None,
-        current,
-        OctopusEnergyApiClient("NOT_REAL"),
-        account_id,
-        current_devices,
-        False,
-        previous_request
+        None, current, OctopusEnergyApiClient("NOT_REAL"), account_id, current_devices, False, previous_request
       )
 
   # Assert

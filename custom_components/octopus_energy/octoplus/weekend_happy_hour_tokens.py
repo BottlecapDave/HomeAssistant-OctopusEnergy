@@ -1,20 +1,15 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.components.sensor import (
-  RestoreSensor,
-  SensorStateClass
-)
+from homeassistant.components.sensor import RestoreSensor, SensorStateClass
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from ..coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 from ..utils.attributes import dict_to_typed_dict
@@ -22,7 +17,12 @@ from .base import OctopusEnergyOctoplusSensor
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyOctoplusWeekendHappyHourTokens(OctopusEnergyOctoplusSensor, CoordinatorEntity, RestoreSensor):
+
+class OctopusEnergyOctoplusWeekendHappyHourTokens(
+  OctopusEnergyOctoplusSensor,
+  CoordinatorEntity[DataUpdateCoordinator[PowerUpDownSessionsCoordinatorResult]],
+  RestoreSensor,
+):
   """Sensor for determining the weekend happy hour token balance"""
 
   def __init__(self, hass: HomeAssistant, coordinator, account_id: str):
@@ -67,7 +67,9 @@ class OctopusEnergyOctoplusWeekendHappyHourTokens(OctopusEnergyOctoplusSensor, C
 
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: PowerUpDownSessionsCoordinatorResult = self.coordinator.data if self.coordinator is not None else None
+    result: PowerUpDownSessionsCoordinatorResult | None = (
+      self.coordinator.data if self.coordinator is not None else None
+    )
     if result is not None and result.token_balance is not None:
       self._state = int(result.token_balance)
 
@@ -84,4 +86,4 @@ class OctopusEnergyOctoplusWeekendHappyHourTokens(OctopusEnergyOctoplusSensor, C
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
 
-      _LOGGER.debug(f'Restored OctopusEnergyOctoplusWeekendHappyHourTokens state: {self._state}')
+      _LOGGER.debug(f"Restored OctopusEnergyOctoplusWeekendHappyHourTokens state: {self._state}")

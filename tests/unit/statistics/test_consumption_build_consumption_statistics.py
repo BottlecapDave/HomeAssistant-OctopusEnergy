@@ -1,9 +1,10 @@
 import pytest
 from datetime import datetime
 
-from unit import (create_consumption_data, create_rate_data)
+from unit import create_consumption_data, create_rate_data
 
 from custom_components.octopus_energy.statistics import build_consumption_statistics
+
 
 @pytest.mark.asyncio
 async def test_when_target_rate_specified_then_statistics_restricted():
@@ -12,20 +13,13 @@ async def test_when_target_rate_specified_then_statistics_restricted():
   period_to = datetime.strptime("2022-03-01T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   current = datetime.strptime("2022-02-28T00:00:01Z", "%Y-%m-%dT%H:%M:%S%z")
   consumptions = create_consumption_data(period_from, period_to, False, "start", "end")
-  consumption_key = 'consumption'
+  consumption_key = "consumption"
   latest_total_sum = 2
   target_rate = 4
   rates = create_rate_data(period_from, period_to, [2, target_rate])
 
   # Act
-  result = build_consumption_statistics(
-    current,
-    consumptions,
-    rates,
-    consumption_key,
-    latest_total_sum,
-    2
-  )
+  result = build_consumption_statistics(current, consumptions, rates, consumption_key, latest_total_sum, 2)
 
   # Assert
   assert result is not None
@@ -39,7 +33,7 @@ async def test_when_target_rate_specified_then_statistics_restricted():
     if index % 2 != 0:
       expected_sum += consumptions[index]["consumption"]
       expected_state += consumptions[index]["consumption"]
-      
+
     expected_start = consumptions[index]["start"].replace(minute=0, second=0, microsecond=0)
 
     if index % 2 == 1:
@@ -55,6 +49,7 @@ async def test_when_target_rate_specified_then_statistics_restricted():
       assert "state" in item
       assert item["state"] == expected_state
 
+
 @pytest.mark.asyncio
 async def test_when_target_rate_not_specified_then_statistics_not_restricted():
   # Arrange
@@ -63,17 +58,11 @@ async def test_when_target_rate_not_specified_then_statistics_not_restricted():
   current = datetime.strptime("2022-02-28T00:00:01Z", "%Y-%m-%dT%H:%M:%S%z")
   consumptions = create_consumption_data(period_from, period_to, False, "start", "end")
   rates = create_rate_data(period_from, period_to, [2, 4])
-  consumption_key = 'consumption'
+  consumption_key = "consumption"
   latest_total_sum = 3
 
   # Act
-  result = build_consumption_statistics(
-    current,
-    consumptions,
-    rates,
-    consumption_key,
-    latest_total_sum
-  )
+  result = build_consumption_statistics(current, consumptions, rates, consumption_key, latest_total_sum)
 
   # Assert
   assert result is not None

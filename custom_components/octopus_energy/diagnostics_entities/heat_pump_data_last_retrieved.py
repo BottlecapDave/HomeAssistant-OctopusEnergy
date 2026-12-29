@@ -2,6 +2,7 @@ from .base import OctopusEnergyBaseDataLastRetrieved
 from ..heat_pump.base import BaseOctopusEnergyHeatPumpSensor
 from ..api_client.heat_pump import HeatPump
 
+
 class OctopusEnergyHeatPumpDataLastRetrieved(BaseOctopusEnergyHeatPumpSensor, OctopusEnergyBaseDataLastRetrieved):
   """Sensor for displaying the last time the heat pump data was last retrieved."""
 
@@ -16,7 +17,7 @@ class OctopusEnergyHeatPumpDataLastRetrieved(BaseOctopusEnergyHeatPumpSensor, Oc
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._heat_pump_id}_heat_pump_data_last_retrieved"
-    
+
   @property
   def name(self):
     """Name of the sensor."""

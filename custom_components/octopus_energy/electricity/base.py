@@ -6,10 +6,13 @@ from ..const import (
   DOMAIN,
 )
 
+
 class OctopusEnergyElectricitySensor:
   _unrecorded_attributes = frozenset({"data_last_retrieved"})
+  # Provided by the concrete entity class this is mixed into
+  unique_id: str | None
 
-  def __init__(self, hass: HomeAssistant, meter, point, entity_domain = "sensor"):
+  def __init__(self, hass: HomeAssistant, meter, point, entity_domain="sensor"):
     """Init sensor"""
     self._point = point
     self._meter = meter
@@ -26,7 +29,7 @@ class OctopusEnergyElectricitySensor:
       "mpan": self._mpan,
       "serial_number": self._serial_number,
       "is_export": self._is_export,
-      "is_smart_meter": self._is_smart_meter
+      "is_smart_meter": self._is_smart_meter,
     }
 
     self.entity_id = generate_entity_id(entity_domain + ".{}", self.unique_id, hass=hass)
@@ -38,5 +41,5 @@ class OctopusEnergyElectricitySensor:
       connections=set(),
       manufacturer=self._meter["manufacturer"],
       model=self._meter["model"],
-      sw_version=self._meter["firmware"]
+      sw_version=self._meter["firmware"],
     )
