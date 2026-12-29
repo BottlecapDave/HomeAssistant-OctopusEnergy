@@ -7,16 +7,19 @@ from ..const import (
   CONFIG_COST_TRACKER_MPAN,
   CONFIG_COST_TRACKER_NAME,
   CONFIG_COST_TRACKER_WEEKDAY_RESET,
-  REGEX_ENTITY_NAME
+  REGEX_ENTITY_NAME,
 )
+
 
 def build_cost_tracker_unique_id(account_id: str, target_entity_id: str, target_mpan: str) -> str:
   return f"octopus_energy_ct_{account_id}_{target_entity_id}_{target_mpan}"
+
 
 async def async_migrate_cost_tracker_config(version: int, data: {}, config_entry):
   new_data = {**data}
 
   return new_data
+
 
 def validate_cost_tracker_config(data, account_info, now):
   errors = {}
@@ -26,7 +29,7 @@ def validate_cost_tracker_config(data, account_info, now):
     errors[CONFIG_COST_TRACKER_NAME] = "invalid_tracker_name"
 
   meter_tariffs = get_electricity_meter_tariffs(account_info, now)
-  if (data[CONFIG_COST_TRACKER_MPAN] not in meter_tariffs):
+  if data[CONFIG_COST_TRACKER_MPAN] not in meter_tariffs:
     errors[CONFIG_COST_TRACKER_MPAN] = "invalid_mpan"
 
   # For some reason int type isn't working properly - reporting user input malformed
@@ -38,10 +41,12 @@ def validate_cost_tracker_config(data, account_info, now):
       else:
         data[CONFIG_COST_TRACKER_WEEKDAY_RESET] = int(data[CONFIG_COST_TRACKER_WEEKDAY_RESET])
 
-    if (data[CONFIG_COST_TRACKER_WEEKDAY_RESET] < 0 or data[CONFIG_COST_TRACKER_WEEKDAY_RESET] > 6):
+    if data[CONFIG_COST_TRACKER_WEEKDAY_RESET] < 0 or data[CONFIG_COST_TRACKER_WEEKDAY_RESET] > 6:
       errors[CONFIG_COST_TRACKER_WEEKDAY_RESET] = "invalid_week_day"
 
-  if (CONFIG_COST_TRACKER_MONTH_DAY_RESET in data and (data[CONFIG_COST_TRACKER_MONTH_DAY_RESET] < 1 or data[CONFIG_COST_TRACKER_MONTH_DAY_RESET] > 28)):
+  if CONFIG_COST_TRACKER_MONTH_DAY_RESET in data and (
+    data[CONFIG_COST_TRACKER_MONTH_DAY_RESET] < 1 or data[CONFIG_COST_TRACKER_MONTH_DAY_RESET] > 28
+  ):
     errors[CONFIG_COST_TRACKER_MONTH_DAY_RESET] = "invalid_month_day"
 
   return errors

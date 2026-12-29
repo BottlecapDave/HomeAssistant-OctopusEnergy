@@ -5,6 +5,7 @@ from ..api_client.intelligent_device import IntelligentDevice
 
 _LOGGER = logging.getLogger(__name__)
 
+
 async def async_load_cached_intelligent_devices(hass, account_id: str) -> list[IntelligentDevice]:
   store = storage.Store(hass, "1", f"octopus_energy.{account_id}_intelligent_devices")
 
@@ -19,7 +20,8 @@ async def async_load_cached_intelligent_devices(hass, account_id: str) -> list[I
       return devices
   except:
     return []
-  
+
+
 async def async_save_cached_intelligent_devices(hass, account_id: str, intelligent_devices: list[IntelligentDevice]):
   if intelligent_devices is not None:
     store = storage.Store(hass, "1", f"octopus_energy.{account_id}_intelligent_devices")

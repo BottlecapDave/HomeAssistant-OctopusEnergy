@@ -4,17 +4,17 @@ import pytest
 
 from homeassistant.util.dt import now
 
-from custom_components.octopus_energy.api_client import (
-  AuthenticationException,
-  OctopusEnergyApiClient,
-  ServerException
+from custom_components.octopus_energy.api_client import AuthenticationException, OctopusEnergyApiClient, ServerException
+
+fetch_token_target = (
+  "custom_components.octopus_energy.api_client.OctopusEnergyApiClient._OctopusEnergyApiClient__async_fetch_token"
 )
 
-fetch_token_target = "custom_components.octopus_energy.api_client.OctopusEnergyApiClient._OctopusEnergyApiClient__async_fetch_token"
 
 def set_token_as_retrieved(client: OctopusEnergyApiClient):
   client._graphql_token = "test-token"
   client._graphql_expiration = now() + timedelta(hours=1)
+
 
 @pytest.mark.asyncio
 async def test_when_token_retrieval_fails_with_server_exception_then_cooldown_is_set():
@@ -30,6 +30,7 @@ async def test_when_token_retrieval_fails_with_server_exception_then_cooldown_is
   assert client._token_retrieval_failures == 1
   assert client._token_retrieval_cooldown_until is not None
   assert client._token_retrieval_cooldown_until > now()
+
 
 @pytest.mark.asyncio
 async def test_when_cooldown_is_active_then_token_retrieval_is_not_attempted():
@@ -50,6 +51,7 @@ async def test_when_cooldown_is_active_then_token_retrieval_is_not_attempted():
 
   # The failed attempt that was never made must not extend the cooldown
   assert client._token_retrieval_failures == 1
+
 
 @pytest.mark.asyncio
 async def test_when_cooldown_has_elapsed_then_token_retrieval_is_attempted():
@@ -72,6 +74,7 @@ async def test_when_cooldown_has_elapsed_then_token_retrieval_is_attempted():
 
   assert client._token_retrieval_failures == 2
 
+
 @pytest.mark.asyncio
 async def test_when_token_retrieval_succeeds_then_cooldown_is_cleared():
   # Arrange
@@ -90,6 +93,7 @@ async def test_when_token_retrieval_succeeds_then_cooldown_is_cleared():
   # Assert
   assert client._token_retrieval_failures == 0
   assert client._token_retrieval_cooldown_until is None
+
 
 @pytest.mark.asyncio
 async def test_when_api_key_is_invalid_then_cooldown_is_not_involved():

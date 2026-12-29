@@ -21,4 +21,3 @@ def get_account_balance_transactions_in_pounds(transactions: list[AccountBalance
     }
     for transaction in transactions
   ]
-

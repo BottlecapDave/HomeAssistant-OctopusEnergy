@@ -1,18 +1,16 @@
 import logging
 
 from homeassistant.const import (
-    STATE_ON,
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_ON,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .base import OctopusEnergyIntelligentSensor
@@ -22,10 +20,15 @@ from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyIntelligentSmartCharge(CoordinatorEntity, SwitchEntity, OctopusEnergyIntelligentSensor, RestoreEntity):
+
+class OctopusEnergyIntelligentSmartCharge(
+  CoordinatorEntity, SwitchEntity, OctopusEnergyIntelligentSensor, RestoreEntity
+):
   """Switch for turning intelligent smart charge on and off."""
 
-  def __init__(self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, device, account_id: str, is_mocked: bool):
+  def __init__(
+    self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, device, account_id: str, is_mocked: bool
+  ):
     """Init sensor."""
     # Pass coordinator to base class
     CoordinatorEntity.__init__(self, coordinator)
@@ -43,7 +46,7 @@ class OctopusEnergyIntelligentSmartCharge(CoordinatorEntity, SwitchEntity, Octop
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._device.id}_intelligent_smart_charge"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -62,29 +65,31 @@ class OctopusEnergyIntelligentSmartCharge(CoordinatorEntity, SwitchEntity, Octop
   @property
   def is_on(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Determines if smart charge is currently on."""
-    settings_result: IntelligentCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    if settings_result is None or (self._last_updated is not None and self._last_updated > settings_result.last_retrieved):
+    settings_result: IntelligentCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+    if settings_result is None or (
+      self._last_updated is not None and self._last_updated > settings_result.last_retrieved
+    ):
       return self._state
 
     if settings_result.settings is not None:
       self._state = not settings_result.settings.status.isSuspended
-    
+
     self._attributes = dict_to_typed_dict(self._attributes)
     super()._handle_coordinator_update()
 
   async def async_turn_on(self):
     """Turn on the switch."""
     try:
-      await self._client.async_turn_on_intelligent_smart_charge(
-        self._device.id
-      )
+      await self._client.async_turn_on_intelligent_smart_charge(self._device.id)
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_turn_on error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_turn_on error due to mocking mode: {e}")
       else:
         raise
 
@@ -95,12 +100,10 @@ class OctopusEnergyIntelligentSmartCharge(CoordinatorEntity, SwitchEntity, Octop
   async def async_turn_off(self):
     """Turn off the switch."""
     try:
-      await self._client.async_turn_off_intelligent_smart_charge(
-        self._device.id
-      )
+      await self._client.async_turn_off_intelligent_smart_charge(self._device.id)
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_turn_off error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_turn_off error due to mocking mode: {e}")
       else:
         raise
 
@@ -112,13 +115,10 @@ class OctopusEnergyIntelligentSmartCharge(CoordinatorEntity, SwitchEntity, Octop
   async def async_set_charging_duration_capped(self, is_enabled: bool):
     """Enable or disable the charging duration cap."""
     try:
-      await self._client.async_set_intelligent_charging_duration_capped(
-        self._device.id,
-        is_enabled
-      )
+      await self._client.async_set_intelligent_charging_duration_capped(self._device.id, is_enabled)
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_set_charging_duration_capped error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_set_charging_duration_capped error due to mocking mode: {e}")
       else:
         raise
 
@@ -133,8 +133,8 @@ class OctopusEnergyIntelligentSmartCharge(CoordinatorEntity, SwitchEntity, Octop
     if state is not None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else state.state == STATE_ON
       self._attributes = dict_to_typed_dict(state.attributes)
-    
-    if (self._state is None):
+
+    if self._state is None:
       self._state = False
-    
-    _LOGGER.debug(f'Restored OctopusEnergyIntelligentSmartCharge state: {self._state}')
+
+    _LOGGER.debug(f"Restored OctopusEnergyIntelligentSmartCharge state: {self._state}")

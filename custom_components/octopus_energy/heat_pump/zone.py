@@ -2,20 +2,14 @@ from datetime import datetime, timedelta
 import logging
 from typing import List
 
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 from homeassistant.exceptions import ServiceValidationError
 
-from homeassistant.const import (
-    UnitOfTemperature,
-    PRECISION_HALVES,
-    ATTR_TEMPERATURE
-)
+from homeassistant.const import UnitOfTemperature, PRECISION_HALVES, ATTR_TEMPERATURE
 from homeassistant.core import HomeAssistant, callback
 
-from homeassistant.util.dt import (now)
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.util.dt import now
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.climate import (
   ClimateEntity,
   ClimateEntityFeature,
@@ -23,10 +17,10 @@ from homeassistant.components.climate import (
   HVACMode,
   PRESET_NONE,
   PRESET_BOOST,
-  ATTR_HVAC_MODE
+  ATTR_HVAC_MODE,
 )
 
-from .base import (BaseOctopusEnergyHeatPumpSensor)
+from .base import BaseOctopusEnergyHeatPumpSensor
 from ..utils.attributes import dict_to_typed_dict
 from ..api_client.heat_pump import ConfigurationZone, HeatPump, Sensor, Zone
 from ..coordinators.heat_pump_configuration_and_status import HeatPumpCoordinatorResult
@@ -36,6 +30,7 @@ from ..const import DEFAULT_BOOST_TEMPERATURE_HEAT, DEFAULT_BOOST_TEMPERATURE_WA
 _LOGGER = logging.getLogger(__name__)
 
 _NATIVE_TEMPERATURES = hasattr(ClimateEntity, "native_current_temperature")
+
 
 class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, ClimateEntity):
   """Sensor for interacting with a heat pump zone."""
@@ -63,7 +58,17 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
   _target_temperature: float | None = None
   _attr_target_temperature_step = PRECISION_HALVES
 
-  def __init__(self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, account_id: str, heat_pump_id: str, heat_pump: HeatPump, zone: ConfigurationZone, is_mocked: bool):
+  def __init__(
+    self,
+    hass: HomeAssistant,
+    coordinator,
+    client: OctopusEnergyApiClient,
+    account_id: str,
+    heat_pump_id: str,
+    heat_pump: HeatPump,
+    zone: ConfigurationZone,
+    is_mocked: bool,
+  ):
     """Init sensor."""
     self._zone = zone
     self._account_id = account_id
@@ -103,29 +108,34 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_heat_pump_{self._heat_pump_id}_{self._zone.configuration.code}"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
     return f"Zone ({self._zone.configuration.displayName}) Heat Pump ({self._heat_pump_id})"
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the previous rate."""
 
     current = now()
-    result: HeatPumpCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None    
-    if (result is not None and 
-        result.data is not None and 
-        result.data.heatPumpControllerStatus is not None and
-        result.data.heatPumpControllerStatus.zones and
-        (self._last_updated is None or self._last_updated < result.last_retrieved)):
+    result: HeatPumpCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+    if (
+      result is not None
+      and result.data is not None
+      and result.data.heatPumpControllerStatus is not None
+      and result.data.heatPumpControllerStatus.zones
+      and (self._last_updated is None or self._last_updated < result.last_retrieved)
+    ):
       _LOGGER.debug(f"Updating OctopusEnergyHeatPumpZone for '{self._heat_pump_id}/{self._zone.configuration.code}'")
 
       zones: List[Zone] = result.data.heatPumpControllerStatus.zones
       for zone in zones:
-        if zone.telemetry is not None and zone.zone == self._zone.configuration.code and zone.telemetry.mode is not None:
-
+        if (
+          zone.telemetry is not None and zone.zone == self._zone.configuration.code and zone.telemetry.mode is not None
+        ):
           if zone.telemetry.mode == "ON":
             self._attr_hvac_mode = HVACMode.HEAT
             self._attr_preset_mode = PRESET_NONE
@@ -154,12 +164,23 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
                 self._current_temperature = sensor.telemetry.temperatureInCelsius
                 self._attr_current_humidity = sensor.telemetry.humidityPercentage
 
-          if result.data.heatPumpControllerConfiguration is not None and result.data.heatPumpControllerConfiguration.zones:
+          if (
+            result.data.heatPumpControllerConfiguration is not None
+            and result.data.heatPumpControllerConfiguration.zones
+          ):
             configs: List[ConfigurationZone] = result.data.heatPumpControllerConfiguration.zones
             for config in configs:
-              if config.configuration is not None and config.configuration.code == self._zone.configuration.code and config.configuration.currentOperation is not None:
-                self._end_timestamp = datetime.fromisoformat(config.configuration.currentOperation.end) if config.configuration.currentOperation.end is not None else None
-      
+              if (
+                config.configuration is not None
+                and config.configuration.code == self._zone.configuration.code
+                and config.configuration.currentOperation is not None
+              ):
+                self._end_timestamp = (
+                  datetime.fromisoformat(config.configuration.currentOperation.end)
+                  if config.configuration.currentOperation.end is not None
+                  else None
+                )
+
       self._last_updated = current
 
     self._attributes = dict_to_typed_dict(self._attributes)
@@ -171,10 +192,12 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
       self._attr_hvac_mode = hvac_mode
       self._attr_preset_mode = PRESET_NONE
       zone_mode = self.get_zone_mode()
-      await self._client.async_set_heat_pump_zone_mode(self._account_id, self._heat_pump_id, self._zone.configuration.code, zone_mode, None)
+      await self._client.async_set_heat_pump_zone_mode(
+        self._account_id, self._heat_pump_id, self._zone.configuration.code, zone_mode, None
+      )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_set_hvac_mode error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_set_hvac_mode error due to mocking mode: {e}")
       else:
         raise
 
@@ -185,10 +208,12 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
     try:
       self._attr_hvac_mode = HVACMode.HEAT
       self._attr_preset_mode = PRESET_NONE
-      await self._client.async_set_heat_pump_zone_mode(self._account_id, self._heat_pump_id, self._zone.configuration.code, 'ON', None)
+      await self._client.async_set_heat_pump_zone_mode(
+        self._account_id, self._heat_pump_id, self._zone.configuration.code, "ON", None
+      )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_turn_on error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_turn_on error due to mocking mode: {e}")
       else:
         raise
 
@@ -199,10 +224,12 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
     try:
       self._attr_hvac_mode = HVACMode.OFF
       self._attr_preset_mode = PRESET_NONE
-      await self._client.async_set_heat_pump_zone_mode(self._account_id, self._heat_pump_id, self._zone.configuration.code, 'OFF', None)
+      await self._client.async_set_heat_pump_zone_mode(
+        self._account_id, self._heat_pump_id, self._zone.configuration.code, "OFF", None
+      )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_turn_off error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_turn_off error due to mocking mode: {e}")
       else:
         raise
 
@@ -212,31 +239,33 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
     """Set new target preset mode."""
     try:
       self._attr_preset_mode = preset_mode
-      
+
       if self._attr_preset_mode == PRESET_BOOST:
         self._end_timestamp = utcnow()
         self._end_timestamp += timedelta(hours=1)
 
         boost_temperature = self._target_temperature
         if boost_temperature is None:
-          boost_temperature = DEFAULT_BOOST_TEMPERATURE_WATER if self._zone.configuration.zoneType == "WATER" else DEFAULT_BOOST_TEMPERATURE_HEAT
+          boost_temperature = (
+            DEFAULT_BOOST_TEMPERATURE_WATER
+            if self._zone.configuration.zoneType == "WATER"
+            else DEFAULT_BOOST_TEMPERATURE_HEAT
+          )
 
         await self._client.async_boost_heat_pump_zone(
-          self._account_id,
-          self._heat_pump_id,
-          self._zone.configuration.code,
-          self._end_timestamp,
-          boost_temperature
+          self._account_id, self._heat_pump_id, self._zone.configuration.code, self._end_timestamp, boost_temperature
         )
       else:
         zone_mode = self.get_zone_mode()
-        await self._client.async_set_heat_pump_zone_mode(self._account_id, self._heat_pump_id, self._zone.configuration.code, zone_mode, None)
+        await self._client.async_set_heat_pump_zone_mode(
+          self._account_id, self._heat_pump_id, self._zone.configuration.code, zone_mode, None
+        )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_set_preset_mode error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_set_preset_mode error due to mocking mode: {e}")
       else:
         raise
-    
+
     self.async_write_ha_state()
 
   async def async_set_temperature(self, **kwargs) -> None:
@@ -251,13 +280,21 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
         self._attr_preset_mode = PRESET_NONE
 
       if self._attr_preset_mode == PRESET_BOOST:
-        await self._client.async_boost_heat_pump_zone(self._account_id, self._heat_pump_id, self._zone.configuration.code, self._end_timestamp, self._target_temperature)
+        await self._client.async_boost_heat_pump_zone(
+          self._account_id,
+          self._heat_pump_id,
+          self._zone.configuration.code,
+          self._end_timestamp,
+          self._target_temperature,
+        )
       else:
         zone_mode = self.get_zone_mode()
-        await self._client.async_set_heat_pump_zone_mode(self._account_id, self._heat_pump_id, self._zone.configuration.code, zone_mode, self._target_temperature)
+        await self._client.async_set_heat_pump_zone_mode(
+          self._account_id, self._heat_pump_id, self._zone.configuration.code, zone_mode, self._target_temperature
+        )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_set_temperature error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_set_temperature error due to mocking mode: {e}")
       else:
         raise
 
@@ -272,10 +309,7 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
         raise ServiceValidationError(
           translation_domain=DOMAIN,
           translation_key="invalid_target_temperature",
-          translation_placeholders={ 
-            "min_temperature": self._attr_min_temp,
-            "max_temperature": self._attr_max_temp
-          },
+          translation_placeholders={"min_temperature": self._attr_min_temp, "max_temperature": self._attr_max_temp},
         )
 
     self._end_timestamp = utcnow()
@@ -284,32 +318,45 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
 
     boost_temperature = target_temperature if target_temperature is not None else self._target_temperature
     if boost_temperature is None:
-      boost_temperature = DEFAULT_BOOST_TEMPERATURE_WATER if self._zone.configuration.zoneType == "WATER" else DEFAULT_BOOST_TEMPERATURE_HEAT
+      boost_temperature = (
+        DEFAULT_BOOST_TEMPERATURE_WATER
+        if self._zone.configuration.zoneType == "WATER"
+        else DEFAULT_BOOST_TEMPERATURE_HEAT
+      )
 
     try:
       await self._client.async_boost_heat_pump_zone(
-        self._account_id,
-        self._heat_pump_id,
-        self._zone.configuration.code,
-        self._end_timestamp,
-        boost_temperature
+        self._account_id, self._heat_pump_id, self._zone.configuration.code, self._end_timestamp, boost_temperature
       )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_boost_heat_pump_zone error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_boost_heat_pump_zone error due to mocking mode: {e}")
       else:
         raise
 
     self.async_write_ha_state()
 
   @callback
-  async def async_set_heat_pump_flow_temp_config(self, weather_comp_enabled: bool, weather_comp_min_temperature: float, weather_comp_max_temperature: float, fixed_flow_temperature: float):
+  async def async_set_heat_pump_flow_temp_config(
+    self,
+    weather_comp_enabled: bool,
+    weather_comp_min_temperature: float,
+    weather_comp_max_temperature: float,
+    fixed_flow_temperature: float,
+  ):
     """Update flow temperature configuration"""
     try:
-      await self._client.async_set_heat_pump_flow_temp_config(self._account_id, self._heat_pump_id, weather_comp_enabled, weather_comp_min_temperature, weather_comp_max_temperature, fixed_flow_temperature)
+      await self._client.async_set_heat_pump_flow_temp_config(
+        self._account_id,
+        self._heat_pump_id,
+        weather_comp_enabled,
+        weather_comp_min_temperature,
+        weather_comp_max_temperature,
+        fixed_flow_temperature,
+      )
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_set_heat_pump_flow_temp_config error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_set_heat_pump_flow_temp_config error due to mocking mode: {e}")
       else:
         raise
 
@@ -322,7 +369,7 @@ class OctopusEnergyHeatPumpZone(CoordinatorEntity, BaseOctopusEnergyHeatPumpSens
       await self._client.async_set_heat_pump_hush_mode(self._account_id, self._heat_pump_id, is_enabled)
     except Exception as e:
       if self._is_mocked:
-        _LOGGER.warning(f'Suppress async_set_heat_pump_hush_mode error due to mocking mode: {e}')
+        _LOGGER.warning(f"Suppress async_set_heat_pump_hush_mode error due to mocking mode: {e}")
       else:
         raise
 

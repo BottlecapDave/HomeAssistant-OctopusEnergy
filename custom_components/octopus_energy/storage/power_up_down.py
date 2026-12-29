@@ -8,9 +8,11 @@ _LOGGER = logging.getLogger(__name__)
 VERSION = "1"
 KEY = "octopus_energy.{}_power_up_down"
 
+
 class PowerUpDownStorage(BaseModel):
   available_power_down_events: list[SavingSession]
   available_power_up_events: list[SavingSession]
+
 
 async def async_load_cached_power_up_down(hass, account_id: str) -> PowerUpDownStorage:
   store = storage.Store(hass, VERSION, KEY.format(account_id))
@@ -22,6 +24,7 @@ async def async_load_cached_power_up_down(hass, account_id: str) -> PowerUpDownS
       return PowerUpDownStorage.model_validate(data)
   except:
     return None
+
 
 async def async_save_cached_power_up_down(hass, account_id: str, power_up_down_storage: PowerUpDownStorage):
   if power_up_down_storage is not None:

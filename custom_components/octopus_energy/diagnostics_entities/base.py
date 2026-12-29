@@ -1,9 +1,9 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
-    EntityCategory,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
+  EntityCategory,
 )
 from homeassistant.core import callback
 
@@ -11,9 +11,7 @@ from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
 )
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from homeassistant.helpers.entity import generate_entity_id
 
@@ -23,9 +21,11 @@ from ..utils.error import exception_to_string
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyBaseDataLastRetrieved(CoordinatorEntity, RestoreSensor):
   """Base sensor for data last retrieved."""
-  _unrecorded_attributes = frozenset({ "attempts", "next_refresh" })
+
+  _unrecorded_attributes = frozenset({"attempts", "next_refresh"})
 
   def __init__(self, hass, coordinator):
     """Init sensor."""
@@ -47,7 +47,7 @@ class OctopusEnergyBaseDataLastRetrieved(CoordinatorEntity, RestoreSensor):
   def device_class(self):
     """The type of sensor"""
     return SensorDeviceClass.TIMESTAMP
-  
+
   @property
   def entity_category(self):
     """The category of the sensor"""
@@ -57,7 +57,7 @@ class OctopusEnergyBaseDataLastRetrieved(CoordinatorEntity, RestoreSensor):
   def icon(self):
     """Icon of the sensor."""
     return "mdi:clock"
-  
+
   @property
   def extra_state_attributes(self):
     """Attributes of the sensor."""
@@ -66,10 +66,12 @@ class OctopusEnergyBaseDataLastRetrieved(CoordinatorEntity, RestoreSensor):
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: BaseCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    result: BaseCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
     self._state = result.last_retrieved if result is not None else None
 
     self._attributes = {
@@ -84,7 +86,9 @@ class OctopusEnergyBaseDataLastRetrieved(CoordinatorEntity, RestoreSensor):
     # If not None, we got an initial value.
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
-    
+
     if state is not None and self._state is None:
-      self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else dict_to_typed_dict({ "date": state.state })["date"]
-      _LOGGER.debug(f'Restored state: {self._state}')
+      self._state = (
+        None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else dict_to_typed_dict({"date": state.state})["date"]
+      )
+      _LOGGER.debug(f"Restored state: {self._state}")

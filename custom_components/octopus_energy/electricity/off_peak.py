@@ -2,19 +2,15 @@ from datetime import timedelta
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.util.dt import (now)
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
-from homeassistant.components.binary_sensor import (
-    BinarySensorEntity
-)
+from homeassistant.util.dt import now
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from ..utils import get_off_peak_times, is_off_peak
@@ -24,7 +20,10 @@ from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyElectricityOffPeak(CoordinatorEntity, OctopusEnergyElectricitySensor, BinarySensorEntity, RestoreEntity):
+
+class OctopusEnergyElectricityOffPeak(
+  CoordinatorEntity, OctopusEnergyElectricitySensor, BinarySensorEntity, RestoreEntity
+):
   """Sensor for determining if the current rate is off peak."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point):
@@ -32,7 +31,7 @@ class OctopusEnergyElectricityOffPeak(CoordinatorEntity, OctopusEnergyElectricit
 
     CoordinatorEntity.__init__(self, coordinator)
     OctopusEnergyElectricitySensor.__init__(self, hass, meter, point)
-  
+
     self._state = None
     self._attributes = {
       "current_start": None,
@@ -48,7 +47,7 @@ class OctopusEnergyElectricityOffPeak(CoordinatorEntity, OctopusEnergyElectricit
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_electricity_{self._serial_number}_{self._mpan}{self._export_id_addition}_off_peak"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -67,13 +66,13 @@ class OctopusEnergyElectricityOffPeak(CoordinatorEntity, OctopusEnergyElectricit
   @property
   def is_on(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Determine if current rate is off peak."""
     current = now()
     rates = self.coordinator.data.rates if self.coordinator is not None and self.coordinator.data is not None else None
-    if (rates is not None):
+    if rates is not None:
       _LOGGER.debug(f"Updating OctopusEnergyElectricityOffPeak for '{self._mpan}/{self._serial_number}'")
 
       self._state = False
@@ -83,9 +82,11 @@ class OctopusEnergyElectricityOffPeak(CoordinatorEntity, OctopusEnergyElectricit
         "next_start": None,
         "next_end": None,
       }
-      
+
       times = get_off_peak_times(current, rates, True)
-      _LOGGER.debug(f"Calculated off-peak times for '{self._mpan}/{self._serial_number}': {[time.to_dict() for time in times]}")
+      _LOGGER.debug(
+        f"Calculated off-peak times for '{self._mpan}/{self._serial_number}': {[time.to_dict() for time in times]}"
+      )
       if times is not None and len(times) > 0:
         time = times.pop(0)
         if time.start <= current:
@@ -112,10 +113,14 @@ class OctopusEnergyElectricityOffPeak(CoordinatorEntity, OctopusEnergyElectricit
     state = await self.async_get_last_state()
 
     if state is not None:
-      self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) or state.state is None else state.state.lower() == 'on'
+      self._state = (
+        None
+        if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) or state.state is None
+        else state.state.lower() == "on"
+      )
       self._attributes = dict_to_typed_dict(state.attributes)
-    
-    if (self._state is None):
+
+    if self._state is None:
       self._state = False
-    
-    _LOGGER.debug(f'Restored OctopusEnergyElectricityOffPeak state: {self._state}')
+
+    _LOGGER.debug(f"Restored OctopusEnergyElectricityOffPeak state: {self._state}")

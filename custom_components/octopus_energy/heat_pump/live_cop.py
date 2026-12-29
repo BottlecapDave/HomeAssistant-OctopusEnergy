@@ -1,27 +1,23 @@
 from datetime import datetime
 import logging
 
-from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN
-)
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 
-from homeassistant.util.dt import (now)
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.util.dt import now
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorStateClass,
 )
 
-from .base import (BaseOctopusEnergyHeatPumpSensor)
+from .base import BaseOctopusEnergyHeatPumpSensor
 from ..utils.attributes import dict_to_typed_dict
 from ..api_client.heat_pump import HeatPump
 from ..coordinators.heat_pump_configuration_and_status import HeatPumpCoordinatorResult
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyHeatPumpLiveCoP(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, RestoreSensor):
   """Sensor for displaying the live CoP of a heat pump."""
@@ -54,26 +50,30 @@ class OctopusEnergyHeatPumpLiveCoP(CoordinatorEntity, BaseOctopusEnergyHeatPumpS
   def extra_state_attributes(self):
     """Attributes of the sensor."""
     return self._attributes
-  
+
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the live CoP for the heat pump."""
     current = now()
-    result: HeatPumpCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    result: HeatPumpCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
 
-    if (result is not None 
-        and result.data is not None 
-        and result.data.heatPumpLivePerformance is not None):
+    if result is not None and result.data is not None and result.data.heatPumpLivePerformance is not None:
       _LOGGER.debug(f"Updating OctopusEnergyHeatPumpLiveCoP for '{self._heat_pump_id}'")
 
       self._state = 0
       # Only update the CoP if heat pump is actively running
       if float(result.data.heatPumpLivePerformance.powerInput.value) != 0:
-        self._state = float(result.data.heatPumpLivePerformance.coefficientOfPerformance) if result.data.heatPumpLivePerformance.coefficientOfPerformance is not None else None
+        self._state = (
+          float(result.data.heatPumpLivePerformance.coefficientOfPerformance)
+          if result.data.heatPumpLivePerformance.coefficientOfPerformance is not None
+          else None
+        )
 
       self._attributes["read_at"] = datetime.fromisoformat(result.data.heatPumpLivePerformance.readAt)
       self._last_updated = current
@@ -87,9 +87,9 @@ class OctopusEnergyHeatPumpLiveCoP(CoordinatorEntity, BaseOctopusEnergyHeatPumpS
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes, [])
-    
-      _LOGGER.debug(f'Restored OctopusEnergyHeatPumpLiveCoP state: {self._state}')
+
+      _LOGGER.debug(f"Restored OctopusEnergyHeatPumpLiveCoP state: {self._state}")

@@ -1,29 +1,27 @@
 import logging
 
-from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN
-)
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 
-from homeassistant.util.dt import (now)
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.util.dt import now
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from homeassistant.components.binary_sensor import (
-    BinarySensorEntity,
+  BinarySensorEntity,
 )
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .base import (BaseOctopusEnergyHeatPumpSensor)
+from .base import BaseOctopusEnergyHeatPumpSensor
 from ..utils.attributes import dict_to_typed_dict
 from ..api_client.heat_pump import HeatPump
 from ..coordinators.heat_pump_configuration_and_status import HeatPumpCoordinatorResult
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergyHeatPumpWeatherCompensationEnabled(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, BinarySensorEntity, RestoreEntity):
+
+class OctopusEnergyHeatPumpWeatherCompensationEnabled(
+  CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, BinarySensorEntity, RestoreEntity
+):
   """Sensor for displaying if weather compensation is enabled for a heat pump."""
 
   def __init__(self, hass: HomeAssistant, coordinator, heat_pump_id: str, heat_pump: HeatPump):
@@ -58,18 +56,22 @@ class OctopusEnergyHeatPumpWeatherCompensationEnabled(CoordinatorEntity, BaseOct
   @property
   def is_on(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     current = now()
-    result: HeatPumpCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    
-    if (result is not None 
-        and result.data is not None 
-        and result.data.heatPumpControllerConfiguration is not None
-        and result.data.heatPumpControllerConfiguration.heatPump is not None
-        and result.data.heatPumpControllerConfiguration.heatPump.weatherCompensation is not None
-        and result.data.heatPumpControllerConfiguration.heatPump.weatherCompensation.enabled is not None):
+    result: HeatPumpCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+
+    if (
+      result is not None
+      and result.data is not None
+      and result.data.heatPumpControllerConfiguration is not None
+      and result.data.heatPumpControllerConfiguration.heatPump is not None
+      and result.data.heatPumpControllerConfiguration.heatPump.weatherCompensation is not None
+      and result.data.heatPumpControllerConfiguration.heatPump.weatherCompensation.enabled is not None
+    ):
       _LOGGER.debug(f"Updating OctopusEnergyHeatPumpWeatherCompensationEnabled for '{self._heat_pump_id}'")
 
       self._state = result.data.heatPumpControllerConfiguration.heatPump.weatherCompensation.enabled
@@ -85,9 +87,13 @@ class OctopusEnergyHeatPumpWeatherCompensationEnabled(CoordinatorEntity, BaseOct
     state = await self.async_get_last_state()
 
     if state is not None:
-      self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) or state.state is None else state.state.lower() == 'on'
-    
-    if (self._state is None):
+      self._state = (
+        None
+        if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) or state.state is None
+        else state.state.lower() == "on"
+      )
+
+    if self._state is None:
       self._state = False
-    
-    _LOGGER.debug(f'Restored OctopusEnergyHeatPumpWeatherCompensationEnabled state: {self._state}')
+
+    _LOGGER.debug(f"Restored OctopusEnergyHeatPumpWeatherCompensationEnabled state: {self._state}")

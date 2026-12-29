@@ -1,26 +1,22 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.components.sensor import (
-  RestoreSensor,
-  SensorStateClass
-)
+from homeassistant.components.sensor import RestoreSensor, SensorStateClass
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ..coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 from ..utils.attributes import dict_to_typed_dict
 from .base import OctopusEnergyOctoplusSensor
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyOctoplusWeekendHappyHourTokens(OctopusEnergyOctoplusSensor, CoordinatorEntity, RestoreSensor):
   """Sensor for determining the weekend happy hour token balance"""
@@ -84,4 +80,4 @@ class OctopusEnergyOctoplusWeekendHappyHourTokens(OctopusEnergyOctoplusSensor, C
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
 
-      _LOGGER.debug(f'Restored OctopusEnergyOctoplusWeekendHappyHourTokens state: {self._state}')
+      _LOGGER.debug(f"Restored OctopusEnergyOctoplusWeekendHappyHourTokens state: {self._state}")

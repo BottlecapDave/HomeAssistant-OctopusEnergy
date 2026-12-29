@@ -4,6 +4,7 @@ from .free_electricity_sessions_calendar import OctopusEnergyFreeElectricitySess
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyPowerUpCalendar(OctopusEnergyFreeElectricitySessionsCalendar):
   """Sensor for power up calendar"""
 
@@ -11,7 +12,7 @@ class OctopusEnergyPowerUpCalendar(OctopusEnergyFreeElectricitySessionsCalendar)
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._account_id}_octoplus_power_up"
-    
+
   @property
   def name(self):
     """Name of the sensor."""

@@ -9,18 +9,20 @@ from custom_components.octopus_energy.diagnostics import async_get_diagnostics
 @pytest.mark.asyncio
 async def test_diagnostics_redacts_intelligent_device_id():
   client = Mock()
-  client.async_get_intelligent_devices = AsyncMock(return_value=[
-    IntelligentDevice(
-      id="device-secret",
-      provider="OCTOPUS",
-      make="make",
-      model="model",
-      vehicleBatterySizeInKwh=60.0,
-      chargePointPowerInKw=None,
-      device_type="ELECTRIC_VEHICLES",
-      capabilities=None
-    ),
-  ])
+  client.async_get_intelligent_devices = AsyncMock(
+    return_value=[
+      IntelligentDevice(
+        id="device-secret",
+        provider="OCTOPUS",
+        make="make",
+        model="model",
+        vehicleBatterySizeInKwh=60.0,
+        chargePointPowerInKw=None,
+        device_type="ELECTRIC_VEHICLES",
+        capabilities=None,
+      ),
+    ]
+  )
   client.async_get_intelligent_settings = AsyncMock(return_value=None)
   client.async_get_heat_pump_ids = AsyncMock(return_value=[])
 
@@ -37,14 +39,16 @@ async def test_diagnostics_redacts_intelligent_device_id():
     lambda _redacted_mappings: {},
   )
 
-  assert result["intelligent_devices"] == [{
-    "id": "**REDACTED**",
-    "provider": "OCTOPUS",
-    "make": "make",
-    "model": "model",
-    "vehicleBatterySizeInKwh": 60.0,
-    "chargePointPowerInKw": None,
-    "device_type": "ELECTRIC_VEHICLES",
-    "settings": None,
-    "capabilities": None
-  }]
+  assert result["intelligent_devices"] == [
+    {
+      "id": "**REDACTED**",
+      "provider": "OCTOPUS",
+      "make": "make",
+      "model": "model",
+      "vehicleBatterySizeInKwh": 60.0,
+      "chargePointPowerInKw": None,
+      "device_type": "ELECTRIC_VEHICLES",
+      "settings": None,
+      "capabilities": None,
+    }
+  ]

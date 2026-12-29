@@ -3,30 +3,27 @@ import logging
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.calendar import (
-    CalendarEntity,
-    CalendarEvent,
+  CalendarEntity,
+  CalendarEvent,
 )
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from . import (
-  combine_events,
-  current_octoplus_sessions_event,
-  get_next_octoplus_sessions_event
-)
+from . import combine_events, current_octoplus_sessions_event, get_next_octoplus_sessions_event
 from ..coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 from ..octoplus.base import OctopusEnergyOctoplusSensor
 
 _LOGGER = logging.getLogger(__name__)
 
-class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, CoordinatorEntity, CalendarEntity, RestoreEntity):
+
+class OctopusEnergySavingSessionsCalendar(
+  OctopusEnergyOctoplusSensor, CoordinatorEntity, CalendarEntity, RestoreEntity
+):
   """Sensor for determining if a saving session is active."""
-  
+
   _unrecorded_attributes = frozenset({"data_last_retrieved"})
 
   def __init__(self, hass: HomeAssistant, coordinator, account_id: str):
@@ -34,7 +31,7 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
 
     CoordinatorEntity.__init__(self, coordinator)
     OctopusEnergyOctoplusSensor.__init__(self, account_id)
-  
+
     self._account_id = account_id
     self._event = None
     self._events = []
@@ -45,7 +42,7 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._account_id}_octoplus_saving_sessions"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -60,13 +57,15 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
   def calendar_summary(self):
     """Summary for calendar entries"""
     return f"Octopus Energy Saving Session"
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Determine if the user is in a free electricity session."""
 
-    saving_session: PowerUpDownSessionsCoordinatorResult = self.coordinator.data if self.coordinator is not None else None
-    if (saving_session is not None):
+    saving_session: PowerUpDownSessionsCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None else None
+    )
+    if saving_session is not None:
       self._events = saving_session.joined_power_down_events
     else:
       self._events = []
@@ -74,7 +73,7 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
     current_date = utcnow()
     current_event = current_octoplus_sessions_event(current_date, self._events)
     self._event = None
-    if (current_event is not None):
+    if current_event is not None:
       self._event = CalendarEvent(
         uid=current_event.code,
         summary=self.calendar_summary,
@@ -83,7 +82,7 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
       )
     else:
       next_event = get_next_octoplus_sessions_event(current_date, self._events)
-      if (next_event is not None):
+      if next_event is not None:
         self._event = CalendarEvent(
           uid=next_event.code,
           summary=self.calendar_summary,
@@ -93,19 +92,19 @@ class OctopusEnergySavingSessionsCalendar(OctopusEnergyOctoplusSensor, Coordinat
 
     super()._handle_coordinator_update()
 
-  async def async_get_events(
-    self, hass, start_date: datetime, end_date: datetime
-  ) -> list[CalendarEvent]:
+  async def async_get_events(self, hass, start_date: datetime, end_date: datetime) -> list[CalendarEvent]:
     """Get all events in a specific time frame."""
     events = []
     if self._events is not None:
       for event in self._events:
         if event.start < end_date and event.end > start_date:
-          events.append(CalendarEvent(
-            uid=event.code,
-            summary=self.calendar_summary,
-            start=event.start,
-            end=event.end,
-          ))
+          events.append(
+            CalendarEvent(
+              uid=event.code,
+              summary=self.calendar_summary,
+              start=event.start,
+              end=event.end,
+            )
+          )
 
     return combine_events(events)

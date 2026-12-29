@@ -1,15 +1,13 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -21,6 +19,7 @@ from ..utils.attributes import dict_to_typed_dict
 from ..api_client.intelligent_device import IntelligentDevice
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyIntelligentStateOfCharge(CoordinatorEntity, OctopusEnergyIntelligentSensor, RestoreSensor):
   """Sensor for the state of charge of the vehicle."""
@@ -74,18 +73,20 @@ class OctopusEnergyIntelligentStateOfCharge(CoordinatorEntity, OctopusEnergyInte
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the state of charge from the dispatches coordinator."""
-    result: IntelligentDispatchesCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    if (result is not None
-        and result.dispatches is not None
-        and result.dispatches.state_of_charge is not None
-        and result.dispatches.state_of_charge.value is not None):
+    result: IntelligentDispatchesCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+    if (
+      result is not None
+      and result.dispatches is not None
+      and result.dispatches.state_of_charge is not None
+      and result.dispatches.state_of_charge.value is not None
+    ):
       _LOGGER.debug(f"Updating OctopusEnergyIntelligentStateOfCharge for '{self._device.id}'")
       self._state = result.dispatches.state_of_charge.value
 
       if result.dispatches.state_of_charge.timestamp is not None:
-        self._attributes = dict_to_typed_dict({
-          "last_reported": result.dispatches.state_of_charge.timestamp
-        })
+        self._attributes = dict_to_typed_dict({"last_reported": result.dispatches.state_of_charge.timestamp})
       else:
         self._attributes = dict_to_typed_dict({})
     else:
@@ -104,4 +105,4 @@ class OctopusEnergyIntelligentStateOfCharge(CoordinatorEntity, OctopusEnergyInte
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes, [])
-      _LOGGER.debug(f'Restored OctopusEnergyIntelligentStateOfCharge state: {self._state}')
+      _LOGGER.debug(f"Restored OctopusEnergyIntelligentStateOfCharge state: {self._state}")

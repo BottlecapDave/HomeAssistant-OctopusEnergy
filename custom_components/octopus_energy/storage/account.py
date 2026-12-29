@@ -3,6 +3,7 @@ from homeassistant.helpers import storage
 
 _LOGGER = logging.getLogger(__name__)
 
+
 async def async_load_cached_account(hass, account_id: str):
   store = storage.Store(hass, "1", f"octopus_energy.{account_id}_account")
 
@@ -13,7 +14,8 @@ async def async_load_cached_account(hass, account_id: str):
     return data
   except:
     return None
-  
+
+
 async def async_save_cached_account(hass, account_id: str, account_data):
   if account_data is not None:
     store = storage.Store(hass, "1", f"octopus_energy.{account_id}_account")

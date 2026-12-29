@@ -1,6 +1,7 @@
 from .base import OctopusEnergyBaseDataLastRetrieved
 from ..octoplus.base import OctopusEnergyOctoplusSensor
 
+
 class OctopusEnergyPowerUpDataLastRetrieved(OctopusEnergyOctoplusSensor, OctopusEnergyBaseDataLastRetrieved):
   """Sensor for displaying the last time the power up data was last retrieved."""
 
@@ -14,7 +15,7 @@ class OctopusEnergyPowerUpDataLastRetrieved(OctopusEnergyOctoplusSensor, Octopus
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._account_id}_power_up_data_last_retrieved"
-    
+
   @property
   def name(self):
     """Name of the sensor."""

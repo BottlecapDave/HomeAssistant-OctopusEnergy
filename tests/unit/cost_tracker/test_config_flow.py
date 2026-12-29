@@ -36,13 +36,15 @@ def create_user_input(target_entity_id: str) -> dict:
 
 def create_flow() -> OctopusEnergyConfigFlow:
   flow = OctopusEnergyConfigFlow()
-  flow.hass = SimpleNamespace(data={
-    DOMAIN: {
-      "A-TEST": {
-        DATA_ACCOUNT: SimpleNamespace(account={"electricity_meter_points": []}),
+  flow.hass = SimpleNamespace(
+    data={
+      DOMAIN: {
+        "A-TEST": {
+          DATA_ACCOUNT: SimpleNamespace(account={"electricity_meter_points": []}),
+        }
       }
     }
-  })
+  )
   return flow
 
 
@@ -82,11 +84,13 @@ async def test_discovery_flow_keeps_discovered_target_as_canonical_identity():
     "octopus_energy_ct_A-TEST_sensor.lounge_cooling_energy_1234567890123",
     raise_on_progress=False,
   )
-  flow._async_abort_entries_match.assert_called_once_with({
-    CONFIG_KIND: CONFIG_KIND_COST_TRACKER,
-    CONFIG_ACCOUNT_ID: "A-TEST",
-    CONFIG_COST_TRACKER_TARGET_ENTITY_ID: "sensor.lounge_cooling_energy",
-  })
+  flow._async_abort_entries_match.assert_called_once_with(
+    {
+      CONFIG_KIND: CONFIG_KIND_COST_TRACKER,
+      CONFIG_ACCOUNT_ID: "A-TEST",
+      CONFIG_COST_TRACKER_TARGET_ENTITY_ID: "sensor.lounge_cooling_energy",
+    }
+  )
 
 
 @pytest.mark.asyncio
@@ -101,9 +105,7 @@ async def test_manual_cost_tracker_form_includes_target_entity():
 @pytest.mark.asyncio
 async def test_reconfigure_cost_tracker_form_hides_target_entity():
   flow = create_flow()
-  flow._get_reconfigure_entry = Mock(
-    return_value=create_config_entry("sensor.lounge_cooling_energy")
-  )
+  flow._get_reconfigure_entry = Mock(return_value=create_config_entry("sensor.lounge_cooling_energy"))
   flow.async_show_form = Mock(return_value={"type": "form"})
 
   with patch(

@@ -1,25 +1,22 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
 )
-from homeassistant.components.sensor import (
-  RestoreSensor,
-  SensorDeviceClass,
-  SensorStateClass
-)
+from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
-from .base import (OctopusEnergyGasSensor)
+from .base import OctopusEnergyGasSensor
 from ..utils.attributes import dict_to_typed_dict
 from ..coordinators.gas_standing_charges import GasStandingChargeCoordinatorResult
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyGasCurrentStandingCharge(CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor):
   """Sensor for displaying the current standing charge."""
@@ -35,13 +32,13 @@ class OctopusEnergyGasCurrentStandingCharge(CoordinatorEntity, OctopusEnergyGasS
   @property
   def unique_id(self):
     """The id of the sensor."""
-    return f'octopus_energy_gas_{self._serial_number}_{self._mprn}_current_standing_charge';
-    
+    return f"octopus_energy_gas_{self._serial_number}_{self._mprn}_current_standing_charge"
+
   @property
   def name(self):
     """Name of the sensor."""
-    return f'Current Standing Charge Gas ({self._serial_number}/{self._mprn})'
-  
+    return f"Current Standing Charge Gas ({self._serial_number}/{self._mprn})"
+
   @property
   def state_class(self):
     """The state class of sensor"""
@@ -65,14 +62,16 @@ class OctopusEnergyGasCurrentStandingCharge(CoordinatorEntity, OctopusEnergyGasS
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the latest gas standing charge"""
-    _LOGGER.debug('Updating OctopusEnergyGasCurrentStandingCharge')
+    _LOGGER.debug("Updating OctopusEnergyGasCurrentStandingCharge")
 
-    standard_charge_result: GasStandingChargeCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    
+    standard_charge_result: GasStandingChargeCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+
     if standard_charge_result is not None and standard_charge_result.standing_charge is not None:
       self._latest_date = standard_charge_result.standing_charge["start"]
       self._state = standard_charge_result.standing_charge["value_inc_vat"] / 100
@@ -92,8 +91,8 @@ class OctopusEnergyGasCurrentStandingCharge(CoordinatorEntity, OctopusEnergyGasS
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
-      self._attributes = dict_to_typed_dict(state.attributes, ['valid_from', 'valid_to'])
-      _LOGGER.debug(f'Restored OctopusEnergyGasCurrentStandingCharge state: {self._state}')
+      self._attributes = dict_to_typed_dict(state.attributes, ["valid_from", "valid_to"])
+      _LOGGER.debug(f"Restored OctopusEnergyGasCurrentStandingCharge state: {self._state}")

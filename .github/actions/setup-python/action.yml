@@ -1,5 +1,5 @@
 name: Setup python environment
-description: Sets up required python environment, and caches dependencies
+description: Sets up required python environment via uv, and caches dependencies
 inputs:
   python-version:
     description: 'Python version to use'
@@ -7,22 +7,15 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Set up Python
-      uses: actions/setup-python@v6
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v7
       with:
         python-version: ${{ inputs.python-version }}
+        enable-cache: true
+        cache-dependency-glob: uv.lock
     - name: Display Python version
-      run: python3 -c "import sys; print(sys.version)"
+      run: uv run python -c "import sys; print(sys.version)"
       shell: bash
-    - name: Cache pip
-      uses: actions/cache@v5
-      with:
-        path: |
-          ~/.cache/pip
-        key: ${{ runner.os }}-${{ inputs.python-version }}-pip-${{ hashFiles('**/requirements*.txt') }}
-        restore-keys: |
-          ${{ runner.os }}-${{ inputs.python-version }}-pip-
     - name: Install Python modules
-      run: |
-        pip install -r requirements.test.txt
+      run: uv sync --locked
       shell: bash

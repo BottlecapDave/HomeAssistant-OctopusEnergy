@@ -1,8 +1,8 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 
@@ -15,17 +15,16 @@ from homeassistant.components.sensor import (
   SensorDeviceClass,
   SensorStateClass,
 )
-from homeassistant.const import (
-    UnitOfEnergy
-)
+from homeassistant.const import UnitOfEnergy
 
-from homeassistant.util.dt import (now)
+from homeassistant.util.dt import now
 
 from ..coordinators.current_consumption import CurrentConsumptionCoordinatorResult
-from .base import (OctopusEnergyElectricitySensor)
+from .base import OctopusEnergyElectricitySensor
 from ..utils.attributes import dict_to_typed_dict
 
 _LOGGER = logging.getLogger(__name__)
+
 
 class OctopusEnergyCurrentTotalElectricityExport(CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
   """Sensor for displaying the current total electricity export."""
@@ -36,7 +35,7 @@ class OctopusEnergyCurrentTotalElectricityExport(CoordinatorEntity, OctopusEnerg
 
     self._state = None
     self._last_reset = None
-    
+
     OctopusEnergyElectricitySensor.__init__(self, hass, meter, point)
 
   @property
@@ -85,19 +84,25 @@ class OctopusEnergyCurrentTotalElectricityExport(CoordinatorEntity, OctopusEnerg
   @property
   def native_value(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the current days accumulative export"""
     current = now()
-    consumption_result: CurrentConsumptionCoordinatorResult = self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    consumption_result: CurrentConsumptionCoordinatorResult = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
     consumption_data = consumption_result.data if consumption_result is not None else None
 
-    if (consumption_data is not None and len(consumption_data) > 0):
+    if consumption_data is not None and len(consumption_data) > 0:
       _LOGGER.debug(f"Calculated total electricity export for '{self._mpan}/{self._serial_number}'...")
 
       if consumption_data[-1]["total_export"] is not None:
-        self._state = consumption_data[-1]["total_export"] if consumption_data[-1]["total_export"] is not None and consumption_data[-1]["total_export"] != 0 else None
+        self._state = (
+          consumption_data[-1]["total_export"]
+          if consumption_data[-1]["total_export"] is not None and consumption_data[-1]["total_export"] != 0
+          else None
+        )
         self._last_reset = current
 
         self._attributes = {
@@ -116,9 +121,9 @@ class OctopusEnergyCurrentTotalElectricityExport(CoordinatorEntity, OctopusEnerg
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
-    
-      _LOGGER.debug(f'Restored state: {self._state}')
+
+      _LOGGER.debug(f"Restored state: {self._state}")

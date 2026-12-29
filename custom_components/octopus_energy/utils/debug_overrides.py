@@ -7,10 +7,11 @@ from ..utils import Tariff
 
 _LOGGER = logging.getLogger(__name__)
 
-class MeterDebugOverride():
 
+class MeterDebugOverride:
   def __init__(self, tariff: Tariff):
     self.tariff = tariff
+
 
 async def async_get_meter_debug_override(hass, mpan_mprn: str, serial_number: str) -> MeterDebugOverride | None:
   storage_key = STORAGE_METER_DEBUG_OVERRIDE_NAME.format(mpan_mprn, serial_number)
@@ -29,15 +30,16 @@ async def async_get_meter_debug_override(hass, mpan_mprn: str, serial_number: st
 
   except:
     return None
-  
+
   return None
 
-class AccountDebugOverride():
 
+class AccountDebugOverride:
   def __init__(self, mock_intelligent_controls: bool, mock_saving_session_baseline: bool, mock_heat_pump: bool):
     self.mock_intelligent_controls = mock_intelligent_controls
     self.mock_power_down_baseline = mock_saving_session_baseline
     self.mock_heat_pump = mock_heat_pump
+
 
 async def async_get_account_debug_override(hass, account_id: str) -> AccountDebugOverride | None:
   storage_key = STORAGE_ACCOUNT_DEBUG_OVERRIDE_NAME.format(account_id)
@@ -58,5 +60,5 @@ async def async_get_account_debug_override(hass, account_id: str) -> AccountDebu
 
   except:
     return None
-  
+
   return None

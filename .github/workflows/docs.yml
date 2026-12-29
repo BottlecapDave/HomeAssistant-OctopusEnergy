@@ -37,9 +37,13 @@ jobs:
       - name: asdf_install
         uses: asdf-vm/actions/install@v4
       - run: npm ci
-      - run: pip install -r requirements.txt
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --only-group docs
       - run: npm run docs-generate
-      - run: zensical build -f .docs_build/mkdocs.yml --clean --strict
+      - run: uv run --no-sync zensical build -f .docs_build/mkdocs.yml --clean --strict
       - run: npm run docs-contributors
 
   deploy_docs:
@@ -67,9 +71,13 @@ jobs:
       - name: asdf_install
         uses: asdf-vm/actions/install@v4
       - run: npm ci
-      - run: pip install -r requirements.txt
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --only-group docs
       - run: npm run docs-generate
-      - run: zensical build -f .docs_build/mkdocs.yml --clean --strict
+      - run: uv run --no-sync zensical build -f .docs_build/mkdocs.yml --clean --strict
       - run: npm run docs-contributors
       - uses: actions/upload-pages-artifact@v5
         with:

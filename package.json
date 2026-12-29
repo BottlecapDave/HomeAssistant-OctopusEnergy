@@ -12,12 +12,15 @@
     "triage-feedback": "ts-node .build/run/triageFeedback.ts",
     "triage-eval": "ts-node .build/run/triageEval.ts",
     "pr-co-authors": "ts-node .build/run/getPrCoAuthors.ts",
-    "test-unit": "python -m pytest tests/unit",
-    "test-integration": "python -m pytest tests/integration",
+    "test-unit": "uv run pytest tests/unit",
+    "test-integration": "uv run pytest tests/integration",
+    "format": "uv format",
+    "format-check": "uv format --check",
+    "typecheck": "uv run ty check",
     "docs-generate": "ts-node .build/run/generateDocs.ts",
     "docs-contributors": "ts-node .build/run/addDocsContributors.ts _docs .docs_build/site",
-    "docs-serve": "npm run docs-generate && zensical serve -f .docs_build/mkdocs.yml",
-    "docs-build": "npm run docs-generate && zensical build -f .docs_build/mkdocs.yml --clean --strict && npm run docs-contributors"
+    "docs-serve": "npm run docs-generate && uv run --group docs zensical serve -f .docs_build/mkdocs.yml",
+    "docs-build": "npm run docs-generate && uv run --group docs zensical build -f .docs_build/mkdocs.yml --clean --strict && npm run docs-contributors"
   },
   "repository": {
     "type": "git",

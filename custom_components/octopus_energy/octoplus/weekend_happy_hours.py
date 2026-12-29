@@ -1,21 +1,16 @@
 import logging
 
 from homeassistant.const import (
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
+  STATE_UNAVAILABLE,
+  STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 
-from homeassistant.components.sensor import (
-  RestoreSensor,
-  SensorStateClass
-)
+from homeassistant.components.sensor import RestoreSensor, SensorStateClass
 
-from homeassistant.helpers.update_coordinator import (
-  CoordinatorEntity
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ..coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 from ..const import REFRESH_RATE_IN_MINUTES_OCTOPLUS_POINTS
@@ -26,16 +21,17 @@ from .base import OctopusEnergyOctoplusSensor
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyOctoplusWeekendHappyHours(OctopusEnergyOctoplusSensor, CoordinatorEntity, RestoreSensor):
   """Sensor for determining weekend power hours"""
-  
+
   _unrecorded_attributes = frozenset({"data_last_retrieved"})
 
   def __init__(self, hass: HomeAssistant, coordinator, account_id: str):
     """Init sensor."""
     OctopusEnergyOctoplusSensor.__init__(self, account_id)
     CoordinatorEntity.__init__(self, coordinator)
-  
+
     self._account_id = account_id
     self._state = None
     self._attributes = {}
@@ -46,7 +42,7 @@ class OctopusEnergyOctoplusWeekendHappyHours(OctopusEnergyOctoplusSensor, Coordi
   def unique_id(self):
     """The id of the sensor."""
     return f"octopus_energy_{self._account_id}_octoplus_weekend_happy_hours"
-    
+
   @property
   def name(self):
     """Name of the sensor."""
@@ -70,7 +66,7 @@ class OctopusEnergyOctoplusWeekendHappyHours(OctopusEnergyOctoplusSensor, Coordi
   @property
   def state(self):
     return self._state
-  
+
   @callback
   def _handle_coordinator_update(self) -> None:
     result: PowerUpDownSessionsCoordinatorResult = self.coordinator.data if self.coordinator is not None else None
@@ -87,9 +83,9 @@ class OctopusEnergyOctoplusWeekendHappyHours(OctopusEnergyOctoplusSensor, Coordi
     await super().async_added_to_hass()
     state = await self.async_get_last_state()
     last_sensor_state = await self.async_get_last_sensor_data()
-    
+
     if state is not None and last_sensor_state is not None and self._state is None:
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
-    
-      _LOGGER.debug(f'Restored OctopusEnergyOctoplusWeekendHappyHours state: {self._state}')
+
+      _LOGGER.debug(f"Restored OctopusEnergyOctoplusWeekendHappyHours state: {self._state}")

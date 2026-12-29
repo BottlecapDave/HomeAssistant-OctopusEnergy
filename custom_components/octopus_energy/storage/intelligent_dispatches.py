@@ -5,7 +5,10 @@ from ..api_client.intelligent_dispatches import IntelligentDispatches
 
 _LOGGER = logging.getLogger(__name__)
 
-async def async_load_cached_intelligent_dispatches(hass, account_id: str, device_id: str) -> IntelligentDispatches | None:
+
+async def async_load_cached_intelligent_dispatches(
+  hass, account_id: str, device_id: str
+) -> IntelligentDispatches | None:
   store = storage.Store(hass, "1", f"octopus_energy.intelligent_dispatches_{device_id}")
 
   try:
@@ -23,7 +26,8 @@ async def async_load_cached_intelligent_dispatches(hass, account_id: str, device
         return IntelligentDispatches.from_dict(data)
     except:
       return None
-  
+
+
 async def async_save_cached_intelligent_dispatches(hass, device_id: str, intelligent_dispatches: IntelligentDispatches):
   if intelligent_dispatches is not None:
     store = storage.Store(hass, "1", f"octopus_energy.intelligent_dispatches_{device_id}")
