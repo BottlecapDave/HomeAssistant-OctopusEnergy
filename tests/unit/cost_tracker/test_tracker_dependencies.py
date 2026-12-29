@@ -86,7 +86,7 @@ async def test_setup_cost_sensors_passes_daily_unique_ids_to_accumulators():
     patch.object(sensor_module, "has_peak_rates", return_value=True),
     patch.object(sensor_module, "get_peak_type", return_value="peak"),
   ):
-    await sensor_module.async_setup_cost_sensors(hass, entry, config, async_add_entities)
+    await sensor_module.async_setup_cost_sensors(hass, entry, config, async_add_entities)  # ty: ignore[invalid-argument-type]
 
   assert week_sensor_class.call_args_list == [
     call(hass, entry, config, None, daily_sensor.unique_id),

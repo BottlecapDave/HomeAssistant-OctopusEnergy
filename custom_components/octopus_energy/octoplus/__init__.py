@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from homeassistant.util.dt import as_local
@@ -7,7 +8,7 @@ from ..api_client.octoplus_session import BaseOctoplusSession
 from ..api_client.saving_sessions import SavingSession
 
 
-def combine_events(sorted_events: list[BaseOctoplusSession]) -> list[BaseOctoplusSession]:
+def combine_events[T: BaseOctoplusSession](sorted_events: list[T]) -> list[T]:
   if not sorted_events:
     return []
 
@@ -23,9 +24,7 @@ def combine_events(sorted_events: list[BaseOctoplusSession]) -> list[BaseOctoplu
   return combined_events
 
 
-def current_octoplus_sessions_event(
-  current_date: datetime, events: list[BaseOctoplusSession]
-) -> BaseOctoplusSession | None:
+def current_octoplus_sessions_event[T: BaseOctoplusSession](current_date: datetime, events: list[T]) -> T | None:
   if events is None:
     return None
 
@@ -43,9 +42,7 @@ def current_octoplus_sessions_event(
   return current_event
 
 
-def get_next_octoplus_sessions_event(
-  current_date: datetime, events: list[BaseOctoplusSession]
-) -> BaseOctoplusSession | None:
+def get_next_octoplus_sessions_event[T: BaseOctoplusSession](current_date: datetime, events: list[T]) -> T | None:
   if events is None:
     return None
 
@@ -72,7 +69,9 @@ class OctoplusSessionConsumptionDate:
     self.end = end
 
 
-def is_new_octoplus_session_date_valid(saving_session_start: datetime, previous_octoplus_sessions: list[SavingSession]):
+def is_new_octoplus_session_date_valid(
+  saving_session_start: datetime, previous_octoplus_sessions: Sequence[BaseOctoplusSession]
+):
   start_of_day = saving_session_start.replace(hour=0, minute=0, second=0, microsecond=0)
   end_of_day = start_of_day + timedelta(days=1)
   for saving_session in previous_octoplus_sessions:
@@ -82,7 +81,9 @@ def is_new_octoplus_session_date_valid(saving_session_start: datetime, previous_
   return True
 
 
-def get_filtered_consumptions(consumptions: list, target_consumption_dates: list[OctoplusSessionConsumptionDate]):
+def get_filtered_consumptions(
+  consumptions: list | None, target_consumption_dates: list[OctoplusSessionConsumptionDate] | None
+):
   filtered_consumptions = []
   if target_consumption_dates is not None and consumptions is not None:
     for target_consumption_date in target_consumption_dates:
@@ -110,7 +111,7 @@ def get_octoplus_session_weekend_dates(
   start: datetime,
   target_consumption_dates: int,
   hours: timedelta,
-  previous_octoplus_sessions: list[BaseOctoplusSession],
+  previous_octoplus_sessions: Sequence[BaseOctoplusSession],
 ):
   dates: list[OctoplusSessionConsumptionDate] = []
 
@@ -127,7 +128,7 @@ def get_octoplus_session_weekday_dates(
   start: datetime,
   target_consumption_dates: int,
   hours: timedelta,
-  previous_octoplus_sessions: list[BaseOctoplusSession],
+  previous_octoplus_sessions: Sequence[BaseOctoplusSession],
 ):
   dates: list[OctoplusSessionConsumptionDate] = []
 
@@ -141,7 +142,7 @@ def get_octoplus_session_weekday_dates(
 
 
 def get_octoplus_session_consumption_dates(
-  saving_session: BaseOctoplusSession, previous_saving_sessions: list[BaseOctoplusSession]
+  saving_session: BaseOctoplusSession, previous_saving_sessions: Sequence[BaseOctoplusSession]
 ) -> list[OctoplusSessionConsumptionDate]:
   hours = saving_session.end - saving_session.start
   local_start = as_local(saving_session.start)
@@ -195,7 +196,7 @@ def get_octoplus_session_thirty_minute_periods(saving_session: BaseOctoplusSessi
 
 def get_octoplus_session_target(
   current: datetime, octoplus_session: BaseOctoplusSession | None, consumption_data: list
-) -> OctoplusSessionBaselinesResult:
+) -> OctoplusSessionBaselinesResult | None:
   if octoplus_session is None:
     return None
 

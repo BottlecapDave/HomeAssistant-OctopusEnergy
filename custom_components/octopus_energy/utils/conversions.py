@@ -6,7 +6,7 @@ def pence_to_pounds_pence_accurate(value: float):
   return round(value / 100, 6)
 
 
-def round_pounds(value: int):
+def round_pounds(value: float):
   return round(value, 2)
 
 

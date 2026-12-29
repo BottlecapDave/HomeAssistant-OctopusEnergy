@@ -7,8 +7,8 @@ from custom_components.octopus_energy.utils.repairs import safe_repair_key
 async def test_safe_repair_key_when_ids_provided_then_ids_hashed():
   # Act
   ids = ("id1", "id2", True, 1, None)
-  result = safe_repair_key("my_repair_notice_{}_{}_{}_{}_{}", *ids)
-  result2 = safe_repair_key("my_repair_notice_{}_{}_{}_{}_{}", *ids)
+  result = safe_repair_key("my_repair_notice_{}_{}_{}_{}_{}", *ids)  # ty: ignore[invalid-argument-type]
+  result2 = safe_repair_key("my_repair_notice_{}_{}_{}_{}_{}", *ids)  # ty: ignore[invalid-argument-type]
 
   parts = result.split("_")
   assert len(parts) == len(ids) + 3

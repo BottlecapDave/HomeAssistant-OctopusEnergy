@@ -27,6 +27,7 @@ from ..const import (
 from ..storage.power_up_down import PowerUpDownStorage, async_load_cached_power_up_down, async_save_cached_power_up_down
 from ..api_client import ApiException, OctopusEnergyApiClient
 from ..api_client.saving_sessions import SavingSession
+from ..api_client.free_electricity_sessions import FreeElectricitySession
 from . import BaseCoordinatorResult
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,8 +37,8 @@ class PowerUpDownSessionsCoordinatorResult(BaseCoordinatorResult):
   available_power_down_events: list[SavingSession]
   joined_power_down_events: list[SavingSession]
   available_power_up_events: list[SavingSession]
-  joined_power_up_events: list[SavingSession]
-  token_balance: int
+  joined_power_up_events: list[SavingSession | FreeElectricitySession]
+  token_balance: int | None
 
   def __init__(
     self,
@@ -46,8 +47,8 @@ class PowerUpDownSessionsCoordinatorResult(BaseCoordinatorResult):
     available_power_down_events: list[SavingSession],
     joined_power_down_events: list[SavingSession],
     available_power_up_events: list[SavingSession],
-    joined_power_up_events: list[SavingSession],
-    token_balance: int = 0,
+    joined_power_up_events: list[SavingSession | FreeElectricitySession],
+    token_balance: int | None = 0,
     last_error: Exception | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN, None, last_error)
@@ -76,7 +77,7 @@ def filter_available_events(
     )
     if is_in_region == False:
       _LOGGER.info(
-        f"Excluding saving session {upcoming_event.code} as it is not in the correct region. Event regions: {','.join(upcoming_event.targetRegions)}, user region: {regionId}"
+        f"Excluding saving session {upcoming_event.code} as it is not in the correct region. Event regions: {','.join(upcoming_event.targetRegions or [])}, user region: {regionId}"
       )
 
     if upcoming_event.start >= current and is_joined == False and is_in_region:
@@ -85,7 +86,7 @@ def filter_available_events(
   return filtered_events
 
 
-def get_start(event: SavingSession):
+def get_start(event: SavingSession | FreeElectricitySession):
   return event.start
 
 
@@ -93,9 +94,9 @@ async def async_refresh_power_up_down_sessions(
   current: datetime,
   client: OctopusEnergyApiClient,
   account_id: str,
-  existing_power_down_sessions_result: PowerUpDownSessionsCoordinatorResult,
+  existing_power_down_sessions_result: PowerUpDownSessionsCoordinatorResult | None,
   fire_event: Callable[[str, "dict[str, Any]"], None],
-) -> PowerUpDownSessionsCoordinatorResult:
+) -> PowerUpDownSessionsCoordinatorResult | None:
   if existing_power_down_sessions_result is None or current >= existing_power_down_sessions_result.next_refresh:
     try:
       result = await client.async_get_saving_sessions(account_id)
@@ -216,7 +217,7 @@ async def async_refresh_power_up_down_sessions(
       )
 
       # Power up sessions appear to be auto-joined when they're applicable
-      combined_joined_power_up_events = []
+      combined_joined_power_up_events: list[SavingSession | FreeElectricitySession] = []
       combined_joined_power_up_events.extend(free_electricity_result.data)
       combined_joined_power_up_events.extend(result.joined_power_up_events)
       combined_joined_power_up_events.sort(key=get_start)

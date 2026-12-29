@@ -1,4 +1,6 @@
 import logging
+from datetime import date
+from decimal import Decimal
 
 from homeassistant.const import (
   STATE_UNAVAILABLE,
@@ -6,8 +8,10 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
+from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
@@ -19,7 +23,9 @@ from ..account.base import OctopusEnergyAccountSensor
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor, RestoreSensor):
+class OctopusEnergyAccountBalance(
+  CoordinatorEntity[DataUpdateCoordinator[AccountBalanceCoordinatorResult]], OctopusEnergyAccountSensor, RestoreSensor
+):
   """Sensor for the current balance of the account, where positive is in credit and negative is in debit"""
 
   def __init__(self, hass: HomeAssistant, coordinator, account_id: str):
@@ -27,7 +33,7 @@ class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor,
     CoordinatorEntity.__init__(self, coordinator)
     OctopusEnergyAccountSensor.__init__(self, account_id)
 
-    self._state: float | None = None
+    self._state: StateType | date | Decimal = None
     self._attributes = {}
 
     self.entity_id = generate_entity_id("sensor.{}", self.unique_id, hass=hass)
@@ -81,7 +87,7 @@ class OctopusEnergyAccountBalance(CoordinatorEntity, OctopusEnergyAccountSensor,
 
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: AccountBalanceCoordinatorResult = (
+    result: AccountBalanceCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if result is not None and result.data is not None:

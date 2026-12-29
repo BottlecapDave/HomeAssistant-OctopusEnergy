@@ -11,7 +11,7 @@ from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
 )
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from homeassistant.helpers.entity import generate_entity_id
 
@@ -22,7 +22,9 @@ from ..utils.error import exception_to_string
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyBaseDataLastRetrieved(CoordinatorEntity, RestoreSensor):
+class OctopusEnergyBaseDataLastRetrieved[TResult: BaseCoordinatorResult](
+  CoordinatorEntity[DataUpdateCoordinator[TResult]], RestoreSensor
+):
   """Base sensor for data last retrieved."""
 
   _unrecorded_attributes = frozenset({"attempts", "next_refresh"})
@@ -69,7 +71,7 @@ class OctopusEnergyBaseDataLastRetrieved(CoordinatorEntity, RestoreSensor):
 
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: BaseCoordinatorResult = (
+    result: TResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     self._state = result.last_retrieved if result is not None else None

@@ -5,7 +5,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 from homeassistant.util.dt import utcnow
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.calendar import (
   CalendarEntity,
   CalendarEvent,
@@ -20,7 +20,10 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergySavingSessionsCalendar(
-  OctopusEnergyOctoplusSensor, CoordinatorEntity, CalendarEntity, RestoreEntity
+  OctopusEnergyOctoplusSensor,
+  CoordinatorEntity[DataUpdateCoordinator[PowerUpDownSessionsCoordinatorResult]],
+  CalendarEntity,
+  RestoreEntity,
 ):
   """Sensor for determining if a saving session is active."""
 
@@ -62,7 +65,7 @@ class OctopusEnergySavingSessionsCalendar(
   def _handle_coordinator_update(self) -> None:
     """Determine if the user is in a free electricity session."""
 
-    saving_session: PowerUpDownSessionsCoordinatorResult = (
+    saving_session: PowerUpDownSessionsCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None else None
     )
     if saving_session is not None:

@@ -21,7 +21,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_entities):
   account_id = config[CONFIG_ACCOUNT_ID]
 
-  home_pro_client: OctopusEnergyHomeProApiClient = (
+  home_pro_client: OctopusEnergyHomeProApiClient | None = (
     hass.data[DOMAIN][account_id][DATA_HOME_PRO_CLIENT]
     if DATA_HOME_PRO_CLIENT in hass.data[DOMAIN][account_id]
     else None

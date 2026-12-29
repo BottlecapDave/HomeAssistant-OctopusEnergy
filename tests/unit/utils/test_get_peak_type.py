@@ -19,7 +19,7 @@ from custom_components.octopus_energy.utils.rate_information import get_peak_typ
   ],
 )
 async def test_when_called_then_correct_peak_type_returned(
-  total_unique_rates: list, unique_rate_index: int, expected_unique_id: str
+  total_unique_rates: int, unique_rate_index: int, expected_unique_id: str
 ):
   # Act
   result = get_peak_type(total_unique_rates, unique_rate_index)

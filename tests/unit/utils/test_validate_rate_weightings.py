@@ -6,9 +6,9 @@ from custom_components.octopus_energy.utils.weightings import validate_rate_weig
 
 @pytest.mark.asyncio
 async def test_when_weightings_is_none_then_empty_list_returned():
-  weightings: list[dict] = None
+  weightings: list[dict] | None = None
 
-  result = validate_rate_weightings(weightings)
+  result = validate_rate_weightings(weightings)  # ty: ignore[invalid-argument-type]
   assert result.success == True
   assert result.weightings == []
 

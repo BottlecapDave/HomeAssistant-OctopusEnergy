@@ -1,11 +1,10 @@
 from datetime import datetime, timedelta
-from decimal import Decimal
 import pytest
 
 from custom_components.octopus_energy.utils.weightings import RateWeighting, merge_weightings
 
 
-def create_weightings(start: datetime, end: datetime, weighting: Decimal):
+def create_weightings(start: datetime, end: datetime, weighting: float):
   weightings = []
   current = start
   while current < end:
@@ -18,10 +17,10 @@ def create_weightings(start: datetime, end: datetime, weighting: Decimal):
 @pytest.mark.asyncio
 async def test_when_new_weightings_is_none_then_current_weightings_returned():
   current_date = datetime.strptime("2024-12-24T10:16:00+00:00", "%Y-%m-%dT%H:%M:%S%z")
-  new_weightings: list[RateWeighting] = None
+  new_weightings: list[RateWeighting] | None = None
   current_weightings: list[RateWeighting] = []
 
-  merged_weightings = merge_weightings(current_date, new_weightings, current_weightings)
+  merged_weightings = merge_weightings(current_date, new_weightings, current_weightings)  # ty: ignore[invalid-argument-type]
   assert merged_weightings == []
 
 
@@ -29,9 +28,9 @@ async def test_when_new_weightings_is_none_then_current_weightings_returned():
 async def test_when_current_weightings_is_none_then_new_weightings_returned():
   current_date = datetime.strptime("2024-12-24T10:16:00+00:00", "%Y-%m-%dT%H:%M:%S%z")
   new_weightings: list[RateWeighting] = []
-  current_weightings: list[RateWeighting] = None
+  current_weightings: list[RateWeighting] | None = None
 
-  merged_weightings = merge_weightings(current_date, new_weightings, current_weightings)
+  merged_weightings = merge_weightings(current_date, new_weightings, current_weightings)  # ty: ignore[invalid-argument-type]
   assert merged_weightings == []
 
 
@@ -44,9 +43,9 @@ async def test_when_new_weightings_in_past_then_weightings_returned():
     datetime.strptime("2024-12-22T11:00:00+00:00", "%Y-%m-%dT%H:%M:%S%z"),
     expected_weighting,
   )
-  current_weightings: list[RateWeighting] = None
+  current_weightings: list[RateWeighting] | None = None
 
-  merged_weightings = merge_weightings(current_date, new_weightings, current_weightings)
+  merged_weightings = merge_weightings(current_date, new_weightings, current_weightings)  # ty: ignore[invalid-argument-type]
   assert merged_weightings == new_weightings
 
 

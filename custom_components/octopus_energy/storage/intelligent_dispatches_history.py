@@ -16,6 +16,7 @@ class IntelligentDispatchesHistoryItem:
     self.timestamp = timestamp
     self.dispatches = dispatches
 
+  @staticmethod
   def from_dict(data: dict):
     return IntelligentDispatchesHistoryItem(
       parse_datetime(data["timestamp"]), IntelligentDispatches.from_dict(data["dispatches"])
@@ -31,6 +32,7 @@ class IntelligentDispatchesHistory:
   def __init__(self, history: list[IntelligentDispatchesHistoryItem]):
     self.history = history
 
+  @staticmethod
   def from_dict(data: dict):
     history = []
     for item in data["history"]:
@@ -42,8 +44,8 @@ class IntelligentDispatchesHistory:
     return {"history": [item.to_dict() for item in self.history]}
 
 
-async def async_load_cached_intelligent_dispatches_history(hass, device_id: str) -> IntelligentDispatchesHistory | None:
-  store = storage.Store(hass, "1", f"octopus_energy.intelligent_dispatches_history_{device_id}")
+async def async_load_cached_intelligent_dispatches_history(hass, device_id: str) -> IntelligentDispatchesHistory:
+  store = storage.Store(hass, "1", f"octopus_energy.intelligent_dispatches_history_{device_id}")  # ty: ignore[invalid-argument-type]  # str version kept so existing cache files still load
 
   try:
     data = await store.async_load()
@@ -60,6 +62,6 @@ async def async_save_cached_intelligent_dispatches_history(
   hass, device_id: str, intelligent_dispatches_history: IntelligentDispatchesHistory
 ):
   if intelligent_dispatches_history is not None:
-    store = storage.Store(hass, "1", f"octopus_energy.intelligent_dispatches_history_{device_id}")
+    store = storage.Store(hass, "1", f"octopus_energy.intelligent_dispatches_history_{device_id}")  # ty: ignore[invalid-argument-type]  # str version kept so existing cache files still load
     await store.async_save(intelligent_dispatches_history.to_dict())
     _LOGGER.debug(f"Saved intelligent dispatches history data for ({device_id})")

@@ -9,6 +9,8 @@ from ..const import (
 
 class OctopusEnergyGasSensor:
   _unrecorded_attributes = frozenset({"data_last_retrieved"})
+  # Provided by the concrete entity class this is mixed into
+  unique_id: str | None
 
   def __init__(self, hass: HomeAssistant, meter, point, entity_domain="sensor"):
     """Init sensor"""

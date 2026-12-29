@@ -102,7 +102,7 @@ async def test_when_half_hourly_costs_are_fractions_of_pennies_then_sum_is_not_s
   # Realistic low overnight consumption where each half hour costs a fraction of a penny.
   # Rounding each half hour to the nearest penny before summing skews the total
   # (e.g. 48 slots of 0.028 kWh at 26.4159p/kWh sum to £0.48 instead of £0.38).
-  consumptions = []
+  consumptions: list[dict] = []
   current_valid_from = period_from
   while current_valid_from < period_to:
     current_valid_to = current_valid_from + timedelta(minutes=30)

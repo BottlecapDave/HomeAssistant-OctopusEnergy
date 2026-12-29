@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import (
   RestoreSensor,
@@ -43,7 +44,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyPreviousAccumulativeElectricityCostOverride(
-  CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+  CoordinatorEntity[DataUpdateCoordinator[PreviousConsumptionCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
 ):
   """Sensor for displaying the previous days accumulative electricity cost for a different tariff."""
 
@@ -124,7 +127,7 @@ class OctopusEnergyPreviousAccumulativeElectricityCostOverride(
       return
 
     current = utcnow()
-    result: PreviousConsumptionCoordinatorResult = (
+    result: PreviousConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = (

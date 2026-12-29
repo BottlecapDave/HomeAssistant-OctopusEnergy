@@ -40,7 +40,7 @@ class ImportConsumptionStatisticsResult:
 
 
 async def async_import_external_statistics_from_consumption(
-  current: datetime,
+  current: datetime.datetime,
   hass: HomeAssistant,
   unique_id: str,
   name: str,
@@ -48,7 +48,7 @@ async def async_import_external_statistics_from_consumption(
   rates,
   unit_of_measurement: str,
   consumption_key: str,
-  initial_statistics: ImportConsumptionStatisticsResult = None,
+  initial_statistics: ImportConsumptionStatisticsResult | None = None,
 ):
   if consumptions is None or len(consumptions) < 1 or rates is None or len(rates) < 1:
     return

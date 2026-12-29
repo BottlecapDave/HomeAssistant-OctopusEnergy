@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 
@@ -18,7 +19,9 @@ from ..coordinators.gas_standing_charges import GasStandingChargeCoordinatorResu
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyGasCurrentStandingCharge(CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor):
+class OctopusEnergyGasCurrentStandingCharge(
+  CoordinatorEntity[DataUpdateCoordinator[GasStandingChargeCoordinatorResult]], OctopusEnergyGasSensor, RestoreSensor
+):
   """Sensor for displaying the current standing charge."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point):
@@ -68,7 +71,7 @@ class OctopusEnergyGasCurrentStandingCharge(CoordinatorEntity, OctopusEnergyGasS
     """Retrieve the latest gas standing charge"""
     _LOGGER.debug("Updating OctopusEnergyGasCurrentStandingCharge")
 
-    standard_charge_result: GasStandingChargeCoordinatorResult = (
+    standard_charge_result: GasStandingChargeCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
 

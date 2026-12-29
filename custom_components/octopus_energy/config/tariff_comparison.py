@@ -14,7 +14,7 @@ from ..const import (
 from ..api_client import OctopusEnergyApiClient
 
 
-async def async_migrate_tariff_comparison_config(version: int, data: {}, get_entries):
+async def async_migrate_tariff_comparison_config(version: int, data: dict, get_entries):
   new_data = {**data}
 
   return new_data

@@ -37,7 +37,10 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyIntelligentDispatching(
-  MultiCoordinatorEntity, BinarySensorEntity, OctopusEnergyIntelligentSensor, RestoreEntity
+  MultiCoordinatorEntity[IntelligentDispatchDataUpdateCoordinator],
+  BinarySensorEntity,
+  OctopusEnergyIntelligentSensor,
+  RestoreEntity,
 ):
   """Sensor for determining if an intelligent is dispatching."""
 
@@ -111,7 +114,9 @@ class OctopusEnergyIntelligentDispatching(
   @callback
   def _handle_coordinator_update(self) -> None:
     """Determine if OE is currently dispatching energy."""
-    result: IntelligentDispatchesCoordinatorResult = self.coordinator.data if self.coordinator is not None else None
+    result: IntelligentDispatchesCoordinatorResult | None = (
+      self.coordinator.data if self.coordinator is not None else None
+    )
 
     current_date = utcnow()
 

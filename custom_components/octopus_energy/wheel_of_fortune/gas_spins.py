@@ -9,6 +9,7 @@ from homeassistant.helpers.entity import generate_entity_id
 from homeassistant.util.dt import utcnow
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import RestoreSensor, SensorStateClass
 
@@ -20,7 +21,11 @@ from ..utils.attributes import dict_to_typed_dict
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyWheelOfFortuneGasSpins(CoordinatorEntity, OctopusEnergyAccountSensor, RestoreSensor):
+class OctopusEnergyWheelOfFortuneGasSpins(
+  CoordinatorEntity[DataUpdateCoordinator[WheelOfFortuneSpinsCoordinatorResult]],
+  OctopusEnergyAccountSensor,
+  RestoreSensor,
+):
   """Sensor for current wheel of fortune spins for gas"""
 
   _unrecorded_attributes = frozenset({"data_last_retrieved"})
@@ -66,7 +71,7 @@ class OctopusEnergyWheelOfFortuneGasSpins(CoordinatorEntity, OctopusEnergyAccoun
 
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: WheelOfFortuneSpinsCoordinatorResult = (
+    result: WheelOfFortuneSpinsCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if result is not None and result.spins is not None:

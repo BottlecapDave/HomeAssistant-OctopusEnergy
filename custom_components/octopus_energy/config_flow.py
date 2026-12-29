@@ -1,5 +1,6 @@
 import voluptuous as vol
 import logging
+from typing import Any
 
 from homeassistant.util.dt import utcnow
 from homeassistant.config_entries import ConfigFlow
@@ -205,7 +206,7 @@ class OctopusEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
     )
 
   def __setup_account_schema__(self, include_account_id=True):
-    schema = {
+    schema: dict[Any, Any] = {
       vol.Required(CONFIG_ACCOUNT_ID): str,
       vol.Required(CONFIG_MAIN_API_KEY): str,
       vol.Required(CONFIG_MAIN_CALORIFIC_VALUE, default=DEFAULT_CALORIFIC_VALUE): cv.positive_float,
@@ -323,7 +324,7 @@ class OctopusEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
     )
 
   async def __async_setup_cost_tracker_schema__(self, account_id: str, include_target_entity_id=True):
-    account_info: AccountCoordinatorResult = (
+    account_info: AccountCoordinatorResult | None = (
       self.hass.data[DOMAIN][account_id][DATA_ACCOUNT]
       if account_id is not None and account_id in self.hass.data[DOMAIN]
       else None
@@ -334,7 +335,7 @@ class OctopusEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
     now = utcnow()
     meters = get_electricity_meters(account_info.account, now)
 
-    schema = {
+    schema: dict[Any, Any] = {
       vol.Required(CONFIG_COST_TRACKER_NAME): str,
       vol.Required(CONFIG_COST_TRACKER_MPAN): selector.SelectSelector(
         selector.SelectSelectorConfig(
@@ -465,7 +466,7 @@ class OctopusEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
     )
 
   async def __async_setup_tariff_comparison_schema__(self, account_id: str):
-    account_info: AccountCoordinatorResult = (
+    account_info: AccountCoordinatorResult | None = (
       self.hass.data[DOMAIN][account_id][DATA_ACCOUNT]
       if account_id is not None and account_id in self.hass.data[DOMAIN]
       else None
@@ -574,7 +575,7 @@ class OctopusEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
       },
     )
 
-  async def async_step_user(self, user_input):
+  async def async_step_user(self, user_input: dict[str, Any] | None = None):
     """Setup based on user config"""
 
     is_account_setup = False

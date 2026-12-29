@@ -9,13 +9,13 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class MeterDebugOverride:
-  def __init__(self, tariff: Tariff):
+  def __init__(self, tariff: Tariff | None):
     self.tariff = tariff
 
 
 async def async_get_meter_debug_override(hass, mpan_mprn: str, serial_number: str) -> MeterDebugOverride | None:
   storage_key = STORAGE_METER_DEBUG_OVERRIDE_NAME.format(mpan_mprn, serial_number)
-  store = storage.Store(hass, "1", storage_key)
+  store = storage.Store(hass, "1", storage_key)  # ty: ignore[invalid-argument-type]  # str version kept so existing cache files still load
 
   try:
     data = await store.async_load()
@@ -43,7 +43,7 @@ class AccountDebugOverride:
 
 async def async_get_account_debug_override(hass, account_id: str) -> AccountDebugOverride | None:
   storage_key = STORAGE_ACCOUNT_DEBUG_OVERRIDE_NAME.format(account_id)
-  store = storage.Store(hass, "1", storage_key)
+  store = storage.Store(hass, "1", storage_key)  # ty: ignore[invalid-argument-type]  # str version kept so existing cache files still load
 
   try:
     data = await store.async_load()

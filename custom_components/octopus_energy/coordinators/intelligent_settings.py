@@ -27,13 +27,13 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class IntelligentCoordinatorResult(BaseCoordinatorResult):
-  settings: IntelligentDeviceSettings
+  settings: IntelligentDeviceSettings | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    settings: IntelligentDeviceSettings,
+    settings: IntelligentDeviceSettings | None,
     last_error: Exception | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_INTELLIGENT, None, last_error)

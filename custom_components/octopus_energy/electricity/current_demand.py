@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -22,7 +22,11 @@ from ..utils.attributes import dict_to_typed_dict
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyCurrentElectricityDemand(CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor):
+class OctopusEnergyCurrentElectricityDemand(
+  CoordinatorEntity[DataUpdateCoordinator[CurrentConsumptionCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
+):
   """Sensor for displaying the current electricity demand."""
 
   def __init__(self, hass: HomeAssistant, coordinator, meter, point):
@@ -76,7 +80,7 @@ class OctopusEnergyCurrentElectricityDemand(CoordinatorEntity, OctopusEnergyElec
   def _handle_coordinator_update(self) -> None:
     """Handle updated data from the coordinator."""
     _LOGGER.debug("Updating OctopusEnergyCurrentElectricityDemand")
-    consumption_result: CurrentConsumptionCoordinatorResult = (
+    consumption_result: CurrentConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = consumption_result.data if consumption_result is not None else None

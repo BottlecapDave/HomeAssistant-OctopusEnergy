@@ -505,8 +505,8 @@ async def test_when_consumption_exists_and_new_day_starts_and_manual_reset_is_en
   expected_start = datetime.strptime("2022-02-28T10:00:00+00:00", "%Y-%m-%dT%H:%M:%S%z")
   expected_end = expected_start + timedelta(minutes=30)
 
-  tracked_consumption_data = []
-  untracked_consumption_data = []
+  tracked_consumption_data: list[dict] = []
+  untracked_consumption_data: list[dict] = []
 
   if is_tracking:
     tracked_consumption_data.append({"start": existing_start, "end": existing_end, "consumption": 0.2})

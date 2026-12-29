@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import (
   RestoreSensor,
@@ -33,7 +34,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyPreviousAccumulativeElectricityCost(
-  CoordinatorEntity, OctopusEnergyElectricitySensor, RestoreSensor
+  CoordinatorEntity[DataUpdateCoordinator[PreviousConsumptionCoordinatorResult]],
+  OctopusEnergyElectricitySensor,
+  RestoreSensor,
 ):
   """Sensor for displaying the previous days accumulative electricity cost."""
 
@@ -119,7 +122,7 @@ class OctopusEnergyPreviousAccumulativeElectricityCost(
     if not self.enabled:
       return
 
-    result: PreviousConsumptionCoordinatorResult = (
+    result: PreviousConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = result.consumption if result is not None else None
@@ -141,7 +144,8 @@ class OctopusEnergyPreviousAccumulativeElectricityCost(
       target_rate=target_rate,
     )
 
-    if consumption_and_cost is not None:
+    # rate_data is always populated when consumption_and_cost is not None, but this narrows the type
+    if consumption_and_cost is not None and rate_data is not None:
       _LOGGER.debug(f"Calculated previous electricity consumption cost for '{self._mpan}/{self._serial_number}'...")
 
       if self._peak_type is None:

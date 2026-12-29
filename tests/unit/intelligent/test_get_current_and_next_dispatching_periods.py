@@ -23,7 +23,7 @@ def test_when_get_current_and_next_dispatching_periods_called_and_dispatches_is_
   applicable_dispatches = None
 
   # Act
-  (current_dispatch, next_dispatch) = get_current_and_next_dispatching_periods(now, applicable_dispatches)
+  (current_dispatch, next_dispatch) = get_current_and_next_dispatching_periods(now, applicable_dispatches)  # ty: ignore[invalid-argument-type]
 
   # Assert
   assert current_dispatch is None

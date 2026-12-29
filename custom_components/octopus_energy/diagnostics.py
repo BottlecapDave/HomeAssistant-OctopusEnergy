@@ -68,7 +68,7 @@ async def async_get_device_consumption_data(client: OctopusEnergyApiClient, devi
 async def async_get_diagnostics(
   client: OctopusEnergyApiClient,
   account_id: str,
-  existing_account_info: dict,
+  existing_account_info: dict | None,
   account_debug_override: AccountDebugOverride | None,
   get_entity_info: Callable[[dict], dict],
 ):

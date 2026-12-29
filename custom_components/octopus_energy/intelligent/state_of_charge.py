@@ -7,7 +7,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -21,7 +21,11 @@ from ..api_client.intelligent_device import IntelligentDevice
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyIntelligentStateOfCharge(CoordinatorEntity, OctopusEnergyIntelligentSensor, RestoreSensor):
+class OctopusEnergyIntelligentStateOfCharge(
+  CoordinatorEntity[DataUpdateCoordinator[IntelligentDispatchesCoordinatorResult]],
+  OctopusEnergyIntelligentSensor,
+  RestoreSensor,
+):
   """Sensor for the state of charge of the vehicle."""
 
   def __init__(self, hass: HomeAssistant, coordinator, device: IntelligentDevice, account_id: str):
@@ -73,7 +77,7 @@ class OctopusEnergyIntelligentStateOfCharge(CoordinatorEntity, OctopusEnergyInte
   @callback
   def _handle_coordinator_update(self) -> None:
     """Retrieve the state of charge from the dispatches coordinator."""
-    result: IntelligentDispatchesCoordinatorResult = (
+    result: IntelligentDispatchesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if (

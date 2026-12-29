@@ -1,7 +1,5 @@
 from homeassistant.core import callback
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-
 from ..utils.error import exception_to_string
 from ..coordinators.intelligent_dispatches import (
   MAXIMUM_DISPATCH_REQUESTS_PER_HOUR,
@@ -13,7 +11,7 @@ from ..api_client.intelligent_device import IntelligentDevice
 
 
 class OctopusEnergyIntelligentDispatchesDataLastRetrieved(
-  OctopusEnergyIntelligentSensor, OctopusEnergyBaseDataLastRetrieved
+  OctopusEnergyIntelligentSensor, OctopusEnergyBaseDataLastRetrieved[IntelligentDispatchesCoordinatorResult]
 ):
   """Sensor for displaying the last time the intelligent dispatches data was last retrieved."""
 
@@ -36,7 +34,7 @@ class OctopusEnergyIntelligentDispatchesDataLastRetrieved(
 
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: IntelligentDispatchesCoordinatorResult = (
+    result: IntelligentDispatchesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     self._state = result.last_retrieved if result is not None else None
@@ -50,4 +48,5 @@ class OctopusEnergyIntelligentDispatchesDataLastRetrieved(
       "request_limits_last_reset": result.requests_current_hour_last_reset if result is not None else None,
     }
 
-    CoordinatorEntity._handle_coordinator_update(self)
+    # Skip the base class' attribute handling and go straight to the coordinator entity's update
+    super(OctopusEnergyBaseDataLastRetrieved, self)._handle_coordinator_update()

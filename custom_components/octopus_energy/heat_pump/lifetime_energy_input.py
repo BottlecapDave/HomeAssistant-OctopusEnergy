@@ -6,7 +6,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfEnergy
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -21,7 +21,9 @@ from ..coordinators.heat_pump_configuration_and_status import HeatPumpCoordinato
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyHeatPumpLifetimeEnergyInput(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, RestoreSensor):
+class OctopusEnergyHeatPumpLifetimeEnergyInput(
+  CoordinatorEntity[DataUpdateCoordinator[HeatPumpCoordinatorResult]], BaseOctopusEnergyHeatPumpSensor, RestoreSensor
+):
   """Sensor for displaying the lifetime energy input of a heat pump."""
 
   def __init__(self, hass: HomeAssistant, coordinator, heat_pump_id: str, heat_pump: HeatPump):
@@ -76,7 +78,7 @@ class OctopusEnergyHeatPumpLifetimeEnergyInput(CoordinatorEntity, BaseOctopusEne
   def _handle_coordinator_update(self) -> None:
     """Retrieve the lifetime energy input for the heat pump."""
     current = now()
-    result: HeatPumpCoordinatorResult = (
+    result: HeatPumpCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
 

@@ -6,7 +6,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import generate_entity_id
 from homeassistant.util.dt import now, parse_datetime, as_local
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -50,7 +50,9 @@ from ..config.cost_tracker import build_cost_tracker_unique_id
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyCostTrackerSensor(CoordinatorEntity, RestoreSensor, BaseCostTracker):
+class OctopusEnergyCostTrackerSensor(
+  CoordinatorEntity[DataUpdateCoordinator[ElectricityRatesCoordinatorResult]], RestoreSensor, BaseCostTracker
+):
   """Sensor for calculating the cost for a given sensor."""
 
   def __init__(self, hass: HomeAssistant, coordinator, config_entry, config, device_entry, peak_type=None):
@@ -203,7 +205,7 @@ class OctopusEnergyCostTrackerSensor(CoordinatorEntity, RestoreSensor, BaseCostT
     _LOGGER.debug(f"event: {event.data}")
 
     current = now()
-    rates_result: ElectricityRatesCoordinatorResult = (
+    rates_result: ElectricityRatesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
 
@@ -227,11 +229,8 @@ class OctopusEnergyCostTrackerSensor(CoordinatorEntity, RestoreSensor, BaseCostT
       if "unit_of_measurement" in new_state.attributes
       else new_value
     )
-    old_value = (
-      None
-      if old_state.state is None or old_state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-      else float(old_state.state)
-    )
+    # old_state.state has already been checked for unavailable/unknown above
+    old_value = float(old_state.state)
     old_value = (
       EnergyConverter.convert(old_value, old_state.attributes["unit_of_measurement"], UnitOfEnergy.KILO_WATT_HOUR)
       if "unit_of_measurement" in old_state.attributes
@@ -302,7 +301,7 @@ class OctopusEnergyCostTrackerSensor(CoordinatorEntity, RestoreSensor, BaseCostT
         },
       )
 
-    rates_result: ElectricityRatesCoordinatorResult = (
+    rates_result: ElectricityRatesCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     self._recalculate_cost(

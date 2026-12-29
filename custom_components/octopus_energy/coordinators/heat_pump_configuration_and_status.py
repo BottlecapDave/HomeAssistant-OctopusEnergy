@@ -26,14 +26,14 @@ _LOGGER = logging.getLogger(__name__)
 
 class HeatPumpCoordinatorResult(BaseCoordinatorResult):
   euid: str
-  data: HeatPumpResponse
+  data: HeatPumpResponse | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
     euid: str,
-    data: HeatPumpResponse,
+    data: HeatPumpResponse | None,
     last_error: Exception | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_HEAT_PUMP, None, last_error)

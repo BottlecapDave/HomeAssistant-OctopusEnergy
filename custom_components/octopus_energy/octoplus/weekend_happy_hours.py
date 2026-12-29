@@ -10,7 +10,7 @@ from homeassistant.util.dt import utcnow
 
 from homeassistant.components.sensor import RestoreSensor, SensorStateClass
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from ..coordinators.power_up_down_sessions import PowerUpDownSessionsCoordinatorResult
 from ..const import REFRESH_RATE_IN_MINUTES_OCTOPLUS_POINTS
@@ -22,7 +22,11 @@ from .base import OctopusEnergyOctoplusSensor
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyOctoplusWeekendHappyHours(OctopusEnergyOctoplusSensor, CoordinatorEntity, RestoreSensor):
+class OctopusEnergyOctoplusWeekendHappyHours(
+  OctopusEnergyOctoplusSensor,
+  CoordinatorEntity[DataUpdateCoordinator[PowerUpDownSessionsCoordinatorResult]],
+  RestoreSensor,
+):
   """Sensor for determining weekend power hours"""
 
   _unrecorded_attributes = frozenset({"data_last_retrieved"})
@@ -69,7 +73,9 @@ class OctopusEnergyOctoplusWeekendHappyHours(OctopusEnergyOctoplusSensor, Coordi
 
   @callback
   def _handle_coordinator_update(self) -> None:
-    result: PowerUpDownSessionsCoordinatorResult = self.coordinator.data if self.coordinator is not None else None
+    result: PowerUpDownSessionsCoordinatorResult | None = (
+      self.coordinator.data if self.coordinator is not None else None
+    )
     if result is not None and result.token_balance is not None:
       self._state = int(result.token_balance / 2)
       # Exposed so automations (e.g. blueprints) can use the token balance without relying on entity ids

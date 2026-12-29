@@ -18,8 +18,8 @@ def get_total_consumption(consumption: list | None):
 def get_current_consumption_delta(
   current_datetime: datetime,
   current_total_consumption: float,
-  previous_updated: datetime,
-  previous_total_consumption: float,
+  previous_updated: datetime | None,
+  previous_total_consumption: float | None,
 ):
   if previous_total_consumption is None or previous_updated is None:
     return None
@@ -31,7 +31,13 @@ def get_current_consumption_delta(
 
 
 class CurrentConsumption:
-  def __init__(self, state: float, total_consumption: float, last_evaluated: datetime, data_last_retrieved: datetime):
+  def __init__(
+    self,
+    state: float | None,
+    total_consumption: float | None,
+    last_evaluated: datetime | None,
+    data_last_retrieved: datetime | None,
+  ):
     self.state = state
     self.total_consumption = total_consumption
     self.last_evaluated = last_evaluated
@@ -40,10 +46,10 @@ class CurrentConsumption:
 
 def calculate_current_consumption(
   current_date: datetime,
-  consumption_result: CurrentConsumptionCoordinatorResult,
-  current_state: float,
-  last_update: datetime,
-  last_total_consumption: datetime,
+  consumption_result: CurrentConsumptionCoordinatorResult | None,
+  current_state: float | None,
+  last_update: datetime | None,
+  last_total_consumption: float | None,
 ):
   last_evaluated = last_update
   new_state = current_state
@@ -51,7 +57,7 @@ def calculate_current_consumption(
   consumption_data = consumption_result.data if consumption_result is not None else None
   total_consumption = last_total_consumption
 
-  if consumption_data is not None:
+  if consumption_result is not None and consumption_data is not None:
     # We should only calculate the delta if our underlying data has updated since we last updated
     if last_update is None or consumption_result.last_evaluated > last_update:
       total_consumption = get_total_consumption(consumption_data)

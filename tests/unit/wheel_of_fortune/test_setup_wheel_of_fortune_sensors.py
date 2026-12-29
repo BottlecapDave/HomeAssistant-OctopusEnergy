@@ -19,6 +19,6 @@ def test_when_setup_then_spin_sensors_only_created_for_supplies_on_account(accou
     mock.patch.object(sensor, "OctopusEnergyWheelOfFortuneElectricitySpins", return_value="electricity"),
     mock.patch.object(sensor, "OctopusEnergyWheelOfFortuneGasSpins", return_value="gas"),
   ):
-    result = sensor.setup_wheel_of_fortune_sensors(None, None, None, "A-123", account_info)
+    result = sensor.setup_wheel_of_fortune_sensors(None, None, None, "A-123", account_info)  # ty: ignore[invalid-argument-type]
 
   assert result == expected_entities

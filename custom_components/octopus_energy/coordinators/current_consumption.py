@@ -17,14 +17,14 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class CurrentConsumptionCoordinatorResult(BaseCoordinatorResult):
-  data: list
+  data: list | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
     refresh_rate_in_minutes: float,
-    data: list,
+    data: list | None,
     last_error: Exception | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, refresh_rate_in_minutes, None, last_error)
@@ -53,7 +53,7 @@ async def async_get_live_consumption(
       if isinstance(e, ApiException) == False:
         raise
 
-      result: CurrentConsumptionCoordinatorResult = None
+      result: CurrentConsumptionCoordinatorResult | None = None
       if previous_consumption is not None:
         result = CurrentConsumptionCoordinatorResult(
           previous_consumption.last_evaluated,

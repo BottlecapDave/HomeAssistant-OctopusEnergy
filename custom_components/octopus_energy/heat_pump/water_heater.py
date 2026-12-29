@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import logging
-from typing import List
+from typing import Any, List
 
 from homeassistant.util.dt import utcnow
 from homeassistant.exceptions import ServiceValidationError
@@ -9,7 +9,7 @@ from homeassistant.const import UnitOfTemperature, PRECISION_HALVES, ATTR_TEMPER
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.water_heater import (
   WaterHeaterEntity,
   WaterHeaterEntityFeature,
@@ -44,7 +44,11 @@ HA_TO_OE_STATE = {
 _NATIVE_TEMPERATURES = hasattr(WaterHeaterEntity, "native_current_temperature")
 
 
-class OctopusEnergyHeatPumpWaterHeater(CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, WaterHeaterEntity):
+class OctopusEnergyHeatPumpWaterHeater(
+  CoordinatorEntity[DataUpdateCoordinator[HeatPumpCoordinatorResult]],
+  BaseOctopusEnergyHeatPumpSensor,
+  WaterHeaterEntity,
+):
   """Sensor for interacting with a heat pump water heater zone."""
 
   _attr_supported_features = (
@@ -122,7 +126,7 @@ class OctopusEnergyHeatPumpWaterHeater(CoordinatorEntity, BaseOctopusEnergyHeatP
     """Retrieve the previous rate."""
 
     current = now()
-    result: HeatPumpCoordinatorResult = (
+    result: HeatPumpCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if (
@@ -207,7 +211,7 @@ class OctopusEnergyHeatPumpWaterHeater(CoordinatorEntity, BaseOctopusEnergyHeatP
 
     self.async_write_ha_state()
 
-  async def async_turn_on(self):
+  async def async_turn_on(self, **kwargs: Any) -> None:
     """Turn the entity on."""
     try:
       self._attr_current_operation = OE_TO_HA_STATE["ON"]
@@ -222,7 +226,7 @@ class OctopusEnergyHeatPumpWaterHeater(CoordinatorEntity, BaseOctopusEnergyHeatP
 
     self.async_write_ha_state()
 
-  async def async_turn_off(self):
+  async def async_turn_off(self, **kwargs: Any) -> None:
     """Turn the entity off."""
     try:
       self._attr_current_operation = OE_TO_HA_STATE["OFF"]
@@ -272,7 +276,10 @@ class OctopusEnergyHeatPumpWaterHeater(CoordinatorEntity, BaseOctopusEnergyHeatP
         raise ServiceValidationError(
           translation_domain=DOMAIN,
           translation_key="invalid_target_temperature",
-          translation_placeholders={"min_temperature": self._attr_min_temp, "max_temperature": self._attr_max_temp},
+          translation_placeholders={
+            "min_temperature": str(self._attr_min_temp),
+            "max_temperature": str(self._attr_max_temp),
+          },
         )
 
     self._end_timestamp = utcnow()

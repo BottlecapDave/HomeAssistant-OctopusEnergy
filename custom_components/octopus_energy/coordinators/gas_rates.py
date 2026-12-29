@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timedelta
-from typing import Callable, Any
+from typing import Awaitable, Callable, Any
 
 from homeassistant.util.dt import now, as_utc
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -35,13 +35,13 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class GasRatesCoordinatorResult(BaseCoordinatorResult):
-  rates: list
+  rates: list | None
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    rates: list,
+    rates: list | None,
     last_retrieved: datetime | None = None,
     last_error: Exception | None = None,
   ):
@@ -55,13 +55,13 @@ async def async_refresh_gas_rates_data(
   account_info,
   target_mprn: str,
   target_serial_number: str,
-  existing_rates_result: GasRatesCoordinatorResult,
+  existing_rates_result: GasRatesCoordinatorResult | None,
   fire_event: Callable[[str, "dict[str, Any]"], None],
-  raise_no_active_rate: Callable[[], None] = None,
-  remove_no_active_rate: Callable[[], None] = None,
-  raise_rates_empty: Callable[[Tariff], None] = None,
-  clear_rates_empty: Callable[[Tariff], None] = None,
-) -> GasRatesCoordinatorResult:
+  raise_no_active_rate: Callable[[], Awaitable[None]] | None = None,
+  remove_no_active_rate: Callable[[], Awaitable[None]] | None = None,
+  raise_rates_empty: Callable[[Tariff], None] | None = None,
+  clear_rates_empty: Callable[[Tariff], None] | None = None,
+) -> GasRatesCoordinatorResult | None:
   if account_info is not None:
     period_from = as_utc((current - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0))
     period_to = as_utc((current + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0))
@@ -113,7 +113,8 @@ async def async_refresh_gas_rates_data(
           period_from,
           period_to,
         )
-      else:
+      elif existing_rates_result is not None:
+        # adjusted_period_from can only reach period_to when based on existing rates
         _LOGGER.info("All required rates present, so using cached rates")
         new_rates = existing_rates_result.rates
         last_retrieved = existing_rates_result.last_retrieved

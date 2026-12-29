@@ -8,6 +8,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
+  DataUpdateCoordinator,
 )
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorStateClass
 from homeassistant.const import UnitOfVolume
@@ -34,7 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyPreviousAccumulativeGasConsumptionCubicMeters(
-  CoordinatorEntity, OctopusEnergyGasSensor, RestoreSensor
+  CoordinatorEntity[DataUpdateCoordinator[PreviousConsumptionCoordinatorResult]], OctopusEnergyGasSensor, RestoreSensor
 ):
   """Sensor for displaying the previous days accumulative gas reading."""
 
@@ -116,7 +117,7 @@ class OctopusEnergyPreviousAccumulativeGasConsumptionCubicMeters(
     if not self.enabled:
       return
 
-    result: PreviousConsumptionCoordinatorResult = (
+    result: PreviousConsumptionCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     consumption_data = result.consumption if result is not None else None

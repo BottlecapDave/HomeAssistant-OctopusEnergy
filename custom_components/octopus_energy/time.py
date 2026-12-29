@@ -39,7 +39,7 @@ async def async_setup_intelligent_sensors(hass, config, async_add_entities):
   account_id = config[CONFIG_ACCOUNT_ID]
 
   client = hass.data[DOMAIN][account_id][DATA_CLIENT]
-  intelligent_result: IntelligentDeviceCoordinatorResult = (
+  intelligent_result: IntelligentDeviceCoordinatorResult | None = (
     hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DEVICES]
     if DATA_INTELLIGENT_DEVICES in hass.data[DOMAIN][account_id]
     else None

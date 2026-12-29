@@ -26,7 +26,7 @@ class TariffParts:
     self.region = region
 
 
-def get_tariff_parts(tariff_code: str) -> TariffParts:
+def get_tariff_parts(tariff_code: str) -> TariffParts | None:
   matches = re.search(REGEX_TARIFF_PARTS, tariff_code)
   if matches is None:
     return None

@@ -92,7 +92,7 @@ def build_cost_statistics(
   return total_statistics
 
 
-async def async_get_last_sum(hass: HomeAssistant, latest_date: datetime, statistic_id: str) -> float:
+async def async_get_last_sum(hass: HomeAssistant, latest_date: datetime, statistic_id: str) -> float | None:
   last_total_stat = await get_instance(hass).async_add_executor_job(
     statistics_during_period, hass, latest_date - timedelta(days=7), latest_date, {statistic_id}, "hour", None, {"sum"}
   )

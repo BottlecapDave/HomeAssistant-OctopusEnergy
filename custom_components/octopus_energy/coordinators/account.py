@@ -20,7 +20,7 @@ from ..const import (
 
 from ..api_client import ApiException, AuthenticationException, OctopusEnergyApiClient
 from . import BaseCoordinatorResult
-from ..utils import get_active_tariff
+from ..utils import Tariff, get_active_tariff
 from ..utils.repairs import safe_repair_key
 
 _LOGGER = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ def raise_meter_added(hass, account_id: str, mprn_mpan: str, serial_number: str,
   ir.async_create_issue(
     hass,
     DOMAIN,
-    safe_repair_key("meter_added_{}_{}_{}_{}", account_id, mprn_mpan, serial_number, is_electricity),
+    safe_repair_key("meter_added_{}_{}_{}_{}", account_id, mprn_mpan, serial_number, str(is_electricity)),
     is_fixable=False,
     severity=ir.IssueSeverity.WARNING,
     translation_key="meter_added",
@@ -99,7 +99,7 @@ def raise_meter_removed(hass, account_id: str, mprn_mpan: str, serial_number: st
   ir.async_create_issue(
     hass,
     DOMAIN,
-    safe_repair_key("meter_removed_{}_{}_{}_{}", account_id, mprn_mpan, serial_number, is_electricity),
+    safe_repair_key("meter_removed_{}_{}_{}_{}", account_id, mprn_mpan, serial_number, str(is_electricity)),
     is_fixable=False,
     severity=ir.IssueSeverity.WARNING,
     learn_more_url="https://bottlecapdave.github.io/HomeAssistant-OctopusEnergy/repairs/meter_removed",
@@ -128,7 +128,7 @@ async def async_check_valid_product(
     _LOGGER.debug(f"Failed to retrieve product info for '{product_code}'")
 
 
-def get_active_electricity_meters(current: datetime, account_info: dict) -> dict[tuple[str, str], str]:
+def get_active_electricity_meters(current: datetime, account_info: dict) -> dict[tuple[str, str], Tariff]:
   unique_meters = {}
   if account_info is not None:
     if "electricity_meter_points" in account_info and account_info["electricity_meter_points"] is not None:
@@ -144,7 +144,7 @@ def get_active_electricity_meters(current: datetime, account_info: dict) -> dict
   return unique_meters
 
 
-def get_active_gas_meters(current: datetime, account_info: dict) -> dict[tuple[str, str], str]:
+def get_active_gas_meters(current: datetime, account_info: dict) -> dict[tuple[str, str], Tariff]:
   unique_meters = {}
   if account_info is not None:
     if "gas_meter_points" in account_info and account_info["gas_meter_points"] is not None:
@@ -162,8 +162,8 @@ def get_active_gas_meters(current: datetime, account_info: dict) -> dict[tuple[s
 
 def check_for_removed_and_added_meters(
   account_id: str,
-  previous_meters: dict[tuple[str, str], str],
-  current_meters: dict[tuple[str, str], str],
+  previous_meters: dict[tuple[str, str], Tariff],
+  current_meters: dict[tuple[str, str], Tariff],
   is_electricity: bool,
   raise_meter_removed: Callable[[str, str, bool], None],
   raise_meter_added: Callable[[str, str, bool], None],

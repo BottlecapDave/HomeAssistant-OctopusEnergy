@@ -9,7 +9,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import generate_entity_id
 
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.time import TimeEntity
 from homeassistant.util.dt import utcnow
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -22,7 +22,12 @@ from ..utils.attributes import dict_to_typed_dict
 _LOGGER = logging.getLogger(__name__)
 
 
-class OctopusEnergyIntelligentTargetTime(CoordinatorEntity, TimeEntity, OctopusEnergyIntelligentSensor, RestoreEntity):
+class OctopusEnergyIntelligentTargetTime(
+  CoordinatorEntity[DataUpdateCoordinator[IntelligentCoordinatorResult]],
+  TimeEntity,
+  OctopusEnergyIntelligentSensor,
+  RestoreEntity,
+):
   """Sensor for setting the target time to charge the car to the desired percentage."""
 
   def __init__(self, hass: HomeAssistant, coordinator, client: OctopusEnergyApiClient, device, account_id: str):
@@ -73,13 +78,13 @@ class OctopusEnergyIntelligentTargetTime(CoordinatorEntity, TimeEntity, OctopusE
   @callback
   def _handle_coordinator_update(self) -> None:
     """The time that the car should be ready by."""
-    settings_result: IntelligentCoordinatorResult = (
+    settings_result: IntelligentCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
     if settings_result is None or (
       self._last_updated is not None and self._last_updated > settings_result.last_retrieved
     ):
-      return self._state
+      return
 
     if settings_result.settings is not None and len(settings_result.settings.preferences.schedules) > 0:
       target_time: time = settings_result.settings.preferences.schedules[0].time

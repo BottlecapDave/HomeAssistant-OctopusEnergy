@@ -6,7 +6,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperat
 from homeassistant.core import HomeAssistant, callback
 
 from homeassistant.util.dt import now
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 from homeassistant.components.sensor import (
   RestoreSensor,
   SensorDeviceClass,
@@ -22,7 +22,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OctopusEnergyHeatPumpWeatherCompensationMaximumTemperature(
-  CoordinatorEntity, BaseOctopusEnergyHeatPumpSensor, RestoreSensor
+  CoordinatorEntity[DataUpdateCoordinator[HeatPumpCoordinatorResult]], BaseOctopusEnergyHeatPumpSensor, RestoreSensor
 ):
   """Sensor for displaying the maximum temperature for weather compensation of a heat pump."""
 
@@ -77,7 +77,7 @@ class OctopusEnergyHeatPumpWeatherCompensationMaximumTemperature(
   @callback
   def _handle_coordinator_update(self) -> None:
     current = now()
-    result: HeatPumpCoordinatorResult = (
+    result: HeatPumpCoordinatorResult | None = (
       self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
     )
 

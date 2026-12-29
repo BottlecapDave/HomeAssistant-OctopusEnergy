@@ -48,7 +48,7 @@ _LOGGER = logging.getLogger(__name__)
 MAXIMUM_DISPATCH_REQUESTS_PER_HOUR = 20
 
 
-class IntelligentDispatchDataUpdateCoordinator(DataUpdateCoordinator):
+class IntelligentDispatchDataUpdateCoordinator(DataUpdateCoordinator["IntelligentDispatchesCoordinatorResult"]):
   def __init__(
     self, hass, name: str, account_id: str, device_id: str, manual_dispatch_refreshes: bool, refresh_dispatches
   ) -> None:
@@ -88,7 +88,7 @@ class IntelligentDispatchDataUpdateCoordinator(DataUpdateCoordinator):
 
 
 class IntelligentDispatchesCoordinatorResult(BaseCoordinatorResult):
-  dispatches: IntelligentDispatches
+  dispatches: IntelligentDispatches | None
   history: IntelligentDispatchesHistory
   requests_current_hour: int
   requests_current_hour_last_reset: datetime
@@ -97,7 +97,7 @@ class IntelligentDispatchesCoordinatorResult(BaseCoordinatorResult):
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    dispatches: IntelligentDispatches,
+    dispatches: IntelligentDispatches | None,
     history: IntelligentDispatchesHistory,
     requests_current_hour: int,
     requests_current_hour_last_reset: datetime,
@@ -197,7 +197,7 @@ async def async_retrieve_intelligent_dispatches(
   client: OctopusEnergyApiClient,
   account_info,
   intelligent_device: IntelligentDevice | None,
-  existing_intelligent_dispatches_result: IntelligentDispatchesCoordinatorResult,
+  existing_intelligent_dispatches_result: IntelligentDispatchesCoordinatorResult | None,
   is_data_mocked: bool,
   is_manual_refresh: bool,
   planned_dispatches_supported: bool,
@@ -224,7 +224,10 @@ async def async_retrieve_intelligent_dispatches(
         requests_current_hour = 0
         requests_last_reset = current
 
-      if requests_current_hour >= MAXIMUM_DISPATCH_REQUESTS_PER_HOUR:
+      if (
+        existing_intelligent_dispatches_result is not None
+        and requests_current_hour >= MAXIMUM_DISPATCH_REQUESTS_PER_HOUR
+      ):
         error = f"Maximum requests of {MAXIMUM_DISPATCH_REQUESTS_PER_HOUR}/hour reached. Will reset after {requests_last_reset + timedelta(hours=1)}"
         _LOGGER.debug(error)
         return IntelligentDispatchesCoordinatorResult(
@@ -354,7 +357,7 @@ async def async_refresh_intelligent_dispatches(
   client: OctopusEnergyApiClient,
   account_info,
   intelligent_device: IntelligentDevice | None,
-  existing_intelligent_dispatches_result: IntelligentDispatchesCoordinatorResult,
+  existing_intelligent_dispatches_result: IntelligentDispatchesCoordinatorResult | None,
   is_data_mocked: bool,
   is_manual_refresh: bool,
   planned_dispatches_supported: bool,
@@ -432,7 +435,7 @@ async def async_setup_intelligent_dispatches_coordinator(
     if intelligent_device_coordinator is not None:
       await intelligent_device_coordinator.async_request_refresh()
 
-    intelligent_result: IntelligentDeviceCoordinatorResult = (
+    intelligent_result: IntelligentDeviceCoordinatorResult | None = (
       hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DEVICES]
       if DATA_INTELLIGENT_DEVICES in hass.data[DOMAIN][account_id]
       else None

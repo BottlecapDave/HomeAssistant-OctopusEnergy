@@ -23,7 +23,7 @@ async def async_get_home_pro_consumption(
   current_date: datetime,
   client: OctopusEnergyHomeProApiClient,
   is_electricity: bool,
-  previous_consumption: CurrentConsumptionCoordinatorResult,
+  previous_consumption: CurrentConsumptionCoordinatorResult | None,
 ):
   if previous_consumption is None or current_date >= previous_consumption.next_refresh:
     try:
@@ -37,7 +37,7 @@ async def async_get_home_pro_consumption(
       if isinstance(e, ApiException) == False:
         raise
 
-      result: CurrentConsumptionCoordinatorResult = None
+      result: CurrentConsumptionCoordinatorResult | None = None
       if previous_consumption is not None:
         result = CurrentConsumptionCoordinatorResult(
           previous_consumption.last_evaluated,

@@ -44,7 +44,7 @@ async def async_setup_intelligent_sensors(hass, config):
   account_debug_override = await async_get_account_debug_override(hass, account_id)
 
   client = hass.data[DOMAIN][account_id][DATA_CLIENT]
-  intelligent_result: IntelligentDeviceCoordinatorResult = (
+  intelligent_result: IntelligentDeviceCoordinatorResult | None = (
     hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DEVICES]
     if DATA_INTELLIGENT_DEVICES in hass.data[DOMAIN][account_id]
     else None

@@ -296,10 +296,12 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_heat_pump_obj
   # Assert
   assert result is not None
 
+  assert result.heatPumpLifetimePerformance.seasonalCoefficientOfPerformance is not None
   assert float(result.heatPumpLifetimePerformance.seasonalCoefficientOfPerformance) == 2.985
   assert float(result.heatPumpLifetimePerformance.heatOutput.value) == 765.599
   assert float(result.heatPumpLifetimePerformance.energyInput.value) == 256.439
 
+  assert result.heatPumpLivePerformance.coefficientOfPerformance is not None
   assert float(result.heatPumpLivePerformance.coefficientOfPerformance) == 1.2
   assert float(result.heatPumpLivePerformance.outdoorTemperature.value) == 1.3
   assert result.heatPumpLivePerformance.outdoorTemperature.unit == "DEGREES_CELSIUS"

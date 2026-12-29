@@ -44,17 +44,17 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class ElectricityRatesCoordinatorResult(BaseCoordinatorResult):
-  rates: list
-  original_rates: list
+  rates: list | None
+  original_rates: list | None
   rates_last_adjusted: datetime
 
   def __init__(
     self,
     last_evaluated: datetime,
     request_attempts: int,
-    rates: list,
-    original_rates: list = None,
-    rates_last_adjusted: datetime = None,
+    rates: list | None,
+    original_rates: list | None = None,
+    rates_last_adjusted: datetime | None = None,
     last_retrieved: datetime | None = None,
     last_error: Exception | None = None,
   ):
@@ -76,15 +76,15 @@ async def async_refresh_electricity_rates_data(
   dispatches_results: dict[str, IntelligentDispatchesCoordinatorResult],
   fire_event: Callable[[str, "dict[str, Any]"], None],
   tariff_override=None,
-  unique_rates_changed: Callable[[Tariff, int], Awaitable[None]] = None,
-  raise_no_active_rate: Callable[[], Awaitable[None]] = None,
-  remove_no_active_rate: Callable[[], Awaitable[None]] = None,
+  unique_rates_changed: Callable[[Tariff, int], Awaitable[None]] | None = None,
+  raise_no_active_rate: Callable[[], Awaitable[None]] | None = None,
+  remove_no_active_rate: Callable[[], Awaitable[None]] | None = None,
   intelligent_rate_mode: str = CONFIG_MAIN_INTELLIGENT_RATE_MODE_PLANNED_AND_STARTED_DISPATCHES,
-  raise_rates_empty: Callable[[Tariff], None] = None,
-  clear_rates_empty: Callable[[Tariff], None] = None,
+  raise_rates_empty: Callable[[Tariff], None] | None = None,
+  clear_rates_empty: Callable[[Tariff], None] | None = None,
   minimum_dispatch_duration_in_minutes: int = 0,
   enforce_intelligent_cap: bool = False,
-) -> ElectricityRatesCoordinatorResult:
+) -> ElectricityRatesCoordinatorResult | None:
   if account_info is not None:
     period_from = as_utc((current - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0))
     period_to = as_utc((current + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0))
@@ -159,7 +159,8 @@ async def async_refresh_electricity_rates_data(
           period_from,
           period_to,
         )
-      else:
+      elif existing_rates_result is not None:
+        # adjusted_period_from can only reach period_to when based on existing rates
         _LOGGER.info("All required rates present, so using cached rates")
         new_rates = existing_rates_result.original_rates
         last_retrieved = existing_rates_result.last_retrieved
@@ -298,7 +299,6 @@ async def async_refresh_electricity_rates_data(
               f"Rates adjusted: {new_rates}; device id: {key} dispatches: {dispatch_result.dispatches.to_dict()}"
             )
 
-      if rates_adjusted:
         # Sort our rates again _just in case_
         new_rates.sort(key=lambda rate: (rate["start"].timestamp(), rate["start"].fold))
 
