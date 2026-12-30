@@ -2,6 +2,7 @@ from datetime import time
 
 from custom_components.octopus_energy.api_client.intelligent_device import IntelligentDevice
 
+
 def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_device_object():
   # Arrange
   data = {
@@ -12,12 +13,7 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_d
     "vehicleBatterySizeInKwh": 60.0,
     "chargePointPowerInKw": 1,
     "device_type": "ELECTRIC_VEHICLES",
-    "capabilities": [{
-      "__typename": "SomeType",
-      "capabilitySupport": {
-        "supportType": "REQUIRED"
-      }
-    }]
+    "capabilities": [{"__typename": "SomeType", "capabilitySupport": {"supportType": "REQUIRED"}}],
   }
 
   # Act
@@ -37,5 +33,5 @@ def test_when_valid_dictionary_returned_then_it_can_be_parsed_into_intelligent_d
   assert result.capabilities is not None
   assert len(result.capabilities) == 1
   assert result.capabilities[0].typename == "SomeType"
+  assert result.capabilities[0].capabilitySupport is not None
   assert result.capabilities[0].capabilitySupport.supportType == "REQUIRED"
-  

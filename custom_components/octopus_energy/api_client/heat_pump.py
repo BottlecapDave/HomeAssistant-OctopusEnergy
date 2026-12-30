@@ -6,136 +6,138 @@ from pydantic import BaseModel
 
 
 class Connectivity(BaseModel):
-    online: bool
-    retrievedAt: str
+  online: bool
+  retrievedAt: str
 
 
 class Telemetry(BaseModel):
-    temperatureInCelsius: Optional[float]
-    humidityPercentage: Optional[float]
-    voltage: Optional[float]
-    retrievedAt: Optional[str]
+  temperatureInCelsius: Optional[float]
+  humidityPercentage: Optional[float]
+  voltage: Optional[float]
+  retrievedAt: Optional[str]
 
 
 class Sensor(BaseModel):
-    code: str
-    connectivity: Connectivity
-    telemetry: Telemetry
+  code: str
+  connectivity: Connectivity
+  telemetry: Telemetry
 
 
 class ZoneTelemetry(BaseModel):
-    setpointInCelsius: float
-    mode: str
-    relaySwitchedOn: bool
-    heatDemand: bool
-    retrievedAt: str
+  setpointInCelsius: float
+  mode: str
+  relaySwitchedOn: bool
+  heatDemand: bool
+  retrievedAt: str
 
 
 class Zone(BaseModel):
-    zone: str
-    telemetry: ZoneTelemetry
+  zone: str
+  telemetry: ZoneTelemetry
 
 
 class HeatPumpControllerStatus(BaseModel):
-    sensors: List[Sensor]
-    zones: List[Zone]
+  sensors: List[Sensor]
+  zones: List[Zone]
 
 
 class Controller(BaseModel):
-    state: List[str]
-    heatPumpTimezone: str
-    connected: bool
+  state: List[str]
+  heatPumpTimezone: str
+  connected: bool
 
 
 class ValueAndUnit(BaseModel):
-    value: str
-    unit: str
+  value: str
+  unit: str
 
 
 class AllowableRange(BaseModel):
-    minimum: ValueAndUnit
-    maximum: ValueAndUnit
+  minimum: ValueAndUnit
+  maximum: ValueAndUnit
 
 
 class HeatingFlowTemperature(BaseModel):
-    currentTemperature: ValueAndUnit
-    allowableRange: AllowableRange
+  currentTemperature: ValueAndUnit
+  allowableRange: AllowableRange
 
 
 class AllowableRange(BaseModel):
-    minimum: ValueAndUnit
-    maximum: ValueAndUnit
+  minimum: ValueAndUnit
+  maximum: ValueAndUnit
 
 
 class WeatherCompensation(BaseModel):
-    enabled: bool
-    currentRange: AllowableRange
+  enabled: bool
+  currentRange: AllowableRange
 
 
 class HeatPump(BaseModel):
-    serialNumber: Any
-    model: str
-    hardwareVersion: str
-    maxWaterSetpoint: int
-    minWaterSetpoint: int
-    heatingFlowTemperature: HeatingFlowTemperature
-    weatherCompensation: WeatherCompensation
+  serialNumber: Any
+  model: str
+  hardwareVersion: str
+  maxWaterSetpoint: int
+  minWaterSetpoint: int
+  heatingFlowTemperature: HeatingFlowTemperature
+  weatherCompensation: WeatherCompensation
 
 
 class CurrentOperation(BaseModel):
-    mode: str
-    setpointInCelsius: Optional[float]
-    action: Optional[str]
-    end: str
+  mode: str
+  setpointInCelsius: Optional[float]
+  action: Optional[str]
+  end: str
 
 
 class SensorConfiguration(BaseModel):
-    code: str
-    displayName: str
-    type: str
-    enabled: Optional[bool] = None
-    firmwareVersion: Optional[str] = None
-    boostEnabled: Optional[bool] = None
+  code: str
+  displayName: str
+  type: str
+  enabled: Optional[bool] = None
+  firmwareVersion: Optional[str] = None
+  boostEnabled: Optional[bool] = None
 
 
 class Configuration(BaseModel):
-    code: str
-    zoneType: str
-    enabled: bool
-    displayName: str
-    primarySensor: Optional[str]
-    currentOperation: CurrentOperation
-    callForHeat: bool
-    heatDemand: bool
-    emergency: bool
-    sensors: List[SensorConfiguration]
+  code: str
+  zoneType: str
+  enabled: bool
+  displayName: str
+  primarySensor: Optional[str]
+  currentOperation: CurrentOperation
+  callForHeat: bool
+  heatDemand: bool
+  emergency: bool
+  sensors: List[SensorConfiguration]
 
 
 class ConfigurationZone(BaseModel):
-    configuration: Configuration
+  configuration: Configuration
 
 
 class HeatPumpControllerConfiguration(BaseModel):
-    controller: Controller
-    heatPump: HeatPump
-    zones: List[ConfigurationZone]
+  controller: Controller
+  heatPump: HeatPump
+  zones: List[ConfigurationZone]
 
 
 class HeatPumpLifetimePerformance(BaseModel):
-    seasonalCoefficientOfPerformance: str | None
-    heatOutput: ValueAndUnit
-    energyInput: ValueAndUnit
-    readAt: str
+  seasonalCoefficientOfPerformance: str | None
+  heatOutput: ValueAndUnit
+  energyInput: ValueAndUnit
+  readAt: str
+
 
 class HeatPumpLivePerformance(BaseModel):
-    coefficientOfPerformance: float | None
-    heatOutput: ValueAndUnit
-    powerInput: ValueAndUnit
-    outdoorTemperature: ValueAndUnit
-    readAt: str
+  coefficientOfPerformance: float | None
+  heatOutput: ValueAndUnit
+  powerInput: ValueAndUnit
+  outdoorTemperature: ValueAndUnit
+  readAt: str
+
 
 class HeatPumpResponse(BaseModel):
-    heatPumpControllerStatus: HeatPumpControllerStatus
-    heatPumpControllerConfiguration: HeatPumpControllerConfiguration
-    heatPumpLifetimePerformance: HeatPumpLifetimePerformance
-    heatPumpLivePerformance: HeatPumpLivePerformance
+  heatPumpControllerStatus: HeatPumpControllerStatus
+  heatPumpControllerConfiguration: HeatPumpControllerConfiguration
+  heatPumpLifetimePerformance: HeatPumpLifetimePerformance
+  heatPumpLivePerformance: HeatPumpLivePerformance

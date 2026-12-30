@@ -1,23 +1,14 @@
-from datetime import (datetime, timedelta)
+from datetime import datetime, timedelta
 import pytest
 
 
 from custom_components.octopus_energy.coordinators.current_consumption import CurrentConsumptionCoordinatorResult
 from custom_components.octopus_energy.utils.consumption import calculate_current_consumption
 
-consumption = [
-  {
-    "consumption": 10.1
-  },
-  {
-    "consumption": 20.5
-  },
-  {
-    "consumption": 5.3
-  }
-]
+consumption = [{"consumption": 10.1}, {"consumption": 20.5}, {"consumption": 5.3}]
 
 expected_consumption_total = 35.9
+
 
 @pytest.mark.asyncio
 async def test_when_previous_updated_is_none_then_none_returned():
@@ -31,11 +22,7 @@ async def test_when_previous_updated_is_none_then_none_returned():
 
   # Act
   result = calculate_current_consumption(
-    current_date,
-    consumption_result,
-    current_state,
-    previous_updated,
-    previous_total_consumption
+    current_date, consumption_result, current_state, previous_updated, previous_total_consumption
   )
 
   # Assert
@@ -44,6 +31,7 @@ async def test_when_previous_updated_is_none_then_none_returned():
   assert result.total_consumption == expected_consumption_total
   assert result.data_last_retrieved == last_retrieved
   assert result.last_evaluated == previous_updated
+
 
 @pytest.mark.asyncio
 async def test_when_consumption_data_is_not_updated_on_same_day_then_current_data_returned():
@@ -61,11 +49,7 @@ async def test_when_consumption_data_is_not_updated_on_same_day_then_current_dat
   # Act
   for index in range(5):
     result = calculate_current_consumption(
-      current_date,
-      consumption_result,
-      current_state,
-      previous_updated,
-      previous_total_consumption
+      current_date, consumption_result, current_state, previous_updated, previous_total_consumption
     )
 
     current_date += timedelta(minutes=1)
@@ -80,6 +64,7 @@ async def test_when_consumption_data_is_not_updated_on_same_day_then_current_dat
   assert result.data_last_retrieved == last_retrieved
   assert result.last_evaluated == original_previous_updated
 
+
 @pytest.mark.asyncio
 async def test_when_consumption_data_is_updated_on_same_day_then_difference_returned():
   # Arrange
@@ -92,11 +77,7 @@ async def test_when_consumption_data_is_updated_on_same_day_then_difference_retu
 
   # Act
   result = calculate_current_consumption(
-    current_date,
-    consumption_result,
-    current_state,
-    previous_updated,
-    previous_total_consumption
+    current_date, consumption_result, current_state, previous_updated, previous_total_consumption
   )
 
   # Assert
@@ -105,6 +86,7 @@ async def test_when_consumption_data_is_updated_on_same_day_then_difference_retu
   assert result.total_consumption == expected_consumption_total
   assert result.data_last_retrieved == last_retrieved
   assert result.last_evaluated == current_date
+
 
 @pytest.mark.asyncio
 async def test_when_called_on_new_date_and_consumption_data_is_not_updated_then_zero_returned():
@@ -120,11 +102,7 @@ async def test_when_called_on_new_date_and_consumption_data_is_not_updated_then_
   # Act
   for index in range(10):
     result = calculate_current_consumption(
-      current_date,
-      consumption_result,
-      current_state,
-      previous_updated,
-      previous_total_consumption
+      current_date, consumption_result, current_state, previous_updated, previous_total_consumption
     )
 
     current_date += timedelta(minutes=1)
@@ -138,6 +116,7 @@ async def test_when_called_on_new_date_and_consumption_data_is_not_updated_then_
   assert result.total_consumption == 0
   assert result.data_last_retrieved == last_retrieved
   assert result.last_evaluated == start_of_day
+
 
 @pytest.mark.asyncio
 async def test_when_called_on_new_date_and_consumption_data_is_not_updated_and_then_updated_then_consumption_total_returned():
@@ -153,26 +132,20 @@ async def test_when_called_on_new_date_and_consumption_data_is_not_updated_and_t
 
   # Ensure that our state is reset for a new day
   result = calculate_current_consumption(
-    current_date,
-    consumption_result,
-    current_state,
-    previous_updated,
-    previous_total_consumption
+    current_date, consumption_result, current_state, previous_updated, previous_total_consumption
   )
 
   current_date += timedelta(minutes=1)
   current_state = result.state
   previous_updated = result.last_evaluated
   previous_total_consumption = result.total_consumption
-  consumption_result = CurrentConsumptionCoordinatorResult(result.last_evaluated + timedelta(seconds=30), 1, 30, consumption)
+  consumption_result = CurrentConsumptionCoordinatorResult(
+    result.last_evaluated + timedelta(seconds=30), 1, 30, consumption
+  )
 
   # Update with new consumption data
   result = calculate_current_consumption(
-    current_date,
-    consumption_result,
-    current_state,
-    previous_updated,
-    previous_total_consumption
+    current_date, consumption_result, current_state, previous_updated, previous_total_consumption
   )
 
   # Assert
@@ -181,6 +154,7 @@ async def test_when_called_on_new_date_and_consumption_data_is_not_updated_and_t
   assert result.total_consumption == expected_consumption_total
   assert result.data_last_retrieved == consumption_result.last_evaluated
   assert result.last_evaluated == current_date
+
 
 @pytest.mark.asyncio
 async def test_when_called_on_new_date_and_consumption_data_is_updated_then_consumption_total_returned():
@@ -194,11 +168,7 @@ async def test_when_called_on_new_date_and_consumption_data_is_updated_then_cons
 
   # Act
   result = calculate_current_consumption(
-    current_date,
-    consumption_result,
-    current_state,
-    previous_updated,
-    previous_total_consumption
+    current_date, consumption_result, current_state, previous_updated, previous_total_consumption
   )
 
   # Assert

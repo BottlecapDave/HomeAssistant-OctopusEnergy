@@ -8,6 +8,7 @@ from .free_electricity_sessions_events import OctopusEnergyOctoplusFreeElectrici
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyOctoplusPowerUpEvents(OctopusEnergyOctoplusFreeElectricitySessionEvents):
   """Sensor for displaying the upcoming power up events."""
 
@@ -35,8 +36,8 @@ class OctopusEnergyOctoplusPowerUpEvents(OctopusEnergyOctoplusFreeElectricitySes
     """Join weekend happy hour session event"""
 
     result = await self._client.async_redeem_weekend_happy_hour(self._account_id, event_code)
-    if (result.is_successful == False):
+    if result.is_successful == False:
       raise ServiceValidationError(result.errors[0])
 
     self._hass.data[DOMAIN][self._account_id][DATA_POWER_UP_DOWN_FORCE_UPDATE] = True
-    return { "success": True }
+    return {"success": True}

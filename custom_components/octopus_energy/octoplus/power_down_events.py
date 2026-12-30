@@ -8,6 +8,7 @@ from .saving_sessions_events import OctopusEnergyOctoplusSavingSessionEvents
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OctopusEnergyOctoplusPowerDownEvents(OctopusEnergyOctoplusSavingSessionEvents):
   """Sensor for displaying the upcoming power down events."""
 
