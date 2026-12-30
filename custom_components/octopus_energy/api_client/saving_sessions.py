@@ -25,7 +25,7 @@ class SavingSession(BaseOctoplusSession):
     code: str | None,
     start: datetime,
     end: datetime,
-    octopoints: int | None,
+    octopoints: int | None = None,
     targetRegions: list[str] | None = None,
     availability: str | None = None,
     token_cost: int | None = None,

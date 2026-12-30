@@ -343,7 +343,7 @@ Each joined event item will include the following attributes
 
 `octopus_energy_new_octoplus_free_electricity_session`
 
-This event is raised when a new free electricity session is discovered.
+This event is raised when a new free electricity session is discovered. It is not raised for sessions that have already ended.
 
 | Attribute | Type | Description |
 |-----------|------|-------------|

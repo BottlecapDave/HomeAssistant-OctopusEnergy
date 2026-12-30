@@ -2,6 +2,7 @@ import logging
 from homeassistant.helpers import storage
 from pydantic import BaseModel
 
+from ..api_client.free_electricity_sessions import FreeElectricitySession
 from ..api_client.saving_sessions import SavingSession
 
 _LOGGER = logging.getLogger(__name__)
@@ -12,6 +13,8 @@ KEY = "octopus_energy.{}_power_up_down"
 class PowerUpDownStorage(BaseModel):
   available_power_down_events: list[SavingSession]
   available_power_up_events: list[SavingSession]
+  # Defaulted so cache files saved before this was added still load
+  joined_power_up_events: list[SavingSession | FreeElectricitySession] = []
 
 
 async def async_load_cached_power_up_down(hass, account_id: str) -> PowerUpDownStorage | None:
