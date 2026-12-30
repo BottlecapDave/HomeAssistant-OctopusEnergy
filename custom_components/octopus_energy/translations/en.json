@@ -316,7 +316,7 @@
     },
     "free_electricity_sensors_removal": {
       "title": "Saving session and free electricity sensors naming change",
-      "description": "The saving sessions and free electricity based sensors have new sensors available matching the new Power Down and Power Up functionality. Please click \"Learn More\" for more information on why this change is occuring and how it effects you."
+      "description": "The saving sessions and free electricity based sensors have new sensors available matching the new Power Down and Power Up functionality. Please click \"Learn More\" for more information on why this change is occurring and how it affects you."
     },
     "weekend_happy_hours_sensor_deprecated": {
       "title": "Weekend happy hours sensor has been deprecated for account {account_id}",
