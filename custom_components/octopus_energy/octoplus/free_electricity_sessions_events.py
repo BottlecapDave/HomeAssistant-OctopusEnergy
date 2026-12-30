@@ -20,7 +20,7 @@ class OctopusEnergyOctoplusFreeElectricitySessionEvents(OctopusEnergyOctoplusSen
   """Sensor for displaying the upcoming free electricity sessions."""
 
   _attr_translation_key = "free_electricity_sessions"
-    _unrecorded_attributes = frozenset({"available_events", "joined_events", "data_last_retrieved"})
+  _unrecorded_attributes = frozenset({"available_events", "joined_events", "data_last_retrieved"})
 
   def __init__(self, hass: HomeAssistant, account_id: str):
     """Init sensor."""
