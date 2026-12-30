@@ -1,6 +1,6 @@
 import logging
 
-from homeassistant.util.dt import (utcnow)
+from homeassistant.util.dt import utcnow
 
 
 from .const import (
@@ -9,9 +9,8 @@ from .const import (
   CONFIG_ACCOUNT_ID,
   CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT,
   DOMAIN,
-
   DATA_POWER_UP_DOWN_COORDINATOR,
-  DATA_ACCOUNT
+  DATA_ACCOUNT,
 )
 
 from .octoplus.free_electricity_sessions_calendar import OctopusEnergyFreeElectricitySessionsCalendar
@@ -21,6 +20,7 @@ from .octoplus.power_down_calendar import OctopusEnergyPowerDownCalendar
 
 _LOGGER = logging.getLogger(__name__)
 
+
 async def async_setup_entry(hass, entry, async_add_entities):
   """Setup sensors based on our entry"""
 
@@ -29,15 +29,20 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
   return True
 
+
 async def async_setup_main_sensors(hass, entry, async_add_entities):
-  _LOGGER.debug('Setting up main sensors')
+  _LOGGER.debug("Setting up main sensors")
   config = dict(entry.data)
 
   account_id = config[CONFIG_ACCOUNT_ID]
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
   account_info = account_result.account if account_result is not None else None
   octoplus_enrolled = account_info is not None and account_info["octoplus_enrolled"] == True
-  legacy_saving_sessions_free_electricity_present = config[CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT] if CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT in config else False
+  legacy_saving_sessions_free_electricity_present = (
+    config[CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT]
+    if CONFIG_MAIN_LEGACY_SAVING_SESSIONS_FREE_ELECTRICITY_PRESENT in config
+    else False
+  )
 
   power_up_down_coordinator = hass.data[DOMAIN][account_id][DATA_POWER_UP_DOWN_COORDINATOR]
 

@@ -1,6 +1,7 @@
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import Unauthorized, UnknownUser
 
+
 async def async_ensure_admin_user(hass: HomeAssistant, context: Context | None):
   """
   Raises an error if the context belongs to a user that isn't an admin.

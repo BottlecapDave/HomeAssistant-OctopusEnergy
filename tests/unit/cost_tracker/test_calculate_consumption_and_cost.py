@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta
 import pytest
 
-from unit import (create_consumption_data, create_rate_data)
+from unit import create_consumption_data, create_rate_data
 from custom_components.octopus_energy.cost_tracker import calculate_consumption_and_cost
+
 
 @pytest.mark.asyncio
 async def test_when_consumption_is_none_then_no_calculation_is_returned():
@@ -15,37 +16,29 @@ async def test_when_consumption_is_none_then_no_calculation_is_returned():
   standing_charge = 10.1
 
   # Act
-  result = calculate_consumption_and_cost(
-    consumption_data,
-    rate_data,
-    standing_charge,
-    latest_date
-  )
+  result = calculate_consumption_and_cost(consumption_data, rate_data, standing_charge, latest_date)
 
   # Assert
   assert result is None
+
 
 @pytest.mark.asyncio
 async def test_when_rates_is_none_then_no_calculation_is_returned():
   # Arrange
   latest_date = datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   consumption_data = create_consumption_data(
-    datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"), 
-    datetime.strptime("2022-02-28T01:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+    datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
+    datetime.strptime("2022-02-28T01:00:00Z", "%Y-%m-%dT%H:%M:%S%z"),
   )
   rate_data = None
   standing_charge = 10.1
 
   # Act
-  result = calculate_consumption_and_cost(
-    consumption_data,
-    rate_data,
-    standing_charge,
-    latest_date
-  )
+  result = calculate_consumption_and_cost(consumption_data, rate_data, standing_charge, latest_date)
 
   # Assert
   assert result is None
+
 
 @pytest.mark.asyncio
 async def test_when_consumption_is_before_latest_date_then_no_calculation_is_returned():
@@ -58,25 +51,21 @@ async def test_when_consumption_is_before_latest_date_then_no_calculation_is_ret
   consumption_data = create_consumption_data(period_from, period_to)
   assert consumption_data is not None
   assert len(consumption_data) > 0
-  
+
   rate_data = create_rate_data(period_from, period_to, [1, 2])
 
   # Act
-  result = calculate_consumption_and_cost(
-    consumption_data,
-    rate_data,
-    standing_charge,
-    latest_date
-  )
+  result = calculate_consumption_and_cost(consumption_data, rate_data, standing_charge, latest_date)
 
   # Assert
   assert result is None
 
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("latest_date",[(datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")), (None)])
+@pytest.mark.parametrize("latest_date", [(datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")), (None)])
 async def test_when_consumption_available_then_calculation_returned(latest_date):
   # Arrange
-  
+
   period_from = datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   period_to = datetime.strptime("2022-03-01T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
 
@@ -86,7 +75,7 @@ async def test_when_consumption_available_then_calculation_returned(latest_date)
   rate_data = create_rate_data(period_from, period_to, [expected_rate_price])
 
   standing_charge = 10.1
-  
+
   consumption_data = create_consumption_data(period_from, period_to)
   assert consumption_data is not None
   assert len(consumption_data) == 48
@@ -98,12 +87,7 @@ async def test_when_consumption_available_then_calculation_returned(latest_date)
     expected_consumption_total = expected_consumption_total + consumption["consumption"]
 
   # Act
-  result = calculate_consumption_and_cost(
-    consumption_data,
-    rate_data,
-    standing_charge,
-    latest_date
-  )
+  result = calculate_consumption_and_cost(consumption_data, rate_data, standing_charge, latest_date)
 
   # Assert
   assert result is not None
@@ -129,12 +113,13 @@ async def test_when_consumption_available_then_calculation_returned(latest_date)
 
     assert "rate" in item
     assert item["rate"] == round(expected_rate_price / 100, 6)
-    
+
     assert "cost" in item
     assert item["cost"] == round(expected_rate_price / 100, 2)
-    
+
     assert "consumption" in item
     assert item["consumption"] == 1
+
 
 @pytest.mark.asyncio
 async def test_when_consumption_starting_at_latest_date_then_calculation_returned():
@@ -150,7 +135,7 @@ async def test_when_consumption_starting_at_latest_date_then_calculation_returne
   standing_charge = 10.1
 
   latest_date = None
-  
+
   consumption_data = create_consumption_data(period_from, period_to, True)
   assert consumption_data is not None
   assert len(consumption_data) > 0
@@ -162,12 +147,7 @@ async def test_when_consumption_starting_at_latest_date_then_calculation_returne
     expected_consumption_total = expected_consumption_total + consumption["consumption"]
 
   # Act
-  result = calculate_consumption_and_cost(
-    consumption_data,
-    rate_data,
-    standing_charge,
-    latest_date
-  )
+  result = calculate_consumption_and_cost(consumption_data, rate_data, standing_charge, latest_date)
 
   # Assert
   assert result is not None
@@ -177,7 +157,7 @@ async def test_when_consumption_starting_at_latest_date_then_calculation_returne
   # Total is reported in pounds and pence, but rate prices are in pence, so we need to calculate our expected value
   assert result["total_cost_without_standing_charge"] == round((48 * expected_rate_price) / 100, 2)
   assert result["total_cost"] == round(((48 * expected_rate_price) + standing_charge) / 100, 2)
-  
+
   assert result["last_evaluated"] == consumption_data[0]["end"]
   assert result["total_consumption"] == expected_consumption_total
 
@@ -196,10 +176,10 @@ async def test_when_consumption_starting_at_latest_date_then_calculation_returne
 
     assert "rate" in item
     assert item["rate"] == round(expected_rate_price / 100, 6)
-    
+
     assert "cost" in item
     assert item["cost"] == round(expected_rate_price / 100, 2)
-    
+
     assert "consumption" in item
     assert item["consumption"] == 1
 
@@ -208,11 +188,12 @@ async def test_when_consumption_starting_at_latest_date_then_calculation_returne
   assert "total_consumption_off_peak" not in result
   assert "total_consumption_peak" not in result
 
+
 @pytest.mark.asyncio
 async def test_when_consumption_has_target_rate_then_calculations_returned_restricted_to_target_rate():
   # Arrange
   period_from = datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
-  peak_from =  datetime.strptime("2022-02-28T05:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  peak_from = datetime.strptime("2022-02-28T05:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   period_to = datetime.strptime("2022-02-28T06:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
   latest_date = datetime.strptime("2022-02-09T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
 
@@ -220,10 +201,12 @@ async def test_when_consumption_has_target_rate_then_calculations_returned_restr
   expected_peak_rate_price = 2
   expected_off_peak_rate_price = 1
 
-  rate_data = create_rate_data(period_from, peak_from, [expected_off_peak_rate_price]) + create_rate_data(peak_from, period_to, [expected_peak_rate_price])
+  rate_data = create_rate_data(period_from, peak_from, [expected_off_peak_rate_price]) + create_rate_data(
+    peak_from, period_to, [expected_peak_rate_price]
+  )
 
   standing_charge = 10.1
-  
+
   consumption_data = create_consumption_data(period_from, period_to)
   assert consumption_data != None
   assert len(consumption_data) == 12
@@ -232,11 +215,7 @@ async def test_when_consumption_has_target_rate_then_calculations_returned_restr
 
   # Act
   result = calculate_consumption_and_cost(
-    consumption_data,
-    rate_data,
-    standing_charge,
-    latest_date,
-    target_rate=expected_peak_rate_price
+    consumption_data, rate_data, standing_charge, latest_date, target_rate=expected_peak_rate_price
   )
 
   # Assert
@@ -267,7 +246,7 @@ async def test_when_consumption_is_small_then_costs_are_not_lost_due_to_rounding
   standing_charge = 10.1
 
   latest_date = None
-  
+
   consumption_data = create_consumption_data(period_from, period_to, False)
 
   consumption_data[0]["consumption"] = 0.00010898594567265718
@@ -280,12 +259,7 @@ async def test_when_consumption_is_small_then_costs_are_not_lost_due_to_rounding
     expected_consumption_total = expected_consumption_total + consumption["consumption"]
 
   # Act
-  result = calculate_consumption_and_cost(
-    consumption_data,
-    rate_data,
-    standing_charge,
-    latest_date
-  )
+  result = calculate_consumption_and_cost(consumption_data, rate_data, standing_charge, latest_date)
 
   # Assert
   assert result is not None
@@ -295,7 +269,7 @@ async def test_when_consumption_is_small_then_costs_are_not_lost_due_to_rounding
   # Total is reported in pounds and pence, but rate prices are in pence, so we need to calculate our expected value
   assert result["total_cost_without_standing_charge"] == round((4 * expected_rate_price) / 100, 2)
   assert result["total_cost"] == round(((4 * expected_rate_price) + standing_charge) / 100, 2)
-  
+
   assert result["last_evaluated"] == consumption_data[-1]["end"]
   assert result["total_consumption"] == expected_consumption_total
 
@@ -314,13 +288,13 @@ async def test_when_consumption_is_small_then_costs_are_not_lost_due_to_rounding
 
     assert "rate" in item
     assert item["rate"] == round(expected_rate_price / 100, 6)
-    
+
     assert "cost" in item
     assert item["cost"] == round(expected_rate_price / 100, 2)
 
     assert "cost_raw" in item
     assert item["cost_raw"] > 0
-    
+
     assert "consumption" in item
     assert item["consumption"] == consumption_data[index]["consumption"]
 
