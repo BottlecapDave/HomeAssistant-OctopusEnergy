@@ -88,3 +88,20 @@ async def test_when_target_rate_not_specified_then_statistics_not_restricted():
 
       assert "state" in item
       assert item["state"] == expected_state
+
+
+@pytest.mark.asyncio
+async def test_when_a_reading_is_missing_then_the_other_hours_are_not_shifted():
+  # Arrange
+  period_from = datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  period_to = datetime.strptime("2022-02-28T03:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  current = datetime.strptime("2022-02-28T00:00:01Z", "%Y-%m-%dT%H:%M:%S%z")
+  consumptions = create_consumption_data(period_from, period_to, False, "start", "end")
+  del consumptions[2]  # 01:00-01:30
+  rates = create_rate_data(period_from, period_to, [2, 2, 2, 2, 2, 2])
+
+  # Act
+  result = build_consumption_statistics(current, consumptions, rates, "consumption", 0)
+
+  # Assert
+  assert [(item["start"].hour, item["state"], item["sum"]) for item in result] == [(0, 2, 2), (1, 3, 3), (2, 5, 5)]

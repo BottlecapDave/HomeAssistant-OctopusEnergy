@@ -129,3 +129,20 @@ async def test_when_half_hourly_costs_are_fractions_of_pennies_then_sum_is_not_s
 
   assert result[-1]["sum"] == pytest.approx(expected_total)
   assert result[-1]["state"] == pytest.approx(expected_total)
+
+
+@pytest.mark.asyncio
+async def test_when_a_reading_is_missing_then_the_other_hours_are_not_shifted():
+  # Arrange
+  period_from = datetime.strptime("2022-02-28T00:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  period_to = datetime.strptime("2022-02-28T03:00:00Z", "%Y-%m-%dT%H:%M:%S%z")
+  current = datetime.strptime("2022-02-28T00:00:01Z", "%Y-%m-%dT%H:%M:%S%z")
+  consumptions = create_consumption_data(period_from, period_to, False, "start", "end")
+  del consumptions[2]  # 01:00-01:30
+  rates = create_rate_data(period_from, period_to, [100, 100, 100, 100, 100, 100])
+
+  # Act
+  result = build_cost_statistics(current, consumptions, rates, "consumption", 0)
+
+  # Assert
+  assert [(item["start"].hour, item["state"]) for item in result] == [(0, 2), (1, 3), (2, 5)]
