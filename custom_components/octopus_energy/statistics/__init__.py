@@ -13,6 +13,14 @@ from ..utils.conversions import consumption_cost_in_pence
 _LOGGER = logging.getLogger(__name__)
 
 
+def _is_last_of_hour(consumptions, index: int):
+  # Readings can be missing, so the hour can't be worked out from the position in the list
+  next_index = index + 1
+  return next_index == len(consumptions) or consumptions[next_index]["start"].replace(
+    minute=0, second=0, microsecond=0
+  ) != consumptions[index]["start"].replace(minute=0, second=0, microsecond=0)
+
+
 def build_consumption_statistics(
   current: datetime, consumptions, rates, consumption_key: str, latest_total_sum: float, target_rate=None
 ):
@@ -43,9 +51,11 @@ def build_consumption_statistics(
       sums["total"] += consumption[consumption_key]
       states["total"] += consumption[consumption_key]
 
-    _LOGGER.debug(f"index: {index}; start: {start}; sums: {sums}; states: {states}; added: {(index) % 2 == 1}")
+    _LOGGER.debug(
+      f"index: {index}; start: {start}; sums: {sums}; states: {states}; added: {_is_last_of_hour(consumptions, index)}"
+    )
 
-    if index % 2 == 1:
+    if _is_last_of_hour(consumptions, index):
       total_statistics.append(
         StatisticData(start=start, last_reset=last_reset, sum=sums["total"], state=states["total"])
       )
@@ -82,9 +92,11 @@ def build_cost_statistics(
       sums["total"] += cost_pounds
       states["total"] += cost_pounds
 
-    _LOGGER.debug(f"index: {index}; start: {start}; sums: {sums}; states: {states}; added: {(index) % 2 == 1}")
+    _LOGGER.debug(
+      f"index: {index}; start: {start}; sums: {sums}; states: {states}; added: {_is_last_of_hour(consumptions, index)}"
+    )
 
-    if index % 2 == 1:
+    if _is_last_of_hour(consumptions, index):
       total_statistics.append(
         StatisticData(start=start, last_reset=last_reset, sum=sums["total"], state=states["total"])
       )
@@ -93,6 +105,8 @@ def build_cost_statistics(
 
 
 async def async_get_last_sum(hass: HomeAssistant, latest_date: datetime, statistic_id: str) -> float:
+  # The first reading of an hour can be missing, so exclude that hour's own statistic from a previous import
+  latest_date = latest_date.replace(minute=0, second=0, microsecond=0)
   last_total_stat = await get_instance(hass).async_add_executor_job(
     statistics_during_period, hass, latest_date - timedelta(days=7), latest_date, {statistic_id}, "hour", None, {"sum"}
   )
