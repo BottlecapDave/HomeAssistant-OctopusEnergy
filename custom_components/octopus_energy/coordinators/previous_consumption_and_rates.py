@@ -118,9 +118,7 @@ async def async_get_missing_consumption(
   try:
     requests = []
     for consumption_date in consumption_dates:
-      _LOGGER.debug(
-        f"Retrieving historic consumption for '{identifier}/{serial_number}' between {consumption_date.start} and {consumption_date.end}"
-      )
+      _LOGGER.debug("Retrieving historic consumption")
       requests.append(
         client.async_get_electricity_consumption(
           identifier, serial_number, consumption_date.start, consumption_date.end
@@ -135,7 +133,7 @@ async def async_get_missing_consumption(
     return consumptions
   except Exception as e:
     if isinstance(e, ApiException) == False:
-      _LOGGER.error(e)
+      _LOGGER.error("Unexpected error retrieving historic consumption")
       raise
 
 
@@ -331,9 +329,7 @@ async def async_fetch_consumption_and_rates(
   if account_info is None:
     return previous_data
 
-  _LOGGER.debug(
-    f"{'electricity' if is_electricity else 'gas'} {identifier}/{serial_number}: next_refresh: {previous_data.next_refresh if previous_data is not None else None}; "
-  )
+  _LOGGER.debug("Checking previous consumption refresh")
   if previous_data == None or current >= previous_data.next_refresh:
     rate_data = None
     standing_charge = None
@@ -361,9 +357,7 @@ async def async_fetch_consumption_and_rates(
             else tariff_override
           )
           if tariff is None:
-            _LOGGER.error(
-              f"Could not determine tariff code for previous consumption for electricity {identifier}/{serial_number}"
-            )
+            _LOGGER.error("Could not determine tariff code for previous consumption")
             return previous_data
 
           # We'll calculate the wrong value if we don't have our intelligent dispatches
@@ -411,11 +405,9 @@ async def async_fetch_consumption_and_rates(
                   enforce_cap=True,
                 )
 
-                _LOGGER.debug(f"Rates adjusted: {rate_data}; device id: {key} dispatches: {item.dispatches.to_dict()}")
+                _LOGGER.debug("Rates adjusted; rates=%s", len(rate_data))
         else:
-          _LOGGER.debug(
-            f"No previous consumption data retrieved for electricity {identifier}/{serial_number} - start: {captured_consumption_data[0]['start'] if captured_consumption_data is not None and len(captured_consumption_data) > 0 else ''}; end: {captured_consumption_data[-1]['end'] if captured_consumption_data is not None and len(captured_consumption_data) > 0 else ''}; total: {len(captured_consumption_data) if captured_consumption_data is not None else 0}"
-          )
+          _LOGGER.debug("No previous consumption data retrieved")
       else:
         captured_consumption_data = await client.async_get_gas_consumption(identifier, serial_number, page_size=52)
         latest_consumption_timestamp = (
@@ -435,9 +427,7 @@ async def async_fetch_consumption_and_rates(
             else tariff_override
           )
           if tariff is None:
-            _LOGGER.error(
-              f"Could not determine tariff code for previous consumption for gas {identifier}/{serial_number}"
-            )
+            _LOGGER.error("Could not determine tariff code for previous consumption")
             return previous_data
 
           if (
@@ -458,12 +448,13 @@ async def async_fetch_consumption_and_rates(
               client.async_get_gas_standing_charge(tariff.product, tariff.code, period_from, period_to),
             )
         else:
-          _LOGGER.debug(
-            f"No previous consumption data retrieved for gas {identifier}/{serial_number} - start: {captured_consumption_data[0]['start'] if captured_consumption_data is not None and len(captured_consumption_data) > 0 else ''}; end: {captured_consumption_data[-1]['end'] if captured_consumption_data is not None and len(captured_consumption_data) > 0 else ''}; total: {len(captured_consumption_data) if captured_consumption_data is not None else 0}"
-          )
+          _LOGGER.debug("No previous consumption data retrieved")
 
       _LOGGER.debug(
-        f"{'electricity' if is_electricity else 'gas'} {identifier}/{serial_number}: consumption_data: {len(consumption_data) if consumption_data is not None else None}; rate_data: {len(rate_data) if rate_data is not None else None}; standing_charge: {standing_charge}"
+        "Previous consumption response; readings=%s; rates=%s; standing_charge_present=%s",
+        len(consumption_data) if consumption_data is not None else 0,
+        len(rate_data) if rate_data is not None else 0,
+        standing_charge is not None,
       )
       if (
         consumption_data is not None
@@ -472,9 +463,7 @@ async def async_fetch_consumption_and_rates(
         and len(rate_data) > 0
         and standing_charge is not None
       ):
-        _LOGGER.debug(
-          f"Discovered previous consumption data for {'electricity' if is_electricity else 'gas'} {identifier}/{serial_number}"
-        )
+        _LOGGER.debug("Discovered previous consumption data")
         consumption_data = __sort_consumption(consumption_data)
 
         public_rates = private_rates_to_public_rates(rate_data)
@@ -507,7 +496,7 @@ async def async_fetch_consumption_and_rates(
             },
           )
 
-        _LOGGER.debug(f"Fired event for {'electricity' if is_electricity else 'gas'} {identifier}/{serial_number}")
+        _LOGGER.debug("Fired previous consumption rate event")
 
         return PreviousConsumptionCoordinatorResult(
           current,
@@ -549,9 +538,7 @@ async def async_fetch_consumption_and_rates(
         )
 
         if result.request_attempts == 2:
-          _LOGGER.warning(
-            f"Failed to retrieve previous consumption data for {'electricity' if is_electricity else 'gas'} {identifier}/{serial_number} - using cached data. See diagnostics sensor for more information.. Exception: {e}"
-          )
+          _LOGGER.warning("Failed to retrieve previous consumption data. See diagnostics sensor for more information.")
       else:
         result = PreviousConsumptionCoordinatorResult(
           # We want to force into our fallback mode
@@ -565,9 +552,7 @@ async def async_fetch_consumption_and_rates(
           latest_consumption_timestamp,
           last_error=e,
         )
-        _LOGGER.warning(
-          f"Failed to retrieve previous consumption data for {'electricity' if is_electricity else 'gas'} {identifier}/{serial_number}. See diagnostics sensor for more information.. Exception: {e}"
-        )
+        _LOGGER.warning("Failed to retrieve previous consumption data. See diagnostics sensor for more information.")
 
       return result
 

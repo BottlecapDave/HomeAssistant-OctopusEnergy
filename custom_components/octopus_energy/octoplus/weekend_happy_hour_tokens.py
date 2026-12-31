@@ -86,4 +86,4 @@ class OctopusEnergyOctoplusWeekendHappyHourTokens(
       self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
       self._attributes = dict_to_typed_dict(state.attributes)
 
-      _LOGGER.debug(f"Restored OctopusEnergyOctoplusWeekendHappyHourTokens state: {self._state}")
+      _LOGGER.debug("Restored OctopusEnergyOctoplusWeekendHappyHourTokens state")

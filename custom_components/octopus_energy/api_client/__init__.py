@@ -1,9 +1,12 @@
 import base64
 import logging
 import json
+from functools import wraps
+from collections.abc import Callable, Coroutine
 from typing import Any, List
 import aiohttp
 import asyncio
+from pydantic import ValidationError
 from asyncio import TimeoutError
 from datetime import datetime, timedelta, time, timezone
 
@@ -29,6 +32,7 @@ from .wheel_of_fortune import WheelOfFortuneSpinsResponse
 from .free_electricity_sessions import FreeElectricitySession, FreeElectricitySessionsResponse
 from .heat_pump import HeatPumpResponse
 from .intelligent_device_settings import IntelligentDeviceSettingPreferenceSchedule, IntelligentDeviceSettings
+from .diagnostics import graphql_error_codes, response_context
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -717,7 +721,7 @@ def rates_to_thirty_minute_increments(
       ):
         continue
 
-      value_inc_vat = float(item["value_inc_vat"])
+      value_inc_vat = _parse_response_number(float, item["value_inc_vat"])
 
       is_capped = False
       if price_cap is not None and value_inc_vat > price_cap:
@@ -777,7 +781,7 @@ def get_standing_charge(data: list, tariff_code: str, favour_direct_debit_rates:
     return {
       "start": parse_datetime(item["valid_from"]) if "valid_from" in item and item["valid_from"] is not None else None,
       "end": parse_datetime(item["valid_to"]) if "valid_to" in item and item["valid_to"] is not None else None,
-      "value_inc_vat": float(item["value_inc_vat"]),
+      "value_inc_vat": _parse_response_number(float, item["value_inc_vat"]),
       "tariff_code": tariff_code,
     }
 
@@ -812,6 +816,33 @@ class IntelligentBoostChargeException(RequestException):
     self.refusal_reason = refusal_reason
 
 
+def _sanitize_api_errors[**P, R](method: Callable[P, Coroutine[Any, Any, R]]) -> Callable[P, Coroutine[Any, Any, R]]:
+  """Keep external model/transport failures out of ordinary exception rendering."""
+
+  @wraps(method)
+  async def wrapped(*args: P.args, **kwargs: P.kwargs) -> R:
+    try:
+      return await method(*args, **kwargs)
+    except TimeoutError:
+      # aiohttp timeout errors also inherit ClientError. Keep the existing
+      # timeout handlers and token-refresh cooldown behavior intact.
+      raise
+    except ValidationError:
+      raise RequestException("Invalid API response data", ["INVALID_RESPONSE"]) from None
+    except aiohttp.ClientError:
+      raise RequestException("Failed to retrieve API response", ["TRANSPORT_ERROR"]) from None
+
+  return wrapped
+
+
+def _parse_response_number[R](converter: Callable[[Any], R], value: Any) -> R:
+  """Parse a supplier number without echoing an invalid field's contents."""
+  try:
+    return converter(value)
+  except (ValueError, TypeError, OverflowError):
+    raise RequestException("Invalid API response number", ["INVALID_RESPONSE"]) from None
+
+
 def process_boost_charge_refusal(reason: str):
   if reason == "BC_DEVICE_NOT_YET_LIVE":
     return "Device is not yet live"
@@ -834,30 +865,32 @@ def process_boost_charge_refusal(reason: str):
 def process_graphql_response(
   data: Any, url: str, request_context: str, ignore_errors: bool, accepted_error_codes: list[str]
 ):
-  if "graphql" in url and "errors" in data and ignore_errors == False:
-    msg = f"Errors in request ({url}) ({request_context}): {data['errors']}"
-    errors = list(map(lambda error: error["message"].strip(".,!"), data["errors"]))
+  if "graphql" in url and isinstance(data, dict) and "errors" in data and ignore_errors == False:
+    errors = graphql_error_codes(data["errors"])
     errors_as_string = ", ".join(errors)
-    _LOGGER.warning(msg)
+    _LOGGER.warning("Errors in request (%s): codes=%s", response_context(url, request_context), errors_as_string)
 
-    for error in data["errors"]:
-      if (
-        "extensions" in error
-        and "errorCode" in error["extensions"]
-        and error["extensions"]["errorCode"]
-        in ("KT-CT-1139", "KT-CT-1111", "KT-CT-1143", "KT-CT-1134", "KT-CT-1135", "OE-0103")
+    response_errors = data["errors"] if isinstance(data["errors"], list) else []
+    for error in response_errors:
+      extensions = error.get("extensions") if isinstance(error, dict) else None
+      if not isinstance(extensions, dict):
+        continue
+
+      if extensions.get("errorCode") in (
+        "KT-CT-1139",
+        "KT-CT-1111",
+        "KT-CT-1143",
+        "KT-CT-1134",
+        "KT-CT-1135",
+        "OE-0103",
       ):
         raise AuthenticationException(f"Authentication failed - {errors_as_string}. See logs for more details.", errors)
 
-      if (
-        "extensions" in error
-        and "errorCode" in error["extensions"]
-        and error["extensions"]["errorCode"] in accepted_error_codes
-      ):
+      if extensions.get("errorCode") in accepted_error_codes:
         return None
 
-      if "extensions" in error and "boostChargeRefusalReasons" in error["extensions"]:
-        refusal_reason = process_boost_charge_refusal(error["extensions"]["boostChargeRefusalReasons"])
+      if "boostChargeRefusalReasons" in extensions:
+        refusal_reason = process_boost_charge_refusal(extensions["boostChargeRefusalReasons"])
         raise IntelligentBoostChargeException(
           f"Boost failed - {refusal_reason} - {errors_as_string}. See logs for more details.", errors, refusal_reason
         )
@@ -991,7 +1024,7 @@ class OctopusEnergyApiClient:
 
       except TimeoutError:
         _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-        raise TimeoutException()
+        raise TimeoutException() from None
       except ServerException:
         self._token_retrieval_failures += 1
         self._token_retrieval_cooldown_until = now() + calculate_token_retrieval_cooldown(
@@ -1005,6 +1038,7 @@ class OctopusEnergyApiClient:
       self._token_retrieval_failures = 0
       self._token_retrieval_cooldown_until = None
 
+  @_sanitize_api_errors
   async def __async_fetch_token(self):
     client = await self._create_client_session()
     url = f"{self._base_url}/v1/graphql/"
@@ -1047,8 +1081,9 @@ class OctopusEnergyApiClient:
 
       raise Exception("Failed to decode JWT expiry - no 'exp' claim found")
     except Exception:
-      _LOGGER.debug("Failed to decode JWT expiry - falling back to default expiration", exc_info=True)
-      raise
+      # Decoder exceptions can include fragments of the token payload.
+      _LOGGER.debug("Failed to decode JWT expiry")
+      raise ValueError("Failed to decode JWT expiry") from None
 
   def map_electricity_meters(self, meter_point):
     is_export = (
@@ -1170,6 +1205,7 @@ class OctopusEnergyApiClient:
             property_ids.append(property["id"])
     return property_ids
 
+  @_sanitize_api_errors
   async def async_check_headers(self):
     """Checks the headers are set correctly"""
     try:
@@ -1196,16 +1232,16 @@ class OctopusEnergyApiClient:
         _LOGGER.debug(
           f"integration_context_header_present: {integration_context_header_present}; authorization_header_present: {authorization_header_present}; user_agent_header_present: {user_agent_header_present}"
         )
-        _LOGGER.debug(f"Header response: {text}")
 
         return integration_context_header_present and authorization_header_present and user_agent_header_present
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     return None
 
+  @_sanitize_api_errors
   async def async_get_account(self, account_id):
     """Get the user's account"""
     await self.async_refresh_token()
@@ -1219,7 +1255,6 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"{self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as account_response:
         account_response_body = await self.__async_read_response__(account_response, url)
-        _LOGGER.debug(f"account: {account_response_body}")
 
         if (
           account_response_body is not None
@@ -1264,10 +1299,11 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     return None
 
+  @_sanitize_api_errors
   async def async_run_graphql_query(self, query: str, variables: dict | None = None, target: str = "octopus"):
     """Runs an arbitrary graphql query/mutation. This is intended to be used for debugging purposes only.
 
@@ -1297,8 +1333,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_heat_pump_ids(self, account_id: str, property_ids: list[str]):
     """Get the user's heat pump ids"""
     await self.async_refresh_token()
@@ -1328,8 +1365,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_heat_pump_configuration_and_status(self, account_id: str, euid: str):
     """Get a heat pump configuration and status"""
     await self.async_refresh_token()
@@ -1362,8 +1400,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_set_heat_pump_hush_mode(self, account_id: str, euid: str, is_enabled: bool):
     """Get a heat pump configuration and status"""
     await self.async_refresh_token()
@@ -1385,8 +1424,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_set_heat_pump_flow_temp_config(
     self,
     account_id: str,
@@ -1418,8 +1458,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_set_heat_pump_zone_mode(
     self, account_id: str, euid: str, zone_id: str, zone_mode: str, target_temperature: float | None
   ):
@@ -1446,8 +1487,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_boost_heat_pump_zone(
     self, account_id: str, euid: str, zone_id: str, end_datetime: datetime, target_temperature: float
   ):
@@ -1472,8 +1514,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_saving_sessions(self, account_id: str) -> SavingSessionsResponse | None:
     """Get the user's seasons savings"""
     await self.async_refresh_token()
@@ -1504,7 +1547,9 @@ class OctopusEnergyApiClient:
               if "targetRegion" in ev and ev["targetRegion"] is not None
               else None,
               ev["capacityStatus"],
-              int(ev["tokenCost"]) if "tokenCost" in ev and ev["tokenCost"] is not None else None,
+              _parse_response_number(int, ev["tokenCost"])
+              if "tokenCost" in ev and ev["tokenCost"] is not None
+              else None,
             )
             if ev["eventType"] in power_down_event_types:
               available_power_down_events.append(saving_session_event)
@@ -1536,16 +1581,17 @@ class OctopusEnergyApiClient:
             and response_body["data"]["savingSessions"]["account"]["signedUpMeterPoint"] is not None
             and "regionId" in response_body["data"]["savingSessions"]["account"]["signedUpMeterPoint"]
             else None,
-            int(response_body["data"]["savingSessions"]["account"]["tokenBalance"]),
+            _parse_response_number(int, response_body["data"]["savingSessions"]["account"]["tokenBalance"]),
           )
         else:
           _LOGGER.error("Failed to retrieve saving sessions")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     return None
 
+  @_sanitize_api_errors
   async def async_get_free_electricity_sessions(self, account_id: str) -> FreeElectricitySessionsResponse | None:
     """Get the user's free electricity sessions"""
 
@@ -1575,10 +1621,11 @@ class OctopusEnergyApiClient:
           _LOGGER.error("Failed to retrieve free electricity sessions")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     return None
 
+  @_sanitize_api_errors
   async def async_get_octoplus_scratchcard(self, account_id: str) -> OctoplusScratchcardResponse:
     """Get the account's active Octoplus scratchcard data."""
     await self.async_refresh_token()
@@ -1601,8 +1648,9 @@ class OctopusEnergyApiClient:
         raise RequestException("Failed to retrieve Octoplus scratchcard data", [])
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_account_balance(self, account_id: str) -> AccountBalanceResponse:
     """Get the account's balance in pence (positive is in credit, negative is in debit)."""
     await self.async_refresh_token()
@@ -1625,8 +1673,9 @@ class OctopusEnergyApiClient:
         raise RequestException("Failed to retrieve account balance", [])
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_octoplus_points(self):
     """Get the user's octoplus points"""
     await self.async_refresh_token()
@@ -1647,16 +1696,17 @@ class OctopusEnergyApiClient:
           and "loyaltyPointLedgers" in response_body["data"]
           and len(response_body["data"]["loyaltyPointLedgers"]) > 0
         ):
-          return int(response_body["data"]["loyaltyPointLedgers"][0]["balanceCarriedForward"])
+          return _parse_response_number(int, response_body["data"]["loyaltyPointLedgers"][0]["balanceCarriedForward"])
         else:
           _LOGGER.error("Failed to retrieve octopoints")
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     return None
 
+  @_sanitize_api_errors
   async def async_redeem_weekend_happy_hour(self, account_id: str, event_code: str) -> JoinSavingSessionResponse:
     """Redeem a weekend happy hour"""
     await self.async_refresh_token()
@@ -1679,8 +1729,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_join_octoplus_saving_session(self, account_id: str, event_code: str) -> JoinSavingSessionResponse:
     """Join a saving session"""
     await self.async_refresh_token()
@@ -1703,8 +1754,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_redeem_octoplus_points_into_account_credit(
     self, account_id: str, points_to_redeem: int
   ) -> RedeemOctoplusPointsResponse:
@@ -1728,8 +1780,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_smart_meter_consumption(self, device_id: str, period_from: datetime, period_to: datetime):
     """Get the user's smart meter consumption"""
     await self.async_refresh_token()
@@ -1760,14 +1813,18 @@ class OctopusEnergyApiClient:
           return list(
             map(
               lambda mp: {
-                "total_consumption": float(mp["consumption"]) / 1000
+                "total_consumption": _parse_response_number(float, mp["consumption"]) / 1000
                 if "consumption" in mp and mp["consumption"] is not None
                 else None,
-                "total_export": float(mp["export"]) / 1000 if "export" in mp and mp["export"] is not None else None,
-                "consumption": float(mp["consumptionDelta"]) / 1000
+                "total_export": _parse_response_number(float, mp["export"]) / 1000
+                if "export" in mp and mp["export"] is not None
+                else None,
+                "consumption": _parse_response_number(float, mp["consumptionDelta"]) / 1000
                 if "consumptionDelta" in mp and mp["consumptionDelta"] is not None
                 else 0,
-                "demand": float(mp["demand"]) if "demand" in mp and mp["demand"] is not None else None,
+                "demand": _parse_response_number(float, mp["demand"])
+                if "demand" in mp and mp["demand"] is not None
+                else None,
                 "start": parse_datetime(mp["readAt"]),
                 "end": parse_datetime(mp["readAt"]) + timedelta(minutes=30),
               },
@@ -1775,16 +1832,15 @@ class OctopusEnergyApiClient:
             )
           )
         else:
-          _LOGGER.debug(
-            f"Failed to retrieve smart meter consumption data - device_id: {device_id}; period_from: {period_from}; period_to: {period_to}"
-          )
+          _LOGGER.debug("Failed to retrieve smart meter consumption data")
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     return None
 
+  @_sanitize_api_errors
   async def async_get_electricity_standard_rates(
     self, product_code: str, tariff_code: str, period_from: datetime, period_to: datetime
   ):
@@ -1814,11 +1870,12 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     results.sort(key=get_start)
     return results
 
+  @_sanitize_api_errors
   async def async_get_electricity_day_night_rates(
     self, product_code: str, tariff_code: str, is_smart_meter: bool | None, period_from: datetime, period_to: datetime
   ):
@@ -1859,13 +1916,14 @@ class OctopusEnergyApiClient:
             results.append(rate)
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
     # Because we retrieve our day and night periods separately over a 2 day period, we need to sort our rates
     results.sort(key=get_start)
 
     return results
 
+  @_sanitize_api_errors
   async def async_get_electricity_rates(
     self, product_code: str, tariff_code: str, is_smart_meter: bool | None, period_from: datetime, period_to: datetime
   ):
@@ -1912,7 +1970,7 @@ class OctopusEnergyApiClient:
 
         except TimeoutError:
           _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-          raise TimeoutException()
+          raise TimeoutException() from None
 
       results.sort(key=get_start)
       return results
@@ -1928,6 +1986,7 @@ class OctopusEnergyApiClient:
     else:
       return await self.async_get_electricity_standard_rates(product_code, tariff_code, period_from, period_to)
 
+  @_sanitize_api_errors
   async def async_get_electricity_consumption(
     self,
     mpan: str,
@@ -1971,9 +2030,7 @@ class OctopusEnergyApiClient:
             ):
               results.append(item)
             else:
-              _LOGGER.debug(
-                f"Skipping gas consumption item due to outside requested scope - period_from: {period_from}; period_to: {period_to}; item: {item}; mpan: {mpan}; serial_number: {serial_number}"
-              )
+              _LOGGER.debug("Skipping electricity consumption item outside requested scope")
 
           results.sort(key=self.__get_interval_end)
           return results
@@ -1982,8 +2039,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_gas_rates(self, product_code: str, tariff_code: str, period_from: datetime, period_to: datetime):
     """Get the gas rates"""
     results = []
@@ -2007,8 +2065,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_gas_consumption(
     self,
     mprn: str,
@@ -2052,9 +2111,7 @@ class OctopusEnergyApiClient:
             ):
               results.append(item)
             else:
-              _LOGGER.debug(
-                f"Skipping gas consumption item due to outside requested scope - period_from: {period_from}; period_to: {period_to}; item: {item}; mprn: {mprn}; serial_number: {serial_number}"
-              )
+              _LOGGER.debug("Skipping gas consumption item outside requested scope")
 
           results.sort(key=self.__get_interval_end)
           return results
@@ -2062,7 +2119,7 @@ class OctopusEnergyApiClient:
         return None
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
   def _get_rate_links(self, links: list):
     result = []
@@ -2088,6 +2145,7 @@ class OctopusEnergyApiClient:
 
     return (code, links)
 
+  @_sanitize_api_errors
   async def _async_get_tariff_code_rate_links(self, product_code: str, tariff_code: str) -> list[str] | None:
     async with self._tariff_link_lock:
       if tariff_code in self._tariff_links_cache:
@@ -2125,8 +2183,9 @@ class OctopusEnergyApiClient:
             return self._tariff_links_cache[tariff_code] if tariff_code in self._tariff_links_cache else None
       except TimeoutError:
         _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-        raise TimeoutException()
+        raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_product(self, product_code: str):
     """Get all products"""
 
@@ -2142,8 +2201,9 @@ class OctopusEnergyApiClient:
           return result
       except TimeoutError:
         _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-        raise TimeoutException()
+        raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_electricity_standing_charge(
     self, product_code: str, tariff_code: str, period_from: datetime, period_to: datetime
   ):
@@ -2164,8 +2224,9 @@ class OctopusEnergyApiClient:
       return result
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_gas_standing_charge(
     self, product_code: str, tariff_code: str, period_from: datetime, period_to: datetime
   ):
@@ -2186,8 +2247,9 @@ class OctopusEnergyApiClient:
       return result
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_intelligent_dispatches(self, account_id: str, device_id: str):
     """Get the user's intelligent dispatches"""
     await self.async_refresh_token()
@@ -2200,7 +2262,6 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url, accepted_error_codes=["KT-CT-4340"])
-        _LOGGER.debug(f"async_get_intelligent_dispatches: {response_body}")
 
         current_state = None
         state_of_charge = None
@@ -2217,7 +2278,9 @@ class OctopusEnergyApiClient:
               lambda ev: IntelligentDispatchItem(
                 as_utc(parse_datetime(ev["start"])),
                 as_utc(parse_datetime(ev["end"])),
-                float(ev["energyAddedKwh"]) if "energyAddedKwh" in ev and ev["energyAddedKwh"] is not None else None,
+                _parse_response_number(float, ev["energyAddedKwh"])
+                if "energyAddedKwh" in ev and ev["energyAddedKwh"] is not None
+                else None,
                 ev["type"] if "type" in ev else None,
                 None,
               ),
@@ -2233,7 +2296,7 @@ class OctopusEnergyApiClient:
               lambda ev: IntelligentDispatchItem(
                 as_utc(parse_datetime(ev["start"])),
                 as_utc(parse_datetime(ev["end"])),
-                float(ev["delta"]) if "delta" in ev and ev["delta"] is not None else None,
+                _parse_response_number(float, ev["delta"]) if "delta" in ev and ev["delta"] is not None else None,
                 ev["meta"]["source"] if "meta" in ev and "source" in ev["meta"] else None,
                 ev["meta"]["location"] if "meta" in ev and "location" in ev["meta"] else None,
               ),
@@ -2256,8 +2319,9 @@ class OctopusEnergyApiClient:
       return None
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_intelligent_settings(self, account_id: str, device_id: str):
     """Get the user's intelligent settings"""
     await self.async_refresh_token()
@@ -2270,9 +2334,7 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_get_intelligent_settings: {response_body}")
 
-        _LOGGER.debug(f"Intelligent Settings: {response_body}")
         if response_body is not None and "data" in response_body and "devices" in response_body["data"]:
           devices = list(response_body["data"]["devices"])
           if len(devices) == 1:
@@ -2284,18 +2346,21 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
   def __ready_time_to_time__(self, time_str: str) -> time:
     if time_str is not None:
-      parts = time_str.split(":")
-      if len(parts) != 3:
-        raise Exception(f"Unexpected number of parts in '{time_str}'")
-
-      return time(int(parts[0]), int(parts[1]), int(parts[2]))
+      try:
+        parts = time_str.split(":")
+        if len(parts) != 3:
+          raise ValueError()
+        return time(int(parts[0]), int(parts[1]), int(parts[2]))
+      except ValueError:
+        raise RequestException("Invalid intelligent ready time", ["INVALID_TIME"]) from None
 
     return None
 
+  @_sanitize_api_errors
   async def async_update_intelligent_car_target_percentage(
     self, account_id: str, device_id: str, target_percentage: int
   ):
@@ -2321,16 +2386,14 @@ class OctopusEnergyApiClient:
         )
       }
 
-      _LOGGER.debug(f"Payload for intelligent settings mutation: {payload}")
-
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_update_intelligent_car_target_percentage: {response_body}")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_update_intelligent_car_target_time(
     self,
     account_id: str,
@@ -2362,10 +2425,9 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_update_intelligent_car_target_time: {response_body}")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
   def __intelligent_settings_schedules__(self, schedules: List[IntelligentDeviceSettingPreferenceSchedule]) -> str:
     return ", ".join(
@@ -2379,6 +2441,7 @@ class OctopusEnergyApiClient:
       )
     )
 
+  @_sanitize_api_errors
   async def async_turn_on_intelligent_bump_charge(
     self,
     device_id: str,
@@ -2399,11 +2462,11 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_turn_on_intelligent_bump_charge: {response_body}")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_turn_off_intelligent_bump_charge(
     self,
     device_id: str,
@@ -2424,11 +2487,11 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_turn_off_intelligent_bump_charge: {response_body}")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_turn_on_intelligent_smart_charge(
     self,
     device_id: str,
@@ -2449,11 +2512,11 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_turn_on_intelligent_smart_charge: {response_body}")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_turn_off_intelligent_smart_charge(
     self,
     device_id: str,
@@ -2474,11 +2537,11 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_turn_off_intelligent_smart_charge: {response_body}")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_set_intelligent_charging_duration_capped(
     self,
     device_id: str,
@@ -2501,11 +2564,11 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_set_intelligent_charging_duration_capped: {response_body}")
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_intelligent_devices(self, account_id: str) -> list[IntelligentDevice]:
     """Get the user's intelligent device"""
     await self.async_refresh_token()
@@ -2518,7 +2581,6 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"JWT {self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_get_intelligent_device: {response_body}")
 
         result = []
         if response_body is not None and "data" in response_body and "devices" in response_body["data"]:
@@ -2549,7 +2611,7 @@ class OctopusEnergyApiClient:
                       for charger_model in charger["models"]:
                         if charger_model["model"] == model:
                           chargePointPowerInKw = (
-                            float(charger_model["powerInKw"])
+                            _parse_response_number(float, charger_model["powerInKw"])
                             if "powerInKw" in charger_model and charger_model["powerInKw"] is not None
                             else 0
                           )
@@ -2564,7 +2626,7 @@ class OctopusEnergyApiClient:
                       for charger_model in charger["models"]:
                         if charger_model["model"] == model:
                           vehicleBatterySizeInKwh = (
-                            float(charger_model["batterySize"])
+                            _parse_response_number(float, charger_model["batterySize"])
                             if "batterySize" in charger_model and charger_model["batterySize"] is not None
                             else 0
                           )
@@ -2595,8 +2657,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_get_wheel_of_fortune_spins(self, account_id: str) -> WheelOfFortuneSpinsResponse | None:
     """Get the user's wheel of fortune spins"""
     await self.async_refresh_token()
@@ -2609,7 +2672,6 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"{self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_get_wheel_of_fortune_spins: {response_body}")
 
         if (
           response_body is not None
@@ -2619,10 +2681,12 @@ class OctopusEnergyApiClient:
         ):
           spins = response_body["data"]
           return WheelOfFortuneSpinsResponse(
-            int(spins["electricity"]["spinsAllowed"])
+            _parse_response_number(int, spins["electricity"]["spinsAllowed"])
             if "electricity" in spins and "spinsAllowed" in spins["electricity"]
             else 0,
-            int(spins["gas"]["spinsAllowed"]) if "gas" in spins and "spinsAllowed" in spins["gas"] else 0,
+            _parse_response_number(int, spins["gas"]["spinsAllowed"])
+            if "gas" in spins and "spinsAllowed" in spins["gas"]
+            else 0,
           )
         else:
           _LOGGER.error("Failed to retrieve wheel of fortune spins")
@@ -2631,8 +2695,9 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
+  @_sanitize_api_errors
   async def async_spin_wheel_of_fortune(self, account_id: str, is_electricity: bool) -> int | None:
     """Get the user's wheel of fortune spins"""
     await self.async_refresh_token()
@@ -2649,7 +2714,6 @@ class OctopusEnergyApiClient:
       headers = {"Authorization": f"{self._graphql_token}", integration_context_header: request_context}
       async with client.post(url, json=payload, headers=headers) as response:
         response_body = await self.__async_read_response__(response, url)
-        _LOGGER.debug(f"async_spin_wheel_of_fortune: {response_body}")
 
         if (
           response_body is not None
@@ -2665,7 +2729,7 @@ class OctopusEnergyApiClient:
             and "value" in spin["prize"]
             and spin["prize"]["value"] is not None
           ):
-            return int(spin["prize"]["value"])
+            return _parse_response_number(int, spin["prize"]["value"])
 
           # The prize value is optional, so the spin can be successful without one
           return None
@@ -2675,7 +2739,7 @@ class OctopusEnergyApiClient:
 
     except TimeoutError:
       _LOGGER.warning(f"Failed to connect. Timeout of {self._timeout} exceeded.")
-      raise TimeoutException()
+      raise TimeoutException() from None
 
   def __get_interval_end(self, item):
     return (item["end"].timestamp(), item["end"].fold)
@@ -2744,35 +2808,42 @@ class OctopusEnergyApiClient:
 
   def __process_consumption(self, item):
     return {
-      "consumption": float(item["consumption"]),
+      "consumption": _parse_response_number(float, item["consumption"]),
       "start": as_utc(parse_datetime(item["interval_start"])),
       "end": as_utc(parse_datetime(item["interval_end"])),
     }
 
+  @_sanitize_api_errors
   async def __async_read_response__(self, response, url, ignore_errors=False, accepted_error_codes=[]):
-    """Reads the response, logging any json errors"""
+    """Read response data while keeping bodies and private URLs out of diagnostics."""
 
     request_context = (
       response.request_info.headers[integration_context_header]
       if integration_context_header in response.request_info.headers
       else "Unknown"
     )
+    context = response_context(url, request_context)
 
-    text = await response.text()
+    try:
+      text = await response.text()
+    except UnicodeError:
+      raise RequestException(
+        f"Failed to decode response text ({context}); status={response.status}", ["INVALID_RESPONSE"]
+      ) from None
 
     if response.status >= 400:
       if response.status >= 500:
-        msg = f"Response received - {url} ({request_context}) - DO NOT REPORT - Octopus Energy server error ({url}): {response.status}; {text}"
+        msg = f"Response received ({context}) - DO NOT REPORT - Octopus Energy server error; status={response.status}"
         _LOGGER.warning(msg)
         raise ServerException(msg)
       elif response.status in [401, 403]:
         # For some reason cloudfront errors are returning a 403 status code, so we need to check the response text to see if it is a cloudfront error or an unauthenticated request
         if response.status == 403 and "The request could not be satisfied" in text and "cloudfront" in text:
-          msg = f"Response received - {url} ({request_context}) - DO NOT REPORT - Octopus Energy server error ({url}): {response.status}; {text}"
+          msg = f"Response received ({context}) - DO NOT REPORT - Octopus Energy server error; status={response.status}; CloudFront error"
           _LOGGER.info(msg)
           raise ServerException(msg)
         else:
-          msg = f"Response received - {url} ({request_context}) - Unauthenticated request: {response.status}; {text}"
+          msg = f"Response received ({context}) - Unauthenticated request; status={response.status}"
           # Reset the GraphQL token and refresh token so that we can re-authenticate on the next request
           self._graphql_token = None
           self._graphql_expiration = None
@@ -2781,21 +2852,22 @@ class OctopusEnergyApiClient:
           _LOGGER.warning(msg)
           raise AuthenticationException(msg, [])
       elif response.status not in [404]:
-        msg = f"Response received - {url} ({request_context}) - Failed to send request: {response.status}; {text}"
+        msg = f"Response received ({context}) - Failed to send request; status={response.status}"
         _LOGGER.warning(msg)
         raise RequestException(msg, [])
 
-      _LOGGER.info(
-        f"Response received - {url} ({request_context}) - Unexpected response received: {response.status}; {text}"
-      )
+      _LOGGER.info("Response received (%s) - Unexpected response; status=%s", context, response.status)
       return None
 
-    _LOGGER.debug(f"Response received - {url} ({request_context}) - Successful response")
+    _LOGGER.debug("Response received (%s) - Successful response; status=%s", context, response.status)
 
     data_as_json = None
     try:
       data_as_json = json.loads(text)
-    except:
-      raise Exception(f"Failed to extract response json: {url}; {text}")
+    except json.JSONDecodeError:
+      # Suppress the decoder traceback, which may expose response content.
+      raise RequestException(
+        f"Failed to extract response json ({context}); status={response.status}", ["INVALID_JSON"]
+      ) from None
 
     return process_graphql_response(data_as_json, url, request_context, ignore_errors, accepted_error_codes)
