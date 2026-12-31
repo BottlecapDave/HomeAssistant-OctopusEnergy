@@ -61,10 +61,7 @@ class OctopusEnergyHomeProScreenText(TextEntity, RestoreEntity):
     if state is not None:
       if state.state is not None:
         self._attr_native_value = state.state
-        self._attr_state = state.state
 
       self._attributes = dict_to_typed_dict(state.attributes)
 
-      _LOGGER.debug(
-        f"Restored OctopusEnergyPreviousAccumulativeElectricityCostTariffOverride state: {self._attr_state}"
-      )
+      _LOGGER.debug(f"Restored OctopusEnergyHomeProScreenText state: {self._attr_native_value}")

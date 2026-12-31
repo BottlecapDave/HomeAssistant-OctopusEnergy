@@ -104,19 +104,16 @@ def build_cost_statistics(
   return total_statistics
 
 
-async def async_get_last_sum(hass: HomeAssistant, latest_date: datetime, statistic_id: str) -> float | None:
+async def async_get_last_sum(hass: HomeAssistant, latest_date: datetime, statistic_id: str) -> float:
   # The first reading of an hour can be missing, so exclude that hour's own statistic from a previous import
   latest_date = latest_date.replace(minute=0, second=0, microsecond=0)
   last_total_stat = await get_instance(hass).async_add_executor_job(
     statistics_during_period, hass, latest_date - timedelta(days=7), latest_date, {statistic_id}, "hour", None, {"sum"}
   )
-  total_sum = (
-    last_total_stat[statistic_id][-1]["sum"]
-    if statistic_id in last_total_stat and len(last_total_stat[statistic_id]) > 0
-    else 0
-  )
+  stats = last_total_stat.get(statistic_id, [])
+  total_sum = stats[-1].get("sum") if len(stats) > 0 else None
 
-  return total_sum
+  return total_sum if total_sum is not None else 0
 
 
 def get_statistic_ids_to_remove(now, account_info):

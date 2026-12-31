@@ -12,9 +12,12 @@ def api_exception_to_string(e: Exception):
   return "Error on Octopus Energy servers. Please try again later."
 
 
-def exception_to_string(e: Exception | None):
+def exception_to_string(e: Exception | str | None):
   if e is None:
     return "None"
+
+  if isinstance(e, str):
+    return e
 
   if isinstance(e, ApiException):
     return api_exception_to_string(e)

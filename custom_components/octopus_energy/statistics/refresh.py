@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.components import persistent_notification
 from homeassistant.const import UnitOfEnergy, UnitOfVolume
 
-from homeassistant.util.dt import now, parse_datetime
+from homeassistant.util.dt import now
 
 from ..api_client import OctopusEnergyApiClient
 from ..const import DATA_ACCOUNT, DOMAIN, REGEX_DATE
@@ -27,6 +27,7 @@ from .cost import (
 from ..electricity import calculate_electricity_consumption_and_cost
 from ..gas import calculate_gas_consumption_and_cost
 from ..coordinators import get_electricity_meter_tariff, get_gas_meter_tariff
+from ..utils.datetime import parse_datetime_or_raise
 
 
 async def async_refresh_previous_electricity_consumption_data(
@@ -58,7 +59,7 @@ async def async_refresh_previous_electricity_consumption_data(
     message=f"Consumption data from {start_date} for electricity meter {serial_number}/{mpan} has started",
   )
 
-  period_from = parse_datetime(f"{trimmed_date}T00:00:00Z")
+  period_from = parse_datetime_or_raise(f"{trimmed_date}T00:00:00Z")
 
   previous_consumption_result = None
   previous_cost_result = None
@@ -144,7 +145,7 @@ async def async_refresh_previous_gas_consumption_data(
     message=f"Consumption data from {start_date} for gas meter {serial_number}/{mprn} has started",
   )
 
-  period_from = parse_datetime(f"{trimmed_date}T00:00:00Z")
+  period_from = parse_datetime_or_raise(f"{trimmed_date}T00:00:00Z")
   previous_m3_consumption_result = None
   previous_kwh_consumption_result = None
   previous_cost_result = None

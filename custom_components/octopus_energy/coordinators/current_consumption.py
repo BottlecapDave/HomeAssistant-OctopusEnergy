@@ -25,7 +25,7 @@ class CurrentConsumptionCoordinatorResult(BaseCoordinatorResult):
     request_attempts: int,
     refresh_rate_in_minutes: float,
     data: list | None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, refresh_rate_in_minutes, None, last_error)
     self.data = data

@@ -49,7 +49,7 @@ class PowerUpDownSessionsCoordinatorResult(BaseCoordinatorResult):
     available_power_up_events: list[SavingSession],
     joined_power_up_events: list[SavingSession | FreeElectricitySession],
     token_balance: int | None = 0,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_OCTOPLUS_POWER_DOWN, None, last_error)
     self.available_power_down_events = available_power_down_events
@@ -100,7 +100,13 @@ async def async_refresh_power_up_down_sessions(
   if existing_power_down_sessions_result is None or current >= existing_power_down_sessions_result.next_refresh:
     try:
       result = await client.async_get_saving_sessions(account_id)
+      if result is None:
+        raise ApiException("Failed to retrieve saving sessions")
+
       free_electricity_result = await client.async_get_free_electricity_sessions(account_id)
+      if free_electricity_result is None:
+        raise ApiException("Failed to retrieve free electricity sessions")
+
       available_power_down_events = filter_available_events(
         current, result.available_power_down_events, result.joined_power_down_events, result.region_id
       )

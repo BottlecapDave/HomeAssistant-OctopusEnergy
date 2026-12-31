@@ -28,7 +28,7 @@ class ElectricityStandingChargeCoordinatorResult(BaseCoordinatorResult):
     request_attempts: int,
     standing_charge: dict | None,
     last_retrieved: datetime | None = None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(
       last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_STANDING_CHARGE, last_retrieved, last_error

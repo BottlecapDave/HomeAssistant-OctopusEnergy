@@ -5,7 +5,7 @@ from typing import Any, List
 import aiohttp
 import asyncio
 from asyncio import TimeoutError
-from datetime import datetime, timedelta, time, timezone
+from datetime import date, datetime, timedelta, time, timezone
 
 from homeassistant.util.dt import as_utc, now, as_local, parse_datetime, parse_date
 
@@ -29,6 +29,7 @@ from .wheel_of_fortune import WheelOfFortuneSpinsResponse
 from .free_electricity_sessions import FreeElectricitySession, FreeElectricitySessionsResponse
 from .heat_pump import HeatPumpResponse
 from .intelligent_device_settings import IntelligentDeviceSettingPreferenceSchedule, IntelligentDeviceSettings
+from ..utils.datetime import parse_datetime_or_raise
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -725,7 +726,7 @@ def rates_to_thirty_minute_increments(
         is_capped = True
 
       if "valid_from" in item and item["valid_from"] is not None:
-        valid_from = as_utc(parse_datetime(item["valid_from"]))
+        valid_from = as_utc(parse_datetime_or_raise(item["valid_from"]))
 
         # If we're on a fixed rate, then our current time could be in the past so we should go from
         # our target period from date otherwise we could be adjusting times quite far in the past
@@ -736,7 +737,7 @@ def rates_to_thirty_minute_increments(
 
       # Some rates don't have end dates, so we should treat this as our period to target
       if "valid_to" in item and item["valid_to"] is not None:
-        target_date = as_utc(parse_datetime(item["valid_to"]))
+        target_date = as_utc(parse_datetime_or_raise(item["valid_to"]))
 
         # Cap our target date to our end period
         if target_date > period_to:
@@ -1093,7 +1094,8 @@ class OctopusEnergyApiClient:
       )
     )
 
-    meters.sort(key=lambda meter: meter["active_from"], reverse=True)
+    # Meters without an active from date are sorted last
+    meters.sort(key=lambda meter: meter["active_from"] or date.min, reverse=True)
 
     return {
       "mpan": meter_point["meterPoint"]["mpan"],
@@ -1137,7 +1139,8 @@ class OctopusEnergyApiClient:
       )
     )
 
-    meters.sort(key=lambda meter: meter["active_from"], reverse=True)
+    # Meters without an active from date are sorted last
+    meters.sort(key=lambda meter: meter["active_from"] or date.min, reverse=True)
 
     return {
       "mprn": meter_point["meterPoint"]["mprn"],
@@ -1165,7 +1168,7 @@ class OctopusEnergyApiClient:
       if "occupancyPeriods" in property and property["occupancyPeriods"] is not None:
         for period in property["occupancyPeriods"]:
           if "effectiveTo" in period and (
-            period["effectiveTo"] is None or parse_datetime(period["effectiveTo"]) < now()
+            period["effectiveTo"] is None or parse_datetime_or_raise(period["effectiveTo"]) < now()
           ):
             property_ids.append(property["id"])
     return property_ids
@@ -1497,8 +1500,8 @@ class OctopusEnergyApiClient:
             saving_session_event = SavingSession(
               ev["id"],
               ev["code"],
-              as_utc(parse_datetime(ev["startAt"])),
-              as_utc(parse_datetime(ev["endAt"])),
+              as_utc(parse_datetime_or_raise(ev["startAt"])),
+              as_utc(parse_datetime_or_raise(ev["endAt"])),
               ev["rewardPerKwhInOctoPoints"],
               list(map(lambda gsp: f"{gsp['regionId']}", ev["targetRegion"]))
               if "targetRegion" in ev and ev["targetRegion"] is not None
@@ -1515,8 +1518,8 @@ class OctopusEnergyApiClient:
             saving_session_event = SavingSession(
               ev["eventId"],
               None,
-              as_utc(parse_datetime(ev["startAt"])),
-              as_utc(parse_datetime(ev["endAt"])),
+              as_utc(parse_datetime_or_raise(ev["startAt"])),
+              as_utc(parse_datetime_or_raise(ev["endAt"])),
               ev["rewardGivenInOctoPoints"],
               None,
               None,
@@ -1566,7 +1569,10 @@ class OctopusEnergyApiClient:
 
             sessions.append(
               FreeElectricitySession(
-                item["id"], item["code"], as_utc(parse_datetime(item["start"])), as_utc(parse_datetime(item["end"]))
+                item["id"],
+                item["code"],
+                as_utc(parse_datetime_or_raise(item["start"])),
+                as_utc(parse_datetime_or_raise(item["end"])),
               )
             )
 
@@ -1768,8 +1774,8 @@ class OctopusEnergyApiClient:
                 if "consumptionDelta" in mp and mp["consumptionDelta"] is not None
                 else 0,
                 "demand": float(mp["demand"]) if "demand" in mp and mp["demand"] is not None else None,
-                "start": parse_datetime(mp["readAt"]),
-                "end": parse_datetime(mp["readAt"]) + timedelta(minutes=30),
+                "start": parse_datetime_or_raise(mp["readAt"]),
+                "end": parse_datetime_or_raise(mp["readAt"]) + timedelta(minutes=30),
               },
               response_body["data"]["smartMeterTelemetry"],
             )
@@ -2215,8 +2221,8 @@ class OctopusEnergyApiClient:
           planned_dispatches = list(
             map(
               lambda ev: IntelligentDispatchItem(
-                as_utc(parse_datetime(ev["start"])),
-                as_utc(parse_datetime(ev["end"])),
+                as_utc(parse_datetime_or_raise(ev["start"])),
+                as_utc(parse_datetime_or_raise(ev["end"])),
                 float(ev["energyAddedKwh"]) if "energyAddedKwh" in ev and ev["energyAddedKwh"] is not None else None,
                 ev["type"] if "type" in ev else None,
                 None,
@@ -2231,8 +2237,8 @@ class OctopusEnergyApiClient:
           completed_dispatches = list(
             map(
               lambda ev: IntelligentDispatchItem(
-                as_utc(parse_datetime(ev["start"])),
-                as_utc(parse_datetime(ev["end"])),
+                as_utc(parse_datetime_or_raise(ev["start"])),
+                as_utc(parse_datetime_or_raise(ev["end"])),
                 float(ev["delta"]) if "delta" in ev and ev["delta"] is not None else None,
                 ev["meta"]["source"] if "meta" in ev and "source" in ev["meta"] else None,
                 ev["meta"]["location"] if "meta" in ev and "location" in ev["meta"] else None,
@@ -2708,17 +2714,21 @@ class OctopusEnergyApiClient:
     if use_utc:
       rate_utc_valid_from = as_utc(rate["start"])
       # We need to convert our times into local time to account for BST to ensure that our rate is valid between the target times.
-      from_date_time: datetime = as_local(parse_datetime(rate_utc_valid_from.strftime(f"%Y-%m-%dT{target_from_time}Z")))
-      to_date_time: datetime = as_local(parse_datetime(rate_utc_valid_from.strftime(f"%Y-%m-%dT{target_to_time}Z")))
+      from_date_time: datetime = as_local(
+        parse_datetime_or_raise(rate_utc_valid_from.strftime(f"%Y-%m-%dT{target_from_time}Z"))
+      )
+      to_date_time: datetime = as_local(
+        parse_datetime_or_raise(rate_utc_valid_from.strftime(f"%Y-%m-%dT{target_to_time}Z"))
+      )
     else:
       # We need to convert our times into local time to account for BST to ensure that our rate is valid between the target times.
       # We use the rate's own UTC offset (rather than "now"'s) so this stays correct when "now" and the rate fall on different sides of a DST change.
       rate_offset = rate_local_valid_from.strftime("%z")
       from_date_time: datetime = as_local(
-        parse_datetime(rate_local_valid_from.strftime(f"%Y-%m-%dT{target_from_time}{rate_offset}"))
+        parse_datetime_or_raise(rate_local_valid_from.strftime(f"%Y-%m-%dT{target_from_time}{rate_offset}"))
       )
       to_date_time: datetime = as_local(
-        parse_datetime(rate_local_valid_from.strftime(f"%Y-%m-%dT{target_to_time}{rate_offset}"))
+        parse_datetime_or_raise(rate_local_valid_from.strftime(f"%Y-%m-%dT{target_to_time}{rate_offset}"))
       )
 
     if from_date_time > to_date_time:
@@ -2745,8 +2755,8 @@ class OctopusEnergyApiClient:
   def __process_consumption(self, item):
     return {
       "consumption": float(item["consumption"]),
-      "start": as_utc(parse_datetime(item["interval_start"])),
-      "end": as_utc(parse_datetime(item["interval_end"])),
+      "start": as_utc(parse_datetime_or_raise(item["interval_start"])),
+      "end": as_utc(parse_datetime_or_raise(item["interval_end"])),
     }
 
   async def __async_read_response__(self, response, url, ignore_errors=False, accepted_error_codes=[]):

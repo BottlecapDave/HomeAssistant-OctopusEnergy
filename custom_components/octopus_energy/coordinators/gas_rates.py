@@ -43,7 +43,7 @@ class GasRatesCoordinatorResult(BaseCoordinatorResult):
     request_attempts: int,
     rates: list | None,
     last_retrieved: datetime | None = None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_RATES, last_retrieved, last_error)
     self.rates = rates

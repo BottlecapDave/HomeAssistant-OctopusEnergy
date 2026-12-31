@@ -65,7 +65,7 @@ class PreviousConsumptionCoordinatorResult(BaseCoordinatorResult):
     historic_weekday_consumption: list | None = None,
     historic_weekend_consumption: list | None = None,
     latest_consumption_timestamp: datetime | None = None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_PREVIOUS_CONSUMPTION, None, last_error)
     self.consumption = consumption
@@ -590,8 +590,12 @@ async def async_create_previous_consumption_and_rates_coordinator(
 
   async def async_load_historic_consumption(identifier: str, serial_number: str, is_weekday: bool):
     weekend_weekday_suffix = "weekday" if is_weekday else "weekend"
+    # Existing stores were saved with a string version, so changing it to an int would trigger an
+    # unsupported migration and lose the stored consumption
     store = storage.Store(
-      hass, "1", f"octopus_energy.{identifier}_{serial_number}_{weekend_weekday_suffix}_consumption"
+      hass,
+      "1",  # ty: ignore[invalid-argument-type]
+      f"octopus_energy.{identifier}_{serial_number}_{weekend_weekday_suffix}_consumption",
     )
 
     try:
@@ -616,8 +620,12 @@ async def async_create_previous_consumption_and_rates_coordinator(
 
   async def async_save_historic_consumption(identifier: str, serial_number: str, is_weekday: bool, consumption: list):
     weekend_weekday_suffix = "weekday" if is_weekday else "weekend"
+    # Existing stores were saved with a string version, so changing it to an int would trigger an
+    # unsupported migration and lose the stored consumption
     store = storage.Store(
-      hass, "1", f"octopus_energy.{identifier}_{serial_number}_{weekend_weekday_suffix}_consumption"
+      hass,
+      "1",  # ty: ignore[invalid-argument-type]
+      f"octopus_energy.{identifier}_{serial_number}_{weekend_weekday_suffix}_consumption",
     )
     await store.async_save(consumption)
     _LOGGER.debug(f"Saved historic rates for {identifier}/{serial_number} ({weekend_weekday_suffix})")
