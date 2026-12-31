@@ -22,7 +22,6 @@ from .const import (
   CONFIG_DEFAULT_LIVE_ELECTRICITY_CONSUMPTION_REFRESH_IN_MINUTES,
   CONFIG_DEFAULT_LIVE_GAS_CONSUMPTION_REFRESH_IN_MINUTES,
   CONFIG_DEFAULT_MINIMUM_DISPATCH_DURATION_IN_MINUTES,
-  CONFIG_KIND_ROLLING_TARGET_RATE,
   CONFIG_MAIN_AUTO_DISCOVER_COST_TRACKERS,
   CONFIG_MAIN_CALORIFIC_VALUE,
   CONFIG_MAIN_ELECTRICITY_PRICE_CAP,
@@ -57,7 +56,6 @@ from .const import (
   CONFIG_KIND_ACCOUNT,
   CONFIG_KIND_TARIFF_COMPARISON,
   CONFIG_KIND_COST_TRACKER,
-  CONFIG_KIND_TARGET_RATE,
   CONFIG_ACCOUNT_ID,
   CONFIG_VERSION,
   DATA_ACCOUNT,
@@ -588,12 +586,6 @@ class OctopusEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
       if CONFIG_KIND in user_input:
         if user_input[CONFIG_KIND] == CONFIG_KIND_ACCOUNT:
           return await self.async_step_account(user_input)
-
-        if user_input[CONFIG_KIND] == CONFIG_KIND_TARGET_RATE:
-          return await self.async_step_target_rate(user_input)
-
-        if user_input[CONFIG_KIND] == CONFIG_KIND_ROLLING_TARGET_RATE:
-          return await self.async_step_rolling_target_rate(user_input)
 
         if user_input[CONFIG_KIND] == CONFIG_KIND_COST_TRACKER:
           return await self.async_step_cost_tracker(user_input)

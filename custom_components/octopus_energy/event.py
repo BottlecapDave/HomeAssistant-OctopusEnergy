@@ -102,6 +102,9 @@ async def async_setup_main_sensors(hass, entry, async_add_entities):
 
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
   account_info = account_result.account if account_result is not None else None
+  if account_info is None:
+    _LOGGER.error(f"Account information is not available for {account_id}")
+    return
   client = hass.data[DOMAIN][account_id][DATA_CLIENT]
   octoplus_enrolled = account_info is not None and account_info["octoplus_enrolled"] == True
   legacy_saving_sessions_free_electricity_present = (
@@ -156,6 +159,9 @@ async def async_setup_tariff_comparison_sensors(hass: HomeAssistant, config, asy
   account_id = config[CONFIG_ACCOUNT_ID]
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
   account_info = account_result.account if account_result is not None else None
+  if account_info is None:
+    _LOGGER.error(f"Account information is not available for {account_id}")
+    return
 
   mpan_mprn = config[CONFIG_TARIFF_COMPARISON_MPAN_MPRN]
 

@@ -67,7 +67,7 @@ class OctopusEnergyOctoplusPoints(OctopusEnergyOctoplusSensor, RestoreSensor):
     return SensorStateClass.TOTAL
 
   @property
-  def state(self):
+  def native_value(self):
     return self._state
 
   async def async_update(self):

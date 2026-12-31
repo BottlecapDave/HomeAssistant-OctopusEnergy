@@ -30,7 +30,7 @@ class AccountCoordinatorResult(BaseCoordinatorResult):
   account: dict
 
   def __init__(
-    self, last_evaluated: datetime, request_attempts: int, account: dict, last_error: Exception | None = None
+    self, last_evaluated: datetime, request_attempts: int, account: dict, last_error: Exception | str | None = None
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_ACCOUNT, None, last_error)
     self.account = account

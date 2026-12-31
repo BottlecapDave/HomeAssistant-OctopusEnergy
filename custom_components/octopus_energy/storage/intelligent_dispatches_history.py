@@ -1,9 +1,9 @@
 from datetime import datetime
 import logging
 from homeassistant.helpers import storage
-from homeassistant.util.dt import parse_datetime
 
 from ..api_client.intelligent_dispatches import IntelligentDispatches
+from ..utils.datetime import parse_datetime_or_raise
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ class IntelligentDispatchesHistoryItem:
   @staticmethod
   def from_dict(data: dict):
     return IntelligentDispatchesHistoryItem(
-      parse_datetime(data["timestamp"]), IntelligentDispatches.from_dict(data["dispatches"])
+      parse_datetime_or_raise(data["timestamp"]), IntelligentDispatches.from_dict(data["dispatches"])
     )
 
   def to_dict(self):

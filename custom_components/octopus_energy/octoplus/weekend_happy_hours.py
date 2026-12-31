@@ -68,7 +68,7 @@ class OctopusEnergyOctoplusWeekendHappyHours(
     return SensorStateClass.TOTAL
 
   @property
-  def state(self):
+  def native_value(self):
     return self._state
 
   @callback

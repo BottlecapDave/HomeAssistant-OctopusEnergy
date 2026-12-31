@@ -64,12 +64,20 @@ def get_active_tariff(utcnow: datetime, agreements):
     if agreement["tariff_code"] is None:
       continue
 
-    valid_from = as_utc(parse_datetime(agreement["start"]))
+    parsed_valid_from = parse_datetime(agreement["start"])
+    if parsed_valid_from is None:
+      raise ValueError(f"Invalid agreement start '{agreement['start']}'")
+
+    valid_from = as_utc(parsed_valid_from)
 
     if utcnow >= valid_from and (latest_valid_from is None or valid_from > latest_valid_from):
       latest_valid_to = None
       if "end" in agreement and agreement["end"] is not None:
-        latest_valid_to = as_utc(parse_datetime(agreement["end"]))
+        parsed_valid_to = parse_datetime(agreement["end"])
+        if parsed_valid_to is None:
+          raise ValueError(f"Invalid agreement end '{agreement['end']}'")
+
+        latest_valid_to = as_utc(parsed_valid_to)
 
       if latest_valid_to is None or latest_valid_to >= utcnow:
         latest_agreement = agreement
