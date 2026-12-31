@@ -21,7 +21,7 @@ from .const import (
   DOMAIN,
   DATA_CLIENT,
 )
-from .api_client import OctopusEnergyApiClient, TimeoutException
+from .api_client import OctopusEnergyApiClient, ServerException, TimeoutException
 from .heat_pump import get_mock_heat_pump_id, mock_heat_pump_status_and_configuration
 from .utils.debug_overrides import AccountDebugOverride, async_get_account_debug_override
 
@@ -103,6 +103,10 @@ async def async_get_diagnostics(
           account_info["electricity_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = (
             "timed out"
           )
+        except ServerException:
+          account_info["electricity_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = (
+            "failed to retrieve"
+          )
 
         device_id = account_info["electricity_meter_points"][point_index]["meters"][meter_index]["device_id"]
         if device_id is not None and device_id != "":
@@ -142,6 +146,10 @@ async def async_get_diagnostics(
           )
         except TimeoutException:
           account_info["gas_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = "timed out"
+        except ServerException:
+          account_info["gas_meter_points"][point_index]["meters"][meter_index]["latest_consumption_data"] = (
+            "failed to retrieve"
+          )
 
         device_id = account_info["gas_meter_points"][point_index]["meters"][meter_index]["device_id"]
         if device_id is not None and device_id != "":
