@@ -56,7 +56,7 @@ class ElectricityRatesCoordinatorResult(BaseCoordinatorResult):
     original_rates: list | None = None,
     rates_last_adjusted: datetime | None = None,
     last_retrieved: datetime | None = None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_RATES, last_retrieved, last_error)
     self.rates = rates
@@ -267,7 +267,12 @@ async def async_refresh_electricity_rates_data(
 
     # While we might have updated completed dispatches when planned dispatches isn't supported,
     # these can wait as they only power previous consumption costs which can be recalculated with a delay
-    elif is_export_meter == False and existing_rates_result is not None and dispatches_results is not None:
+    elif (
+      is_export_meter == False
+      and existing_rates_result is not None
+      and existing_rates_result.original_rates is not None
+      and dispatches_results is not None
+    ):
       rates_adjusted = False
       dispatch_result_items = dispatches_results.items()
       rates_adjusted = (

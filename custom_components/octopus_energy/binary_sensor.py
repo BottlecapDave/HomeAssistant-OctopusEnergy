@@ -60,6 +60,9 @@ async def async_setup_main_sensors(hass, entry, async_add_entities):
   account_id = config[CONFIG_ACCOUNT_ID]
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
   account_info = account_result.account if account_result is not None else None
+  if account_info is None:
+    _LOGGER.error(f"Account information is not available for {account_id}")
+    return
 
   now = utcnow()
   entities = []

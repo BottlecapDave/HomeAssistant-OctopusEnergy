@@ -144,8 +144,8 @@ class OctopusEnergyPreviousAccumulativeElectricityCost(
       target_rate=target_rate,
     )
 
-    # rate_data is always populated when consumption_and_cost is not None, but this narrows the type
-    if consumption_and_cost is not None and rate_data is not None:
+    # rate_data and current are always populated when consumption_and_cost is not None, but this narrows the types
+    if consumption_and_cost is not None and rate_data is not None and current is not None:
       _LOGGER.debug(f"Calculated previous electricity consumption cost for '{self._mpan}/{self._serial_number}'...")
 
       if self._peak_type is None:

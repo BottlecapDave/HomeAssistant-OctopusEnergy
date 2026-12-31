@@ -284,6 +284,13 @@ class OctopusEnergyCostTrackerSensor(
   @callback
   async def async_adjust_cost_tracker(self, datetime, consumption: float):
     """Adjusts the sensor"""
+    rates_result: ElectricityRatesCoordinatorResult | None = (
+      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
+    )
+    if rates_result is None or rates_result.rates is None:
+      raise ServiceValidationError("Rates are not currently available, so the cost tracker can't be adjusted")
+
+    rates = rates_result.rates
     local_datetime = as_local(datetime)
     selected_datetime = None
     for data in self._attributes["tracked_charges"]:
@@ -301,12 +308,7 @@ class OctopusEnergyCostTrackerSensor(
         },
       )
 
-    rates_result: ElectricityRatesCoordinatorResult | None = (
-      self.coordinator.data if self.coordinator is not None and self.coordinator.data is not None else None
-    )
-    self._recalculate_cost(
-      now(), self._attributes["tracked_charges"], self._attributes["untracked_charges"], rates_result.rates
-    )
+    self._recalculate_cost(now(), self._attributes["tracked_charges"], self._attributes["untracked_charges"], rates)
     _LOGGER.debug(f"Cost tracker '{self.unique_id}' manually adjusted")
 
   def _recalculate_cost(

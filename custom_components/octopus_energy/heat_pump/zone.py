@@ -282,6 +282,10 @@ class OctopusEnergyHeatPumpZone(
         self._attr_preset_mode = PRESET_NONE
 
       if self._attr_preset_mode == PRESET_BOOST:
+        if self._end_timestamp is None:
+          # Boost end isn't known (e.g. restored state), so default to the standard boost length
+          self._end_timestamp = utcnow() + timedelta(hours=1)
+
         await self._client.async_boost_heat_pump_zone(
           self._account_id,
           self._heat_pump_id,

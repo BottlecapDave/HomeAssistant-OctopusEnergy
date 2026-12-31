@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, time
 import re
 from collections.abc import Sequence
 
-from homeassistant.util.dt import utcnow, parse_datetime
+from homeassistant.util.dt import utcnow
 
 from ..utils import get_active_tariff
 
@@ -25,6 +25,7 @@ from ..api_client.intelligent_dispatches import (
 )
 from ..api_client.intelligent_device import IntelligentDevice
 from ..api_client.intelligent_device_settings import IntelligentDeviceSettings
+from ..utils.datetime import parse_datetime_or_raise
 
 mock_intelligent_data_key = "MOCK_INTELLIGENT_DATA"
 
@@ -414,8 +415,8 @@ def dictionary_list_to_dispatches(dispatches: list):
     for dispatch in dispatches:
       items.append(
         IntelligentDispatchItem(
-          parse_datetime(dispatch["start"]),
-          parse_datetime(dispatch["end"]),
+          parse_datetime_or_raise(dispatch["start"]),
+          parse_datetime_or_raise(dispatch["end"]),
           float(dispatch["charge_in_kwh"])
           if "charge_in_kwh" in dispatch and dispatch["charge_in_kwh"] is not None
           else None,

@@ -106,17 +106,20 @@ class OctopusEnergyFreeElectricitySessionsCalendar(
 
   async def async_get_events(self, hass, start_date: datetime, end_date: datetime) -> list[CalendarEvent]:
     """Get all events in a specific time frame."""
-    events = []
-    if self._events is not None:
-      for event in self._events:
-        if event.start < end_date and event.end > start_date:
-          events.append(
-            CalendarEvent(
-              uid=event.id,
-              summary=self.calendar_summary,
-              start=event.start,
-              end=event.end,
-            )
-          )
+    if self._events is None:
+      return []
 
-    return combine_events(events)
+    # Copy the sessions, as combining them adjusts their end times
+    sessions_in_range = [
+      event.model_copy() for event in self._events if event.start < end_date and event.end > start_date
+    ]
+
+    return [
+      CalendarEvent(
+        uid=event.id,
+        summary=self.calendar_summary,
+        start=event.start,
+        end=event.end,
+      )
+      for event in combine_events(sessions_in_range)
+    ]

@@ -252,7 +252,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     account_id = config[CONFIG_ACCOUNT_ID]
     account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
     account_info = account_result.account if account_result is not None else None
-    if account_info["octoplus_enrolled"] == True:
+    if account_info is not None and account_info["octoplus_enrolled"] == True:
       platform.async_register_entity_service(
         "redeem_octoplus_points_into_account_credit",
         vol.All(
@@ -358,6 +358,9 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
 
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
   account_info = account_result.account if account_result is not None else None
+  if account_info is None:
+    _LOGGER.error(f"Account information is not available for {account_id}")
+    return
 
   wheel_of_fortune_coordinator = await async_setup_wheel_of_fortune_spins_coordinator(hass, account_id)
 
@@ -555,7 +558,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
               previous_consumption_coordinator,
               meter,
               point,
-              account_debug_override.mock_power_down_baseline if debug_override is not None else False,
+              account_debug_override.mock_power_down_baseline if account_debug_override is not None else False,
             )
           )
           entities.append(
@@ -572,7 +575,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
                 previous_consumption_coordinator,
                 meter,
                 point,
-                account_debug_override.mock_power_down_baseline if debug_override is not None else False,
+                account_debug_override.mock_power_down_baseline if account_debug_override is not None else False,
               )
             )
 
@@ -585,7 +588,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
                   previous_consumption_coordinator,
                   meter,
                   point,
-                  account_debug_override.mock_power_down_baseline if debug_override is not None else False,
+                  account_debug_override.mock_power_down_baseline if account_debug_override is not None else False,
                 )
               )
 
@@ -596,7 +599,7 @@ async def async_setup_default_sensors(hass: HomeAssistant, config, async_add_ent
                 previous_consumption_coordinator,
                 meter,
                 point,
-                account_debug_override.mock_power_down_baseline if debug_override is not None else False,
+                account_debug_override.mock_power_down_baseline if account_debug_override is not None else False,
               )
             )
 
@@ -1091,6 +1094,9 @@ async def async_setup_cost_sensors(hass: HomeAssistant, entry, config, async_add
   account_id = config[CONFIG_ACCOUNT_ID]
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
   account_info = account_result.account if account_result is not None else None
+  if account_info is None:
+    _LOGGER.error(f"Account information is not available for {account_id}")
+    return
   client = hass.data[DOMAIN][account_id][DATA_CLIENT]
 
   mpan = config[CONFIG_COST_TRACKER_MPAN]
@@ -1160,6 +1166,9 @@ async def async_setup_tariff_comparison_sensors(hass: HomeAssistant, entry, conf
   account_id = config[CONFIG_ACCOUNT_ID]
   account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
   account_info = account_result.account if account_result is not None else None
+  if account_info is None:
+    _LOGGER.error(f"Account information is not available for {account_id}")
+    return
   client = hass.data[DOMAIN][account_id][DATA_CLIENT]
 
   mpan_mprn = config[CONFIG_TARIFF_COMPARISON_MPAN_MPRN]

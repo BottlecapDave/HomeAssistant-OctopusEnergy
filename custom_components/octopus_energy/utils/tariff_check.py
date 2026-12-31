@@ -22,7 +22,13 @@ def is_tariff_present(root_key: str, region: str, tariff_code: str, product) -> 
 
 async def check_tariff_override_valid(client: OctopusEnergyApiClient, original_tariff_code: str, tariff_code: str):
   tariff_parts = get_tariff_parts(tariff_code)
+  if tariff_parts is None:
+    return f"Invalid tariff code '{tariff_code}'"
+
   original_tariff_parts = get_tariff_parts(original_tariff_code)
+  if original_tariff_parts is None:
+    return f"Invalid original tariff code '{original_tariff_code}'"
+
   if tariff_parts.energy != original_tariff_parts.energy:
     return f"Energy must match '{original_tariff_parts.energy}'"
 

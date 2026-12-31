@@ -263,6 +263,8 @@ async def async_setup_entry(hass, entry):
     now = utcnow()
     account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
     account_info = account_result.account if account_result is not None else None
+    if account_info is None:
+      raise ConfigEntryNotReady("Account has not been setup")
     for point in account_info["electricity_meter_points"]:
       # We only care about points that have active agreements
       electricity_tariff = get_active_tariff(now, point["agreements"])
@@ -287,6 +289,8 @@ async def async_setup_entry(hass, entry):
     now = utcnow()
     account_result = hass.data[DOMAIN][account_id][DATA_ACCOUNT]
     account_info = account_result.account if account_result is not None else None
+    if account_info is None:
+      raise ConfigEntryNotReady("Account has not been setup")
     for point in account_info["electricity_meter_points"]:
       # We only care about points that have active agreements
       electricity_tariff = get_active_tariff(now, point["agreements"])
@@ -712,6 +716,8 @@ async def async_register_intelligent_devices(
         _LOGGER.warning(
           f"Using cached intelligent device information for {account_id} during startup. This data will be updated automatically when available."
         )
+      else:
+        raise ConfigEntryNotReady(f"Failed to retrieve intelligent devices for {account_id}") from e
 
   hass.data[DOMAIN][account_id][DATA_INTELLIGENT_DEVICES] = IntelligentDeviceCoordinatorResult(
     now, 1, intelligent_devices

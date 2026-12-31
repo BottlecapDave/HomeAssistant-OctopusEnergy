@@ -34,7 +34,7 @@ class IntelligentCoordinatorResult(BaseCoordinatorResult):
     last_evaluated: datetime,
     request_attempts: int,
     settings: IntelligentDeviceSettings | None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_INTELLIGENT, None, last_error)
     self.settings = settings
