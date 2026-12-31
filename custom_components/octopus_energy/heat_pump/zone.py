@@ -17,7 +17,6 @@ from homeassistant.components.climate import (
   HVACMode,
   PRESET_NONE,
   PRESET_BOOST,
-  ATTR_HVAC_MODE,
 )
 
 from .base import BaseOctopusEnergyHeatPumpSensor
@@ -270,13 +269,12 @@ class OctopusEnergyHeatPumpZone(
 
     self.async_write_ha_state()
 
-  async def async_set_temperature(self, **kwargs) -> None:
+  async def async_set_temperature(self, *, hvac_mode: HVACMode | None = None, **kwargs) -> None:
     """Set new target temperature."""
 
     try:
       self._target_temperature = kwargs[ATTR_TEMPERATURE]
 
-      hvac_mode = kwargs.get(ATTR_HVAC_MODE)
       if hvac_mode is not None:
         self._attr_hvac_mode = hvac_mode
         self._attr_preset_mode = PRESET_NONE
