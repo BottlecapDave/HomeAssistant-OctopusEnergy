@@ -228,7 +228,8 @@ async def async_refresh_power_up_down_sessions(
       combined_joined_power_up_events.extend(result.joined_power_up_events)
       combined_joined_power_up_events.sort(key=get_start)
       for available_event in combined_joined_power_up_events:
-        is_new = True
+        # The API returns historic sessions, which are never new even if we have nothing to compare them against
+        is_new = available_event.end > current
 
         if existing_power_down_sessions_result is not None:
           for existing_available_event in existing_power_down_sessions_result.joined_power_up_events:
@@ -371,7 +372,7 @@ async def async_setup_power_up_down_coordinators(hass, account_id: str):
       storage.available_power_down_events,
       [],
       storage.available_power_up_events,
-      [],
+      storage.joined_power_up_events,
       0,
     )
 
@@ -405,6 +406,7 @@ async def async_setup_power_up_down_coordinators(hass, account_id: str):
         PowerUpDownStorage(
           available_power_down_events=result.available_power_down_events,
           available_power_up_events=result.available_power_up_events,
+          joined_power_up_events=result.joined_power_up_events,
         ),
       )
 
