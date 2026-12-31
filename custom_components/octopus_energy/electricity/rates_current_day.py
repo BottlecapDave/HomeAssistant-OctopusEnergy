@@ -49,7 +49,8 @@ class OctopusEnergyElectricityCurrentDayRates(OctopusEnergyElectricitySensor, Ev
 
   async def async_get_last_event_data(self):
     data = await super().async_get_last_event_data()
-    data.last_event_attributes = dict_to_typed_dict(data.last_event_attributes)
+    if data is not None and data.last_event_attributes is not None:
+      data.last_event_attributes = dict_to_typed_dict(data.last_event_attributes)
     return data
 
   @callback

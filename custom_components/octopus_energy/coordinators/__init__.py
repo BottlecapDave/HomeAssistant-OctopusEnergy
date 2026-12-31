@@ -44,7 +44,7 @@ class BaseCoordinatorResult:
   next_refresh: datetime
   request_attempts: int
   refresh_rate_in_minutes: float
-  last_error: Exception | None
+  last_error: Exception | str | None
 
   def __init__(
     self,
@@ -52,7 +52,7 @@ class BaseCoordinatorResult:
     request_attempts: int,
     refresh_rate_in_minutes: float,
     last_retrieved: datetime | None = None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     self.last_evaluated = last_evaluated
     self.last_retrieved = last_retrieved if last_retrieved is not None else last_evaluated

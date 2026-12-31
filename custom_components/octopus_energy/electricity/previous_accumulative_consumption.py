@@ -160,7 +160,7 @@ class OctopusEnergyPreviousAccumulativeElectricityConsumption(
       target_rate=target_rate,
     )
 
-    if consumption_and_cost is not None:
+    if consumption_and_cost is not None and current is not None:
       _LOGGER.debug(
         f"Calculated previous electricity consumption for '{self._mpan}/{self._serial_number}' ({self.unique_id})..."
       )

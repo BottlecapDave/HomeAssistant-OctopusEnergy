@@ -36,7 +36,7 @@ class IntelligentDeviceCoordinatorResult(BaseCoordinatorResult):
     last_evaluated: datetime,
     request_attempts: int,
     devices: list[IntelligentDevice],
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_INTELLIGENT_DEVICE, None, last_error)
     self.devices = devices

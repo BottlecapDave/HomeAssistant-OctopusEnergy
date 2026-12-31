@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 
 from homeassistant.const import (
@@ -30,7 +31,7 @@ class OctopusEnergyCurrentGasConsumption(
     CoordinatorEntity.__init__(self, coordinator)
     OctopusEnergyGasSensor.__init__(self, hass, meter, point)
 
-    self._state = None
+    self._state: float | None = None
     self._latest_date = None
     self._previous_total_consumption = None
     self._last_evaluated = None
@@ -120,7 +121,12 @@ class OctopusEnergyCurrentGasConsumption(
     last_sensor_state = await self.async_get_last_sensor_data()
 
     if state is not None and last_sensor_state is not None and self._state is None:
-      self._state = None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else last_sensor_state.native_value
+      restored_value = last_sensor_state.native_value
+      self._state = (
+        float(restored_value)
+        if state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN) and isinstance(restored_value, (int, float, Decimal))
+        else None
+      )
       self._attributes = dict_to_typed_dict(state.attributes)
 
       if "last_updated_timestamp" in self._attributes:

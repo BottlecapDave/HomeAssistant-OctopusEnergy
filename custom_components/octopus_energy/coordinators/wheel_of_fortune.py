@@ -29,7 +29,7 @@ class WheelOfFortuneSpinsCoordinatorResult(BaseCoordinatorResult):
     last_evaluated: datetime,
     request_attempts: int,
     spins: WheelOfFortuneSpinsResponse | None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(
       last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_OCTOPLUS_WHEEL_OF_FORTUNE, None, last_error

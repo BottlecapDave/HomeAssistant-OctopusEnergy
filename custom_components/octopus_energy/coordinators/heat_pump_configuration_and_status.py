@@ -34,7 +34,7 @@ class HeatPumpCoordinatorResult(BaseCoordinatorResult):
     request_attempts: int,
     euid: str,
     data: HeatPumpResponse | None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_HEAT_PUMP, None, last_error)
     self.euid = euid

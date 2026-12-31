@@ -53,7 +53,10 @@ def get_current_rate_information(rates, now: datetime):
         total_rate_value = total_rate_value + period["value_inc_vat"]
         total_rates = total_rates + 1
 
-  if len(applicable_rates) > 0 and current_rate is not None:
+  # Min/max are only missing when no rates fall within today, so there are no stats to calculate
+  if (
+    len(applicable_rates) > 0 and current_rate is not None and min_rate_value is not None and max_rate_value is not None
+  ):
     return {
       "all_rates": list(
         map(

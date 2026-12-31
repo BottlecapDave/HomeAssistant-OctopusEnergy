@@ -24,7 +24,7 @@ class OctoplusScratchcardCoordinatorResult(BaseCoordinatorResult):
     last_evaluated: datetime,
     request_attempts: int,
     data: OctoplusScratchcardResponse | None,
-    last_error: Exception | None = None,
+    last_error: Exception | str | None = None,
   ):
     super().__init__(last_evaluated, request_attempts, REFRESH_RATE_IN_MINUTES_OCTOPLUS_SCRATCHCARD, None, last_error)
     self.data = data

@@ -1,8 +1,9 @@
 from datetime import datetime
 from typing import Optional
 
-from homeassistant.util.dt import parse_datetime
 from pydantic import BaseModel
+
+from ..utils.datetime import parse_datetime_or_raise
 
 
 class IntelligentDispatchItem:
@@ -41,8 +42,8 @@ class IntelligentDispatchItem:
   @staticmethod
   def from_dict(data: dict):
     return IntelligentDispatchItem(
-      parse_datetime(data["start"]),
-      parse_datetime(data["end"]),
+      parse_datetime_or_raise(data["start"]),
+      parse_datetime_or_raise(data["end"]),
       float(data["charge_in_kwh"]) if "charge_in_kwh" in data and data["charge_in_kwh"] is not None else None,
       data["source"] if "source" in data else None,
       data["location"] if "location" in data else None,
@@ -66,8 +67,8 @@ class SimpleIntelligentDispatchItem:
   @staticmethod
   def from_dict(data: dict):
     return SimpleIntelligentDispatchItem(
-      parse_datetime(data["start"]),
-      parse_datetime(data["end"]),
+      parse_datetime_or_raise(data["start"]),
+      parse_datetime_or_raise(data["end"]),
     )
 
 
