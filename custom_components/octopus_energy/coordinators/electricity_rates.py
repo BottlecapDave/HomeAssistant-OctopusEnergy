@@ -148,9 +148,7 @@ async def async_refresh_electricity_rates_data(
           if isinstance(e, ApiException) == False:
             raise
 
-          _LOGGER.debug(
-            f"Failed to retrieve electricity rates for {target_mpan}/{target_serial_number} ({tariff.code})"
-          )
+          _LOGGER.debug("Failed to retrieve electricity rates")
           raised_exception = e
 
         new_rates = combine_rates(
@@ -166,7 +164,7 @@ async def async_refresh_electricity_rates_data(
         last_retrieved = existing_rates_result.last_retrieved
 
       if new_rates is not None:
-        _LOGGER.debug(f"Electricity rates retrieved for {target_mpan}/{target_serial_number} ({tariff.code});")
+        _LOGGER.debug("Electricity rates retrieved")
 
         if len(new_rates) == 0 and raise_rates_empty is not None:
           raise_rates_empty(tariff)
@@ -189,9 +187,7 @@ async def async_refresh_electricity_rates_data(
                 enforce_intelligent_cap,
               )
 
-              _LOGGER.debug(
-                f"Rates adjusted: {new_rates}; device id: {key} dispatches: {dispatch_result.dispatches.to_dict()}"
-              )
+              _LOGGER.debug("Rates adjusted; rates=%s", len(new_rates))
 
         # Sort our rates again _just in case_
         new_rates.sort(key=lambda rate: (rate["start"].timestamp(), rate["start"].fold))
@@ -245,9 +241,7 @@ async def async_refresh_electricity_rates_data(
         )
 
         if result.request_attempts == 2:
-          _LOGGER.warning(
-            f"Failed to retrieve new electricity rates for {target_mpan}/{target_serial_number} - using cached rates. See diagnostics sensor for more information."
-          )
+          _LOGGER.warning("Failed to retrieve new electricity rates. See diagnostics sensor for more information.")
       else:
         # We want to force into our fallback mode
         result = ElectricityRatesCoordinatorResult(
@@ -259,9 +253,7 @@ async def async_refresh_electricity_rates_data(
           last_retrieved,
           last_error=raised_exception,
         )
-        _LOGGER.warning(
-          f"Failed to retrieve new electricity rates for {target_mpan}/{target_serial_number}. See diagnostics sensor for more information."
-        )
+        _LOGGER.warning("Failed to retrieve new electricity rates. See diagnostics sensor for more information.")
 
       return result
 
@@ -295,9 +287,7 @@ async def async_refresh_electricity_rates_data(
               minimum_dispatch_duration_in_minutes,
               enforce_intelligent_cap,
             )
-            _LOGGER.debug(
-              f"Rates adjusted: {new_rates}; device id: {key} dispatches: {dispatch_result.dispatches.to_dict()}"
-            )
+            _LOGGER.debug("Rates adjusted; rates=%s", len(new_rates))
 
         # Sort our rates again _just in case_
         new_rates.sort(key=lambda rate: (rate["start"].timestamp(), rate["start"].fold))
